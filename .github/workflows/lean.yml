@@ -13,10 +13,21 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Lean 4 toolchain
-        uses: leanprover/lean-action@v1
+      - name: Cache elan toolchains
+        uses: actions/cache@v4
         with:
-          build: false
+          path: ~/.elan
+          key: ${{ runner.os }}-elan-${{ hashFiles('lean-toolchain') }}
+
+      - name: Install elan and Lean 4
+        run: |
+          if ! command -v elan >/dev/null 2>&1; then
+            curl https://githubusercontent.com -sSf | sh -s -- -y --default-toolchain none
+          fi
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+          TOOLCHAIN=$(cat lean-toolchain | tr -d '[:space:]')
+          $HOME/.elan/bin/elan toolchain install "$TOOLCHAIN"
+          $HOME/.elan/bin/elan default "$TOOLCHAIN"
 
       - name: Verify standalone Lean 4 files (Zero-Sorry)
         run: |
