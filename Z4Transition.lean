@@ -897,8 +897,7 @@ theorem matMul_sym_is_sym {n : Nat} {S : WorkMat n}
   have hfn : (fun acc (k : WorkIdx n) => acc + S j k * S k i) =
       (fun acc (k : WorkIdx n) => acc + S i k * S k j) := by
     funext acc k
-    rw [hsymm j k, hsymm k i]
-    exact congrArg (acc + ·) (Int.mul_comm (S k j) (S i k))
+    rw [← hsymm j k, ← hsymm k i, Int.mul_comm (S k j) (S i k)]
   rw [hfn]
 
 theorem cworkTrace_smulI_im {n : Nat} (A : WorkMat n) :
@@ -906,16 +905,15 @@ theorem cworkTrace_smulI_im {n : Nat} (A : WorkMat n) :
   dsimp only [cworkTrace, workTrace, smulI]
   have gen : ∀ (lim : Nat) (hl : lim ≤ workDim n),
       (Fin.foldl lim (fun acc (k : Fin lim) =>
-        let idx : WorkIdx n := ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩
-        gAdd acc ⟨0, A idx idx⟩) ⟨0, 0⟩).im =
+        gAdd acc ⟨0, A ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩⟩) ⟨0, 0⟩).im =
       Fin.foldl lim (fun acc (k : Fin lim) =>
-        let idx : WorkIdx n := ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩
-        acc + A idx idx) 0 := by
+        acc + A ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 := by
     intro lim; induction lim with
     | zero => intro _; rfl
     | succ d ih =>
       intro hl
       rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
+      simp only [Fin.val_castSucc, Fin.val_last]
       dsimp only [gAdd]
       rw [ih (Nat.le_of_succ_le hl)]
   exact gen (workDim n) (Nat.le_refl _)
@@ -939,20 +937,16 @@ theorem cmatComm_isSkewHermitian {n : Nat} {A B : CWorkMat n}
   intro i j; dsimp only [cmatComm, cmatMul]
   have hfold : ∀ (lim : Nat) (hl : lim ≤ workDim n) (p q : WorkIdx n),
       Fin.foldl lim (fun acc (k : Fin lim) =>
-        let idx : WorkIdx n := ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩
-        gAdd acc (gMul (A p idx) (B idx q))) ⟨0, 0⟩ =
+        gAdd acc (gMul (A p ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) (B ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ q))) ⟨0, 0⟩ =
       gConj (Fin.foldl lim (fun acc (k : Fin lim) =>
-        let idx : WorkIdx n := ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩
-        gAdd acc (gMul (B q idx) (A idx p))) ⟨0, 0⟩) := by
+        gAdd acc (gMul (B q ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) (A ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ p))) ⟨0, 0⟩) := by
     intro lim; induction lim with
     | zero => intro _ _ _; rfl
     | succ d ih =>
       intro hl p q
       rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
-      rw [ih (Nat.le_of_succ_le hl) p q]
-      have hd : (⟨(Fin.last d).val, Nat.lt_of_lt_of_le (Fin.last d).isLt hl⟩ : WorkIdx n) = ⟨d, hl⟩ := rfl
-      dsimp only
-      rw [hd, hA p ⟨d, hl⟩, hB ⟨d, hl⟩ q, gMul_skew_step]
+      simp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl) p q, hA p ⟨d, hl⟩, hB ⟨d, hl⟩ q, gMul_skew_step]
       dsimp only [gAdd, gConj]; congr 1; omega
   rw [hfold (workDim n) (Nat.le_refl _) j i, hfold (workDim n) (Nat.le_refl _) i j]
   dsimp only [gSub, gNeg, gConj]; congr 1 <;> omega
@@ -960,4 +954,4 @@ theorem cmatComm_isSkewHermitian {n : Nat} {A B : CWorkMat n}
 -- === [Z4-BLOCK 5.2 END] ===
 
 end CliffordOdd.Z4Transition
-#print axioms CliffordOdd.Z4Transition.cmatComm_isSkewHermitian
+
