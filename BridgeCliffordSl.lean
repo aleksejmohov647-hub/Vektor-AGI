@@ -133,7 +133,7 @@ private theorem foldl_sub (m : Nat) (f g : Fin m → Int) :
 private theorem xor_two_pow_ne_self (a x : Nat) : 2 ^ a ^^^ x ≠ x := by
   intro h
   have h1 : (2 ^ a ^^^ x) ^^^ x = x ^^^ x := congrArg (· ^^^ x) h
-  rw [Nat.xor_assoc, Nat.xor_self, Nat.xor_zero, Nat.xor_self] at h1
+  rw [Nat.xor_assoc, Nat.xor_self, Nat.xor_zero] at h1
   have hpos : 0 < 2 ^ a := Nat.two_pow_pos a
   omega
 
@@ -210,7 +210,7 @@ private theorem foldl_comm_2d (m : Nat) (f : Fin m → Fin m → Int) :
 
 theorem matTrace_comm_zero {m : Nat} (A B : Mat m) :
     matTrace (matComm A B) = 0 := by
-  dsimp only [matComm, matTrace, matMul]
+  dsimp only [matComm, matTrace, matSub, matMul]
   rw [foldl_sub, foldl_comm_2d m (fun i k => A i k * B k i)]
   have hfn : (fun acc k => acc + Fin.foldl m (fun acc₁ i => acc₁ + A i k * B k i) 0) =
       (fun acc k => acc + Fin.foldl m (fun acc₁ i => acc₁ + B k i * A i k) 0) := by
