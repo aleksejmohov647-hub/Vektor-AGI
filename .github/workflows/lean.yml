@@ -10,22 +10,27 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Install elan and Lean 4
-        run: |
-          curl https://githubusercontent.com -sSf | sh -s -- -y --default-toolchain leanprover/lean4:v4.37.1
-          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Setup Lean 4 toolchain
+        uses: leanprover/lean-action@v1
+        with:
+          build: false
 
-      - name: Check Zero-Sorry and Verify All .lean Files
+      - name: Verify standalone Lean 4 files (Zero-Sorry)
         run: |
-          if grep -rnw --include="*.lean" -E "\bsorry\b|\badmit\b" .; then
-            echo "Error: sorry or admit found!"
+          shopt -s globstar nullglob
+          files=(**/*.lean)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "ERROR: No .lean files found in repository."
             exit 1
           fi
-          for f in *.lean; do
-            if [ -f "$f" ]; then
-              echo "Verifying $f..."
-              lean -DwarningAsError=true "$f"
+          for f in "${files[@]}"; do
+            echo "=== Verifying $f ==="
+            if grep -En '\b(sorry|admit|axiom)\b' "$f"; then
+              echo "ERROR: Forbidden keyword (sorry/admit/axiom) found in $f"
+              exit 1
             fi
+            lean -DwarningAsError=true "$f"
           done
