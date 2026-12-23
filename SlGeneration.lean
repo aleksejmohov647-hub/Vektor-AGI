@@ -798,18 +798,88 @@ theorem full_sl_basis_from_matrix_defect {m : Nat} (c₀ : Int) (a₀ b₀ : Fin
 
 -- === [SL-BLOCK 4.3 END] ===
 
+-- === [SL-BLOCK 5.1 START: Подалгебра Ли InDefectLieAlg, транзитивность и базис Шевалле sl(m)] ===
+
+/-- Подалгебра Ли в `sl(m)`, порождённая `so(m)` и симметрическим дефектом `c • S_{u₀, v₀}`:
+    замкнута относительно сложения, скалярного умножения на `ℤ` и скобки Ли `[X, Y]`. -/
+inductive InDefectLieAlg {m : Nat} (c : Int) (u₀ v₀ : Fin m) : Mat m → Prop where
+  | ofSpan {X : Mat m} : InDefectLieSpan c u₀ v₀ X → InDefectLieAlg c u₀ v₀ X
+  | add {X Y : Mat m} :
+      InDefectLieAlg c u₀ v₀ X → InDefectLieAlg c u₀ v₀ Y →
+      InDefectLieAlg c u₀ v₀ (matAdd X Y)
+  | smul (k : Int) {X : Mat m} :
+      InDefectLieAlg c u₀ v₀ X →
+      InDefectLieAlg c u₀ v₀ (matSmul k X)
+  | comm {X Y : Mat m} :
+      InDefectLieAlg c u₀ v₀ X → InDefectLieAlg c u₀ v₀ Y →
+      InDefectLieAlg c u₀ v₀ (matComm X Y)
+
+/-- Замкнутость `InDefectLieAlg` относительно вычитания матриц `X - Y`. -/
+theorem InDefectLieAlg.sub {m : Nat} {c : Int} {u₀ v₀ : Fin m} {X Y : Mat m}
+    (hX : InDefectLieAlg c u₀ v₀ X) (hY : InDefectLieAlg c u₀ v₀ Y) :
+    InDefectLieAlg c u₀ v₀ (matSub X Y) := by
+  have heq : matSub X Y = matAdd X (matSmul (-1) Y) := by
+    funext i j; dsimp only [matSub, matAdd, matSmul]; omega
+  rw [heq]
+  exact InDefectLieAlg.add hX (InDefectLieAlg.smul (-1) hY)
+
+/-- Инвариант бесследовости сохраняется на всей подалгебре Ли `InDefectLieAlg` (`∈ sl(m)`). -/
+theorem trace_zero_of_in_alg {m : Nat} (c : Int) (u₀ v₀ : Fin m) (h0 : u₀ ≠ v₀)
+    {X : Mat m} (hX : InDefectLieAlg c u₀ v₀ X) :
+    matTrace X = 0 := by
+  induction hX with
+  | ofSpan hs => exact trace_zero_of_in_span c u₀ v₀ h0 hs
+  | add _ _ ihX ihY => rw [matTrace_add, ihX, ihY, Int.add_zero]
+  | smul k _ ihX => rw [matTrace_smul, ihX, Int.mul_zero]
+  | comm _ _ => exact matTrace_comm_zero _ _
+
+/-- **Полный базис Шевалле алгебры Ли `sl(m)` над `ℤ[1/2]`:**
+    Из единственного дефекта `c • S_{u₀, v₀}` (`u₀ ≠ v₀`) в подалгебре `InDefectLieAlg`
+    порождаются все `m(m-1)` корневых единиц `2c • E_{x,y}` (`x ≠ y`) и все
+    картановские диагонали `2c • H_{y,x}` (`x ≠ y`). -/
+theorem full_chevalley_basis_in_alg {m : Nat} (c : Int) (u₀ v₀ : Fin m) (h0 : u₀ ≠ v₀) :
+    (∀ x y : Fin m, x ≠ y → InDefectLieAlg c u₀ v₀ (matSmul (2 * c) (elemE x y))) ∧
+    (∀ x y : Fin m, x ≠ y → InDefectLieAlg c u₀ v₀ (matSmul (2 * c) (elemCartan y x))) := by
+  refine ⟨fun x y hxy => ?_, fun x y hxy => ?_⟩
+  · have hS := InDefectLieAlg.ofSpan (all_elemSym_in_span c u₀ v₀ x y h0 hxy)
+    have hA := InDefectLieAlg.smul c (InDefectLieAlg.ofSpan (InDefectLieSpan.skew x y))
+    have hsum := InDefectLieAlg.add hS hA
+    have heq : matAdd (matSmul c (elemSym x y)) (matSmul c (elemSkew x y)) =
+        matSmul (2 * c) (elemE x y) := by
+      funext i j; dsimp only [matAdd, matSmul]
+      rw [← Int.mul_add, elemSym_add_elemSkew_eq_two_elemE]
+      dsimp only [matSmul]
+      rw [← Int.mul_assoc, Int.mul_comm c 2]
+    rw [heq] at hsum
+    exact hsum
+  · exact InDefectLieAlg.ofSpan (all_elemCartan_in_span c u₀ v₀ x y h0 hxy)
+
+/-- Транзитивность подалгебры Шевалле: перенос полного базиса из выделенного корня `c • S_{u₀, v₀}`. -/
+theorem alg_transitivity_from_root {m : Nat} (c₀ c : Int) (a₀ b₀ u₀ v₀ : Fin m)
+    (huv₀ : u₀ ≠ v₀)
+    (hroot : InDefectLieSpan c₀ a₀ b₀ (matSmul c (elemSym u₀ v₀))) :
+    (∀ x y : Fin m, x ≠ y → InDefectLieAlg c₀ a₀ b₀ (matSmul (2 * c) (elemE x y))) ∧
+    (∀ x y : Fin m, x ≠ y → InDefectLieAlg c₀ a₀ b₀ (matSmul (2 * c) (elemCartan y x))) := by
+  have lift : ∀ {X : Mat m}, InDefectLieAlg c u₀ v₀ X → InDefectLieAlg c₀ a₀ b₀ X := by
+    intro X hX
+    induction hX with
+    | ofSpan hs =>
+      induction hs with
+      | defect => exact InDefectLieAlg.ofSpan hroot
+      | skew a b => exact InDefectLieAlg.ofSpan (InDefectLieSpan.skew a b)
+      | comm _ _ ihX ihY => exact InDefectLieAlg.comm ihX ihY
+    | add _ _ ihX ihY => exact InDefectLieAlg.add ihX ihY
+    | smul k _ ihX => exact InDefectLieAlg.smul k ihX
+    | comm _ _ ihX ihY => exact InDefectLieAlg.comm ihX ihY
+  have hbase := full_chevalley_basis_in_alg c u₀ v₀ huv₀
+  exact ⟨fun x y hxy => lift (hbase.1 x y hxy),
+         fun x y hxy => lift (hbase.2 x y hxy)⟩
+
+-- === [SL-BLOCK 5.1 END] ===
+
 end CliffordOdd.SlGeneration
 
-#print axioms CliffordOdd.SlGeneration.all_elemSym_in_span
-#print axioms CliffordOdd.SlGeneration.all_elemCartan_in_span
-#print axioms CliffordOdd.SlGeneration.comm_elemE_elemSkew
-#print axioms CliffordOdd.SlGeneration.extract_step1_K2
-#print axioms CliffordOdd.SlGeneration.matTrace_id
-#print axioms CliffordOdd.SlGeneration.matTrace_mul_comm
-#print axioms CliffordOdd.SlGeneration.matTrace_comm_zero
-#print axioms CliffordOdd.SlGeneration.trace_zero_of_in_span
-#print axioms CliffordOdd.SlGeneration.id_not_in_span
-#print axioms CliffordOdd.SlGeneration.extract_symRoot_from_equal_entries
-#print axioms CliffordOdd.SlGeneration.span_transitivity_from_root
-#print axioms CliffordOdd.SlGeneration.full_sl_basis_from_matrix_defect
- 
+#print axioms CliffordOdd.SlGeneration.InDefectLieAlg.sub
+#print axioms CliffordOdd.SlGeneration.trace_zero_of_in_alg
+#print axioms CliffordOdd.SlGeneration.full_chevalley_basis_in_alg
+#print axioms CliffordOdd.SlGeneration.alg_transitivity_from_root
