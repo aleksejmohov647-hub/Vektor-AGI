@@ -738,8 +738,6 @@ theorem cubicCochain_symDefect_and_escapes_so (n : Nat) (hn : 4 ≤ n) :
   rw [hdef] at h0
   exact absurd h0 (by decide)
 
--- === [Z4-BLOCK 5.1a START: Прямой выход C₂ и S_{u,v} в gl(W_n) по ненулевому следу] ===
-
 -- === [Z4-BLOCK 5.1b START: Прямой выход C₂ и S_{u,v} в gl(W_n) по ненулевому следу] ===
 
 /-!
@@ -804,7 +802,7 @@ theorem workTrace_sym_sq_pos {n : Nat} {S : WorkMat n}
   have hu_ge : S u v * S u v ≤ matMul S S u u := by
     have hge := foldl_ge_single (fun j => S u j * S j u)
       (fun j => by rw [hsym j u]; exact int_sq_nonneg (S j u)) v
-    rw [hsym v u] at hge
+    rw [hsym u v] at hge
     exact hge
   have htr_ge := foldl_ge_single (fun k => matMul S S k k) hdiag_nn u
   have hpos := int_sq_pos hne
@@ -837,4 +835,4 @@ def workElemSym {n : Nat} (u v : WorkIdx n) : WorkMat n :=
 -- === [Z4-BLOCK 5.1b END] ===
 
 end CliffordOdd.Z4Transition
-
+ 
