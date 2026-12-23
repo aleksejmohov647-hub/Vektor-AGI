@@ -879,6 +879,7 @@ theorem alg_transitivity_from_root {m : Nat} (c₀ c : Int) (a₀ b₀ u₀ v₀
 
 -- === [SL-BLOCK 5.1 END] ===
 
+
 -- === [SL-BLOCK 5.2 START: Существование индексов при m ≥ 5 и финальный сертификат Шевалле] ===
 
 /-- **Конструктивное существование свободных вспомогательных индексов при `m ≥ 5`:**
@@ -889,27 +890,37 @@ theorem exists_free_triple_ge5 {m : Nat} (hm : 5 ≤ m) (u v : Fin m) :
       u ≠ w ∧ u ≠ w' ∧ u ≠ z ∧
       v ≠ w ∧ v ≠ w' ∧ v ≠ z ∧
       w ≠ w' ∧ w ≠ z ∧ w' ≠ z := by
-  let xs := ([0, 1, 2, 3, 4] : List Nat).filter (fun x => x ≠ u.val ∧ x ≠ v.val)
+  let ok (x : Nat) : Bool := decide (x ≠ u.val ∧ x ≠ v.val)
+  let xs := ([0, 1, 2, 3, 4] : List Nat).filter ok
   have hlen : 3 ≤ xs.length := by
-    dsimp [xs]
-    have hu := u.isLt; have hv := v.isLt
-    by_cases h0 : 0 = u.val <;> by_cases h1 : 1 = u.val <;> by_cases h2 : 2 = u.val <;>
-    by_cases h3 : 3 = u.val <;> by_cases h4 : 4 = u.val <;>
-    by_cases g0 : 0 = v.val <;> by_cases g1 : 1 = v.val <;> by_cases g2 : 2 = v.val <;>
-    by_cases g3 : 3 = v.val <;> by_cases g4 : 4 = v.val <;>
-    simp_all <;> omega
+    dsimp [xs, List.filter]
+    repeat (split <;> simp_all)
+    all_goals omega
+  have hsub : ∀ x ∈ xs, x < 5 ∧ x ≠ u.val ∧ x ≠ v.val := by
+    intro x hx
+    simp only [xs, ok, List.mem_filter, List.mem_cons, List.not_mem_nil, or_false, decide_eq_true_eq] at hx
+    rcases hx with ⟨rfl | rfl | rfl | rfl | rfl, hu, hv⟩ <;> exact ⟨by omega, hu, hv⟩
+  have hpair : xs.Pairwise (· < ·) := by
+    dsimp [xs, List.filter]
+    repeat (first
+      | exact List.Pairwise.nil
+      | apply List.Pairwise.cons
+      | split
+
+      | intro y hy; simp at hy; rcases hy with rfl | rfl | rfl | rfl <;> omega)
   match hxs : xs with
   | a :: b :: c :: _ =>
-    have ha : a ∈ xs := hxs ▸ List.Mem.head _
-    have hb : b ∈ xs := hxs ▸ List.Mem.tail _ (List.Mem.head _)
-    have hc : c ∈ xs := hxs ▸ List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))
-    simp only [xs, List.mem_filter, List.mem_cons, List.not_mem_nil, or_false, decide_eq_true_eq] at ha hb hc
-    have hnd : xs.Nodup := List.Nodup.filter _ (by decide : ([0, 1, 2, 3, 4] : List Nat).Nodup)
-    rw [hxs, List.nodup_cons, List.nodup_cons, List.mem_cons] at hnd
+    have ha := hsub a (hxs ▸ List.Mem.head _)
+    have hb := hsub b (hxs ▸ List.Mem.tail _ (List.Mem.head _))
+    have hc := hsub c (hxs ▸ List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))
+    rw [hxs] at hpair
+    have hab : a < b := (List.pairwise_cons.mp hpair).1 b (List.Mem.head _)
+    have hac : a < c := (List.pairwise_cons.mp hpair).1 c (List.Mem.tail _ (List.Mem.head _))
+    have hbc : b < c := (List.pairwise_cons.mp (List.pairwise_cons.mp hpair).2).1 c (List.Mem.head _)
     refine ⟨⟨a, by omega⟩, ⟨b, by omega⟩, ⟨c, by omega⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     all_goals intro h; have hv := congrArg Fin.val h; dsimp at hv; omega
 
-  | [] | [_] | [_, _] => rw [hxs] at hlen; simp at hlen
+  | [] | [_] | [_, _] => simp [hxs] at hlen
 
 /-- **Итоговый монолитный сертификат Фазы 2 (`SlGeneration.lean`):**
     Из любой матрицы дефекта `M ∈ InDefectLieSpan c₀ a₀ b₀` с невырожденным симметрическим ребром
