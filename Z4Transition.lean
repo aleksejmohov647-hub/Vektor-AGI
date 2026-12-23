@@ -834,5 +834,126 @@ def workElemSym {n : Nat} (u v : WorkIdx n) : WorkMat n :=
 
 -- === [Z4-BLOCK 5.1b END] ===
 
+-- === [Z4-BLOCK 5.2 START: Гауссовы целые Z[i] и замкнутость унитарной алгебры Ли u(W_n)] ===
+
+/-!
+### Часть 5 (Блок 5.2): Комплексификация `ℤ[i]` (`ℤ₄ = {±1, ±i}`) и алгебра Ли `u(2^n - 2)`
+-/
+
+/-- Кольцо гауссовых целых `ℤ[i]`. -/
+structure GaussInt where
+  re : Int
+  im : Int
+  deriving DecidableEq, Repr
+
+def gAdd (x y : GaussInt) : GaussInt := ⟨x.re + y.re, x.im + y.im⟩
+def gSub (x y : GaussInt) : GaussInt := ⟨x.re - y.re, x.im - y.im⟩
+def gNeg (x : GaussInt) : GaussInt := ⟨-x.re, -x.im⟩
+def gConj (x : GaussInt) : GaussInt := ⟨x.re, -x.im⟩
+def gMul (x y : GaussInt) : GaussInt :=
+  ⟨x.re * y.re - x.im * y.im, x.re * y.im + x.im * y.re⟩
+
+abbrev CWorkMat (n : Nat) := WorkIdx n → WorkIdx n → GaussInt
+
+def cmatMul {n : Nat} (A B : CWorkMat n) : CWorkMat n :=
+  fun i j => Fin.foldl (workDim n) (fun acc k => gAdd acc (gMul (A i k) (B k j))) ⟨0, 0⟩
+
+def cmatComm {n : Nat} (A B : CWorkMat n) : CWorkMat n :=
+  fun i j => gSub (cmatMul A B i j) (cmatMul B A i j)
+
+def cworkTrace {n : Nat} (M : CWorkMat n) : GaussInt :=
+  Fin.foldl (workDim n) (fun acc k => gAdd acc (M k k)) ⟨0, 0⟩
+
+/-- Предикат косоэрмитовости (`M† = -M`, принадлежность унитарной алгебры Ли `u(2^n - 2)`):
+    `M j i = - conj(M i j)`. -/
+def IsSkewHermitian {n : Nat} (M : CWorkMat n) : Prop :=
+  ∀ i j : WorkIdx n, M j i = gNeg (gConj (M i j))
+
+/-- Прямое вложение вещественных матриц (`so(W_n) ⊂ u(W_n)`). -/
+def embedReal {n : Nat} (A : WorkMat n) : CWorkMat n :=
+  fun i j => ⟨A i j, 0⟩
+
+/-- Умножение вещественной матрицы на мнимую единицу `i ∈ ℤ₄` (`i • S`). -/
+def smulI {n : Nat} (A : WorkMat n) : CWorkMat n :=
+  fun i j => ⟨0, A i j⟩
+
+theorem embedReal_isSkewHermitian_of_skew {n : Nat} {A : WorkMat n}
+    (hskew : ∀ i j : WorkIdx n, A j i = - A i j) :
+    IsSkewHermitian (embedReal A) := by
+  intro i j; dsimp only [embedReal, gNeg, gConj]; rw [hskew i j, Int.neg_zero]
+
+/-- **Теорема 2 (Унитаризация симметрического дефекта и ненулевой мнимый след):**
+    Для любой симметрической матрицы `S` оператор `i • S` косоэрмитов (`∈ u(2^n - 2)`),
+    а для дефекта `S₂ = C₂ + C₂ᵀ` оператор `i • S₂²` косоэрмитов и имеет ненулевой мнимый след. -/
+theorem smulI_isSkewHermitian_of_symm {n : Nat} {S : WorkMat n}
+    (hsymm : ∀ i j : WorkIdx n, S j i = S i j) :
+    IsSkewHermitian (smulI S) := by
+  intro i j; dsimp only [smulI, gNeg, gConj]; rw [hsymm i j, Int.neg_zero, Int.neg_neg]
+
+theorem matMul_sym_is_sym {n : Nat} {S : WorkMat n}
+    (hsymm : ∀ i j : WorkIdx n, S j i = S i j) (i j : WorkIdx n) :
+    matMul S S j i = matMul S S i j := by
+  dsimp only [matMul]
+  have hfn : (fun acc (k : WorkIdx n) => acc + S j k * S k i) =
+      (fun acc (k : WorkIdx n) => acc + S i k * S k j) := by
+    funext acc k; rw [hsymm j k, hsymm k i, Int.mul_comm (S k j) (S i k)]
+  rw [hfn]
+
+theorem cworkTrace_smulI_im {n : Nat} (A : WorkMat n) :
+    (cworkTrace (smulI A)).im = workTrace A := by
+  dsimp only [cworkTrace, workTrace, smulI]
+  have gen : ∀ (lim : Nat) (hl : lim ≤ workDim n),
+      (Fin.foldl lim (fun acc (k : Fin lim) =>
+        let idx : WorkIdx n := ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩
+        gAdd acc ⟨0, A idx idx⟩) ⟨0, 0⟩).im =
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        let idx : WorkIdx n := ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩
+        acc + A idx idx) 0 := by
+    intro lim; induction lim with
+    | zero => intro _; rfl
+    | succ d ih =>
+      intro hl; rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
+      dsimp only [Fin.val_castSucc, Fin.val_last, gAdd]
+      rw [ih (Nat.le_of_succ_le hl)]
+  exact gen (workDim n) (Nat.le_refl _)
+
+/-- Ключевое тождество сопряжения произведения двух косоэрмитовых элементов:
+    `(- conj b) * (- conj a) = conj(a * b)`. -/
+private theorem gMul_skew_step (a b : GaussInt) :
+    gMul (gNeg (gConj b)) (gNeg (gConj a)) = gConj (gMul a b) := by
+  dsimp only [gMul, gNeg, gConj]
+  simp only [Int.neg_mul, Int.mul_neg, Int.neg_neg]
+  congr 1
+  · rw [Int.mul_comm b.re a.re, Int.mul_comm b.im a.im]
+  · rw [Int.mul_comm b.re a.im, Int.mul_comm b.im a.re]; omega
+
+/-- **Теорема 3 (Замкнутость унитарной алгебры Ли `u(2^n - 2)`):**
+    Коммутатор `[A, B] = A * B - B * A` любых двух косоэрмитовых матриц над `ℤ[i]`
+    снова является косоэрмитовой матрицей (`IsSkewHermitian (cmatComm A B)`). -/
+theorem cmatComm_isSkewHermitian {n : Nat} {A B : CWorkMat n}
+    (hA : IsSkewHermitian A) (hB : IsSkewHermitian B) :
+    IsSkewHermitian (cmatComm A B) := by
+  intro i j; dsimp only [cmatComm, cmatMul]
+  have hfold : ∀ (lim : Nat) (hl : lim ≤ workDim n) (p q : WorkIdx n),
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        let idx : WorkIdx n := ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩
+        gAdd acc (gMul (A p idx) (B idx q))) ⟨0, 0⟩ =
+      gConj (Fin.foldl lim (fun acc (k : Fin lim) =>
+        let idx : WorkIdx n := ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩
+        gAdd acc (gMul (B q idx) (A idx p))) ⟨0, 0⟩) := by
+    intro lim; induction lim with
+    | zero => intro _ _ _; rfl
+    | succ d ih =>
+      intro hl p q; rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
+      dsimp only [Fin.val_castSucc, Fin.val_last]
+      let idx : WorkIdx n := ⟨d, hl⟩
+      rw [ih (Nat.le_of_succ_le hl) p q, hA p idx, hB idx q, gMul_skew_step]
+      dsimp only [gAdd, gConj]; congr 1; omega
+  rw [hfold (workDim n) (Nat.le_refl _) j i, hfold (workDim n) (Nat.le_refl _) i j]
+  dsimp only [gSub, gNeg, gConj]; congr 1 <;> omega
+
+-- === [Z4-BLOCK 5.2 END] ===
+
 end CliffordOdd.Z4Transition
+
  
