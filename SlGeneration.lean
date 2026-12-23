@@ -880,7 +880,7 @@ theorem alg_transitivity_from_root {m : Nat} (c₀ c : Int) (a₀ b₀ u₀ v₀
 -- === [SL-BLOCK 5.1 END] ===
 
 
--- === [SL-BLOCK 5.2b START: Прямое арифметическое построение свободных индексов без List] ===
+-- === [SL-BLOCK 5.2c START: Прямое арифметическое построение свободных индексов без List] ===
 
 /-- Пропуск двух запрещённых индексов `u, v` при выборе очередного свободного числа. -/
 private def nextFree2 (u v x : Nat) : Nat :=
@@ -899,11 +899,14 @@ theorem exists_free_triple_ge5 {m : Nat} (hm : 5 ≤ m) (u v : Fin m) :
   let b := nextFree2 u.val v.val (a + 1)
   let c := nextFree2 u.val v.val (b + 1)
   have ha : a ≤ 2 ∧ a ≠ u.val ∧ a ≠ v.val := by
-    dsimp [a, nextFree2]; split <;> split <;> omega
+    dsimp [a, nextFree2]; repeat' split
+    all_goals omega
   have hb : a < b ∧ b ≤ 3 ∧ b ≠ u.val ∧ b ≠ v.val := by
-    dsimp [b, nextFree2]; split <;> split <;> omega
+    dsimp [b, nextFree2]; repeat' split
+    all_goals omega
   have hc : b < c ∧ c ≤ 4 ∧ c ≠ u.val ∧ c ≠ v.val := by
-    dsimp [c, nextFree2]; split <;> split <;> omega
+    dsimp [c, nextFree2]; repeat' split
+    all_goals omega
   refine ⟨⟨a, by omega⟩, ⟨b, by omega⟩, ⟨c, by omega⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   all_goals
     intro h
@@ -911,5 +914,4 @@ theorem exists_free_triple_ge5 {m : Nat} (hm : 5 ≤ m) (u v : Fin m) :
     dsimp at hv
     omega
 
--- === [SL-BLOCK 5.2b END] ===
- 
+-- === [SL-BLOCK 5.2c END] ===
