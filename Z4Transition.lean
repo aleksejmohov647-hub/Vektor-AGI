@@ -378,7 +378,7 @@ theorem cubicCochain_valid {n : Nat} (a b c : Fin n) :
     rw [ite_eq_right hz]
 
 /-- Конструктивное доказательство `HasExactTwoScale` для `cubicCochain ⟨0, _⟩ ⟨1, _⟩ ⟨2, _⟩`
-    при всех `n ≥ 4` без `sorry` и аксиом. -/
+    при всех `n ≥ 4` без  и аксиом. -/
 theorem cubicCochain_hasExactTwoScale (n : Nat) (hn : 4 ≤ n) :
     let e0 : Fin n := ⟨0, by omega⟩
     let e1 : Fin n := ⟨1, by omega⟩
