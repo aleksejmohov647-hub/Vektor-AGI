@@ -624,10 +624,66 @@ theorem matTrace_smul {m : Nat} (c : Int) (A : Mat m) :
 
 -- === [SL-BLOCK 4.1 END] ===
 
+-- === [SL-BLOCK 4.2 START: Перестановка двойной свёртки, tr(AB) = tr(BA) и tr([A, B]) = 0] ===
+
+private theorem foldl_comm_2d (m : Nat) (f : Fin m → Fin m → Int) :
+    Fin.foldl m (fun acc i => acc + Fin.foldl m (fun acc₂ j => acc₂ + f i j) 0) 0 =
+      Fin.foldl m (fun acc j => acc + Fin.foldl m (fun acc₁ i => acc₁ + f i j) 0) 0 := by
+  have step_inner : ∀ (limJ : Nat) (hlJ : limJ ≤ m) (g : Fin m → Int),
+      Fin.foldl m (fun acc i => acc + (Fin.foldl limJ (fun acc₂ (j : Fin limJ) =>
+        acc₂ + f i ⟨j.val, Nat.lt_of_lt_of_le j.isLt hlJ⟩) 0 + g i)) 0 =
+      Fin.foldl m (fun acc i => acc + Fin.foldl limJ (fun acc₂ (j : Fin limJ) =>
+        acc₂ + f i ⟨j.val, Nat.lt_of_lt_of_le j.isLt hlJ⟩) 0) 0 +
+      Fin.foldl m (fun acc i => acc + g i) 0 := by
+    intro limJ hlJ g
+    exact foldl_add m _ _
+  have gen : ∀ (limJ : Nat) (hlJ : limJ ≤ m),
+      Fin.foldl m (fun acc i => acc + Fin.foldl limJ (fun acc₂ (j : Fin limJ) =>
+        acc₂ + f i ⟨j.val, Nat.lt_of_lt_of_le j.isLt hlJ⟩) 0) 0 =
+      Fin.foldl limJ (fun acc (j : Fin limJ) =>
+        acc + Fin.foldl m (fun acc₁ i => acc₁ + f i ⟨j.val, Nat.lt_of_lt_of_le j.isLt hlJ⟩) 0) 0 := by
+    intro limJ; induction limJ with
+    | zero =>
+      intro _
+      exact foldl_zero m (fun _ => 0) (fun _ => rfl)
+    | succ d ih =>
+      intro hlJ
+      rw [Fin.foldl_succ_last]
+      dsimp only [Fin.val_castSucc, Fin.val_last]
+      have hbody : (fun acc i => acc + Fin.foldl (d + 1) (fun acc₂ (j : Fin (d + 1)) =>
+          acc₂ + f i ⟨j.val, Nat.lt_of_lt_of_le j.isLt hlJ⟩) 0) =
+        (fun acc i => acc + (Fin.foldl d (fun acc₂ (j : Fin d) =>
+          acc₂ + f i ⟨j.val, Nat.lt_of_lt_of_le j.isLt (Nat.le_of_succ_le hlJ)⟩) 0 +
+          f i ⟨d, hlJ⟩)) := by
+        funext acc i
+        rw [Fin.foldl_succ_last]
+        dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [hbody, step_inner d (Nat.le_of_succ_le hlJ) (fun i => f i ⟨d, hlJ⟩),
+          ih (Nat.le_of_succ_le hlJ)]
+  exact gen m (Nat.le_refl m)
+
+/-- Циклическая инвариантность следа произведения матриц: `tr(A * B) = tr(B * A)`. -/
+theorem matTrace_mul_comm {m : Nat} (A B : Mat m) :
+    matTrace (matMul A B) = matTrace (matMul B A) := by
+  dsimp only [matTrace, matMul]
+  rw [foldl_comm_2d m (fun i k => A i k * B k i)]
+  have hfn : (fun acc k => acc + Fin.foldl m (fun acc₁ i => acc₁ + A i k * B k i) 0) =
+      (fun acc k => acc + Fin.foldl m (fun acc₁ i => acc₁ + B k i * A i k) 0) := by
+    funext acc k
+    have hinner : (fun acc₁ i => acc₁ + A i k * B k i) = (fun acc₁ i => acc₁ + B k i * A i k) := by
+      funext acc₁ i; rw [Int.mul_comm]
+    rw [hinner]
+  rw [hfn]
+
+/-- **Фундаментальное тождество следа коммутатора:** `tr([A, B]) = 0` для любых матриц `A, B`. -/
+theorem matTrace_comm_zero {m : Nat} (A B : Mat m) :
+    matTrace (matComm A B) = 0 := by
+  dsimp only [matComm]
+  rw [matTrace_sub, matTrace_mul_comm A B, Int.sub_self]
+
+-- === [SL-BLOCK 4.2 END] ===
+
 end CliffordOdd.SlGeneration
 
-#print axioms CliffordOdd.SlGeneration.matTrace_id
-#print axioms CliffordOdd.SlGeneration.matTrace_trans
-#print axioms CliffordOdd.SlGeneration.matTrace_add
-#print axioms CliffordOdd.SlGeneration.matTrace_sub
-#print axioms CliffordOdd.SlGeneration.matTrace_smul
+#print axioms CliffordOdd.SlGeneration.matTrace_mul_comm
+#print axioms CliffordOdd.SlGeneration.matTrace_comm_zero
