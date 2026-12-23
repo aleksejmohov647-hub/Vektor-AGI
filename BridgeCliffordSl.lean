@@ -310,7 +310,7 @@ theorem matComm_elemSkew_apply {m : Nat} (X : Mat m) (a b r c : Fin m) :
   rw [h1, h2, matMul_elemE_right, matMul_elemE_right, matMul_elemE_left, matMul_elemE_left]
 
 /-- Перенос симметрического `2×2` блока `α • E_{w,w'} + α • E_{w',w}`
-    в чистый корень `α • elemSym w z` без комбинаторного взрыва. -/
+    в чистый корень `α • elemSym w z`. -/
 theorem transport_symBlock_to_elemSym {m : Nat} (α : Int) (w w' z : Fin m)
     (hww' : w ≠ w') (hwz : w ≠ z) (hw'z : w' ≠ z) :
     matComm (matAdd (matSmul α (elemE w w')) (matSmul α (elemE w' w))) (elemSkew w' z) =
@@ -320,11 +320,11 @@ theorem transport_symBlock_to_elemSym {m : Nat} (α : Int) (w w' z : Fin m)
   rw [matComm_elemSkew_apply]
   dsimp only [matAdd, matSmul, elemE, elemSym]
   by_cases hcz : c = z
-  · subst hcz; simp [*]
+  · subst hcz; by_cases hrz : r = z <;> by_cases hrw' : r = w' <;> by_cases hrw : r = w <;> simp [*]
   by_cases hcw' : c = w'
-  · subst hcw'; simp [*]
+  · subst hcw'; by_cases hrz : r = z <;> by_cases hrw' : r = w' <;> by_cases hrw : r = w <;> simp [*]
   by_cases hcw : c = w
-  · subst hcw; simp [*]
+  · subst hcw; by_cases hrz : r = z <;> by_cases hrw' : r = w' <;> by_cases hrw : r = w <;> simp [*]
   have hzc := Ne.symm hcz; have hw'c := Ne.symm hcw'; have hwc := Ne.symm hcw
   by_cases hrz : r = z
   · subst hrz; simp [*]
