@@ -1,10 +1,8 @@
 # Vektor-AGI
 
-[![CI Verification](https://github.com)](https://github.com)
-[![Lean 4 Core](https://shields.io)](https://github.com)
-[![Dependencies](https://shields.io)](#-verification-standards)
-[![Axioms](https://shields.io)](#-verification-standards)
-[![Roadmap PDF](https://shields.io)](./Research_Program_PrePeano_F1_Lean4.pdf)
+| Статус CI | Ядро | Зависимости | Аксиомы | Спецификация |
+| :---: | :---: | :---: | :---: | :---: |
+| [🟢 **GitHub Actions**](../../actions) | [🔵 **Lean 4 Init**](./lean-toolchain) | [🟢 **Zero Mathlib**](#-verification-standards) | [🟢 **Zero Sorry**](#-verification-standards) | [🟣 **Roadmap PDF**](./Research_Program_PrePeano_F1_Lean4.pdf) |
 
 
 > **Навигация по репозиторию:**
