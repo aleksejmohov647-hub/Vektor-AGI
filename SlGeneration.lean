@@ -568,15 +568,62 @@ theorem extract_step1_K2 {m : Nat} (M : Mat m) (u v w w' : Fin m)
 
 -- === [SL-BLOCK 3 END] ===
 
+-- === [SL-BLOCK 4.1 START: След матрицы, единичный оператор и линейность] ===
+
+/-- Единичная матрица `I_m`. -/
+def matId (m : Nat) : Mat m :=
+  fun i j => if i = j then 1 else 0
+
+/-- След целочисленной матрицы `m × m`. -/
+def matTrace {m : Nat} (A : Mat m) : Int :=
+  Fin.foldl m (fun acc k => acc + A k k) 0
+
+theorem matTrace_id (m : Nat) :
+    matTrace (matId m) = (m : Int) := by
+  have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + matId m ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 = (lim : Int) := by
+    intro lim; induction lim with
+    | zero => intro _; rfl
+    | succ d ih =>
+      intro hl
+      rw [Fin.foldl_succ_last, ih (Nat.le_of_succ_le hl)]
+      have hdiag : matId m ⟨d, hl⟩ ⟨d, hl⟩ = 1 := ite_eq_left rfl
+      rw [hdiag]; omega
+  exact gen m (Nat.le_refl m)
+
+theorem matTrace_trans {m : Nat} (A : Mat m) :
+    matTrace (matTrans A) = matTrace A := rfl
+
+theorem matTrace_add {m : Nat} (A B : Mat m) :
+    matTrace (matAdd A B) = matTrace A + matTrace B :=
+  foldl_add m (fun k => A k k) (fun k => B k k)
+
+theorem matTrace_sub {m : Nat} (A B : Mat m) :
+    matTrace (matSub A B) = matTrace A - matTrace B :=
+  foldl_sub m (fun k => A k k) (fun k => B k k)
+
+theorem matTrace_smul {m : Nat} (c : Int) (A : Mat m) :
+    matTrace (matSmul c A) = c * matTrace A := by
+  have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + matSmul c A ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 =
+      c * Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + A ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 := by
+    intro lim; induction lim with
+    | zero => intro _; rfl
+    | succ d ih =>
+      intro hl
+      rw [Fin.foldl_succ_last, Fin.foldl_succ_last, ih (Nat.le_of_succ_le hl)]
+      exact (Int.mul_add c _ _).symm
+  exact gen m (Nat.le_refl m)
+
+-- === [SL-BLOCK 4.1 END] ===
+
 end CliffordOdd.SlGeneration
 
-#print axioms CliffordOdd.SlGeneration.all_elemSym_in_span
-#print axioms CliffordOdd.SlGeneration.all_elemCartan_in_span
-#print axioms CliffordOdd.SlGeneration.comm_elemE_elemSkew
-#print axioms CliffordOdd.SlGeneration.extract_step1_K2_rw
-#print axioms CliffordOdd.SlGeneration.extract_step1_K2_rw'
-#print axioms CliffordOdd.SlGeneration.transport_symBlock_global
-#print axioms CliffordOdd.SlGeneration.matComm_smul_right
-#print axioms CliffordOdd.SlGeneration.elemSym_add_elemSkew_eq_two_elemE
-#print axioms CliffordOdd.SlGeneration.elemSym_sub_elemSkew_eq_two_elemE
-#print axioms CliffordOdd.SlGeneration.extract_step1_K2
+#print axioms CliffordOdd.SlGeneration.matTrace_id
+#print axioms CliffordOdd.SlGeneration.matTrace_trans
+#print axioms CliffordOdd.SlGeneration.matTrace_add
+#print axioms CliffordOdd.SlGeneration.matTrace_sub
+#print axioms CliffordOdd.SlGeneration.matTrace_smul
