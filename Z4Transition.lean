@@ -973,3 +973,32 @@ theorem smulI_sq_in_u_and_nonzero_im_trace {n : Nat} {S : WorkMat n}
 
 -- === [Z4-BLOCK 5.3 END] ===
 
+-- === [Z4-BLOCK 5.3 START: Итоговый критерий выхода из su(2^n - 2) в u(2^n - 2)] ===
+
+/-- Симметризация любой рабочей матрицы `M + Mᵀ` симметрична по определению. -/
+theorem symm_add_transpose {n : Nat} (M : WorkMat n) (i j : WorkIdx n) :
+    (fun p q => M p q + M q p) j i = (fun p q => M p q + M q p) i j :=
+  Int.add_comm (M j i) (M i j)
+
+/-- Итоговая связка: для любого ненулевого симметрического дефекта `S`
+    оператор `i • S²` лежит в `u(2^n - 2)` и имеет строго положительный мнимый след
+    (тем самым выводя систему из `su(2^n - 2)` в полную унитарную алгебру `u(2^n - 2)`). -/
+theorem smulI_sq_in_u_and_nonzero_im_trace {n : Nat} {S : WorkMat n}
+    (hsymm : ∀ i j : WorkIdx n, S j i = S i j)
+    (htr : 0 < workTrace (matMul S S)) :
+    IsSkewHermitian (smulI (matMul S S)) ∧ 0 < (cworkTrace (smulI (matMul S S))).im := by
+  refine ⟨smulI_isSkewHermitian_of_symm (matMul_sym_is_sym hsymm), ?_⟩
+  rw [cworkTrace_smulI_im]
+  exact htr
+
+/-- Прямое применение к симметрическому дефекту `S_M = M + Mᵀ` любого коммутатора `M`
+    (включая свидетель пробоя `C2` при `n ≥ 4`). -/
+theorem smulI_defect_sq_in_u_of_trace_pos {n : Nat} (M : WorkMat n)
+    (htr : 0 < workTrace (matMul (fun p q => M p q + M q p) (fun p q => M p q + M q p))) :
+    IsSkewHermitian (smulI (matMul (fun p q => M p q + M q p) (fun p q => M p q + M q p))) ∧
+    0 < (cworkTrace (smulI (matMul (fun p q => M p q + M q p) (fun p q => M p q + M q p)))).im :=
+  smulI_sq_in_u_and_nonzero_im_trace (symm_add_transpose M) htr
+
+-- === [Z4-BLOCK 5.3 END] ===
+
+end CliffordOdd.Z4Transition
