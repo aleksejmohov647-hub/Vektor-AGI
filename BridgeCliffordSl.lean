@@ -779,9 +779,9 @@ theorem cubic_C2_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n) (i j : WorkIdx n) (hi : i.va
     let C2_4 := matComm (matComm (compressedL F_4 0) (compressedR F_4 2)) (compressedL F_4 1)
     C2_n i j = C2_4 ⟨i.val, by dsimp [workDim]; omega⟩ ⟨j.val, by dsimp [workDim]; omega⟩ := by
   intro F_n F_4 C2_n C2_4
-  have hL0_n := compressedL_bit3_eq F_n ⟨0, by omega⟩ (by decide)
-  have hL1_n := compressedL_bit3_eq F_n ⟨1, by omega⟩ (by decide)
-  have hR2_n := compressedR_bit3_eq F_n ⟨2, by omega⟩ (by decide)
+  have hL0_n := compressedL_bit3_eq F_n ⟨0, by omega⟩ (by dsimp; omega)
+  have hL1_n := compressedL_bit3_eq F_n ⟨1, by omega⟩ (by dsimp; omega)
+  have hR2_n := compressedR_bit3_eq F_n ⟨2, by omega⟩ (by dsimp; omega)
   have hL0_4 := compressedL_bit3_eq F_4 0 (by decide)
   have hL1_4 := compressedL_bit3_eq F_4 1 (by decide)
   have hR2_4 := compressedR_bit3_eq F_4 2 (by decide)
@@ -790,10 +790,10 @@ theorem cubic_C2_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n) (i j : WorkIdx n) (hi : i.va
   refine matComm_lt7_eq_n4 n hn _ _ _ _ hC1_n hL1_n hC1_4 hL1_4 ?_ ?_ i j hi hj
   · intro p q hp hq
     exact matComm_lt7_eq_n4 n hn _ _ _ _ hL0_n hR2_n hL0_4 hR2_4
-      (fun a b ha hb => compressedL_lt7_eq_n4 n hn ⟨0, by omega⟩ (by decide) a b ha hb)
-      (fun a b ha hb => compressedR_lt7_eq_n4 n hn ⟨2, by omega⟩ (by decide) a b ha hb) p q hp hq
+      (fun a b ha hb => compressedL_lt7_eq_n4 n hn ⟨0, by omega⟩ (by dsimp; omega) a b ha hb)
+      (fun a b ha hb => compressedR_lt7_eq_n4 n hn ⟨2, by omega⟩ (by dsimp; omega) a b ha hb) p q hp hq
   · intro p q hp hq
-    exact compressedL_lt7_eq_n4 n hn ⟨1, by omega⟩ (by decide) p q hp hq
+    exact compressedL_lt7_eq_n4 n hn ⟨1, by omega⟩ (by dsimp; omega) p q hp hq
 
 /-- **Универсальный свидетель пробоя `so(2^n - 2)` на `C₂` для всех `n ≥ 4`:**
     `C₂(2, 3) = 6` и `C₂(3, 2) = 0`, откуда симметрический дефект `C₂(2, 3) + C₂(3, 2) = 6 ≠ 0`. -/
@@ -805,12 +805,13 @@ theorem cubic_C2_witness_23_all_n_ge_4 (n : Nat) (hn : 4 ≤ n) :
     let v : WorkIdx n := ⟨3, by have := workDim_ge_five_of_ge_four hn; omega⟩
     C2 u v = 6 ∧ C2 v u = 0 := by
   intro F_n C2 u v
-  have h23 := cubic_C2_lt7_eq_n4 n hn u v (by decide) (by decide)
-  have h32 := cubic_C2_lt7_eq_n4 n hn v u (by decide) (by decide)
+  have h23 := cubic_C2_lt7_eq_n4 n hn u v (by dsimp [u]; omega) (by dsimp [v]; omega)
+  have h32 := cubic_C2_lt7_eq_n4 n hn v u (by dsimp [v]; omega) (by dsimp [u]; omega)
+  dsimp only [C2] at h23 h32 ⊢
   refine ⟨?_, ?_⟩
-  · rw [h23]; decide
-  · rw [h32]; decide
+  · rw [h23]; dsimp only [u, v]; decide
+  · rw [h32]; dsimp only [u, v]; decide
 
 -- === [BRIDGE-BLOCK 5.2B END] ===
 
-
+end CliffordOdd.BridgeCliffordSl
