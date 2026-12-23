@@ -587,7 +587,9 @@ theorem matTrace_id (m : Nat) :
     | zero => intro _; rfl
     | succ d ih =>
       intro hl
-      rw [Fin.foldl_succ_last, ih (Nat.le_of_succ_le hl)]
+      rw [Fin.foldl_succ_last]
+      dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl)]
       have hdiag : matId m ⟨d, hl⟩ ⟨d, hl⟩ = 1 := ite_eq_left rfl
       rw [hdiag]; omega
   exact gen m (Nat.le_refl m)
@@ -611,10 +613,12 @@ theorem matTrace_smul {m : Nat} (c : Int) (A : Mat m) :
       c * Fin.foldl lim (fun acc (k : Fin lim) =>
         acc + A ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 := by
     intro lim; induction lim with
-    | zero => intro _; rfl
+    | zero => intro _; exact (Int.mul_zero c).symm
     | succ d ih =>
       intro hl
-      rw [Fin.foldl_succ_last, Fin.foldl_succ_last, ih (Nat.le_of_succ_le hl)]
+      rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
+      dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl)]
       exact (Int.mul_add c _ _).symm
   exact gen m (Nat.le_refl m)
 
