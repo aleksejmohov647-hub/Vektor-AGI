@@ -512,4 +512,138 @@ theorem comm_elemSym_elemSkew_transport {m : Nat} (u v w : Fin m)
 
 -- === [BRIDGE-BLOCK 4.1 END] ===
 
+-- === [BRIDGE-BLOCK 4.2 START: Транзитивное порождение базиса Шевалле и сертификат sl(2^n - 2)] ===
+
+private theorem matComm_smul_left {m : Nat} (c : Int) (A B : Mat m) :
+    matComm (matSmul c A) B = matSmul c (matComm A B) := by
+  have hL : ∀ i j, matMul (matSmul c A) B i j = c * matMul A B i j := by
+    intro i j; dsimp only [matMul, matSmul]
+    have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+        Fin.foldl lim (fun acc (k : Fin lim) =>
+          acc + (c * A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) *
+            B ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j) 0 =
+        c * Fin.foldl lim (fun acc (k : Fin lim) =>
+          acc + A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ *
+            B ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j) 0 := by
+      intro lim; induction lim with
+      | zero => intro _; exact (Int.mul_zero c).symm
+      | succ d ih =>
+        intro hl; rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
+        dsimp only [Fin.val_castSucc, Fin.val_last]
+        rw [ih (Nat.le_of_succ_le hl), Int.mul_add, Int.mul_assoc]
+    exact gen m (Nat.le_refl m)
+  have hR : ∀ i j, matMul B (matSmul c A) i j = c * matMul B A i j := by
+    intro i j; dsimp only [matMul, matSmul]
+    have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+        Fin.foldl lim (fun acc (k : Fin lim) =>
+          acc + B i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ *
+            (c * A ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j)) 0 =
+        c * Fin.foldl lim (fun acc (k : Fin lim) =>
+          acc + B i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ *
+            A ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j) 0 := by
+      intro lim; induction lim with
+      | zero => intro _; exact (Int.mul_zero c).symm
+      | succ d ih =>
+        intro hl; rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
+        dsimp only [Fin.val_castSucc, Fin.val_last]
+        rw [ih (Nat.le_of_succ_le hl), Int.mul_add]
+        have hswap : B i ⟨d, hl⟩ * (c * A ⟨d, hl⟩ j) =
+            c * (B i ⟨d, hl⟩ * A ⟨d, hl⟩ j) := Int.mul_left_comm _ _ _
+        rw [hswap]
+    exact gen m (Nat.le_refl m)
+  funext i j; dsimp only [matComm, matSub, matSmul]; rw [hL, hR, Int.mul_sub]
+
+private theorem elemSym_symm {m : Nat} (u v : Fin m) : elemSym u v = elemSym v u := by
+  funext i j; dsimp only [elemSym, matAdd]; exact Int.add_comm _ _
+
+/-- **Транзитивное порождение полного базиса Шевалле в `CliffordLieAlg n F`:**
+    из одного симметрического корня `c • elemSym u₀ v₀ ∈ CliffordLieAlg n F` (`u₀ ≠ v₀`)
+    и транспортного слоя `HasFullSkewTransport n F` порождаются все корневые единицы
+    `2c • elemE x y` и все картановские диагонали `2c • elemCartan y x` (`x ≠ y`). -/
+theorem clifford_chevalley_basis_from_root {n : Nat} {F : SignCochain n}
+    (htrans : HasFullSkewTransport n F)
+    (c : Int) (u₀ v₀ : WorkIdx n) (h0 : u₀ ≠ v₀)
+    (hroot : CliffordLieAlg n F (matSmul c (elemSym u₀ v₀))) :
+    (∀ x y : WorkIdx n, x ≠ y → CliffordLieAlg n F (matSmul (2 * c) (elemE x y))) ∧
+    (∀ x y : WorkIdx n, x ≠ y → CliffordLieAlg n F (matSmul (2 * c) (elemCartan y x))) := by
+  have step_second : ∀ (a b z : WorkIdx n), a ≠ b → a ≠ z →
+      CliffordLieAlg n F (matSmul c (elemSym a b)) →
+      CliffordLieAlg n F (matSmul c (elemSym a z)) := by
+    intro a b z hab haz hS
+    by_cases hbz : b = z
+    · rw [← hbz]; exact hS
+    · have hcomm := CliffordLieAlg.comm hS (htrans b z)
+      rw [matComm_smul_left, comm_elemSym_elemSkew_transport a b z hab haz hbz] at hcomm
+      exact hcomm
+  have all_sym : ∀ x y : WorkIdx n, x ≠ y → CliffordLieAlg n F (matSmul c (elemSym x y)) := by
+    intro x y hxy
+    by_cases hux : u₀ = x
+    · rw [← hux]; exact step_second u₀ v₀ y h0 (fun h => hxy (hux.symm.trans h)) hroot
+    · by_cases huy : u₀ = y
+      · have h_ux := step_second u₀ v₀ x h0 hux hroot
+        rw [elemSym_symm] at h_ux
+        rw [← huy]; exact h_ux
+      · have h_uy := step_second u₀ v₀ y h0 huy hroot
+        rw [elemSym_symm] at h_uy
+        have h_yx := step_second y u₀ x (Ne.symm huy) (Ne.symm hxy) h_uy
+        rw [elemSym_symm] at h_yx
+        exact h_yx
+  refine ⟨fun x y hxy => ?_, fun x y hxy => ?_⟩
+  · have hS := all_sym x y hxy
+    have hA : CliffordLieAlg n F (matSmul c (elemSkew x y)) :=
+      CliffordLieAlg.smul c (htrans x y)
+    have hsum := CliffordLieAlg.add hS hA
+    have heq : matAdd (matSmul c (elemSym x y)) (matSmul c (elemSkew x y)) =
+        matSmul (2 * c) (elemE x y) := by
+      funext i j; dsimp only [matAdd, matSmul, elemSym, elemSkew, matSub]
+      have h1 : c * (elemE x y i j + elemE y x i j) + c * (elemE x y i j - elemE y x i j) =
+          c * (2 * elemE x y i j) := by
+        rw [← Int.mul_add]; congr 1; omega
+      rw [h1, ← Int.mul_assoc, Int.mul_comm c 2]
+    rw [heq] at hsum
+    exact hsum
+  · have hS := all_sym x y hxy
+    have hcomm := CliffordLieAlg.comm hS (htrans x y)
+    rw [matComm_smul_left, comm_elemSym_elemSkew_cartan x y hxy] at hcomm
+    have heq : matSmul c (matSmul 2 (elemCartan y x)) = matSmul (2 * c) (elemCartan y x) := by
+      funext i j; dsimp only [matSmul]
+      rw [← Int.mul_assoc, Int.mul_comm c 2]
+    rw [heq] at hcomm
+    exact hcomm
+
+/-- **Сквозная мостовая теорема из матричного дефекта `M` в невырожденный базис Шевалле `sl(2^n - 2)`**
+    (требует 5 попарно различных индексов в `W_n`, что реализуется при `n ≥ 4` с пробоем `M u v ≠ 0`):
+    1. Порождает все корневые единицы `2 M_{u,v} • E_{x,y}`;
+    2. Порождает все картановские диагонали `2 M_{u,v} • H_{y,x}`;
+    3. Сертифицирует строгую невырожденность базиса при `M_{u,v} ≠ 0`;
+    4. Сертифицирует строгую бесследовость всей подалгебры `CliffordLieAlg n F ⊆ sl(2^n - 2)`. -/
+theorem clifford_chevalley_basis_from_defect {n : Nat} {F : SignCochain n}
+    (htrans : HasFullSkewTransport n F)
+    {M : WorkMat n} (hM : CliffordLieAlg n F M)
+    (u v w w' z : WorkIdx n)
+    (huv : u ≠ v) (huw : u ≠ w) (huw' : u ≠ w')
+    (hvw : v ≠ w) (hvw' : v ≠ w') (hww' : w ≠ w')
+    (hwz : w ≠ z) (hw'z : w' ≠ z)
+    (heq : M u v = M v u)
+    (hne : M u v ≠ 0)
+    (hM_row_w : ∀ k : WorkIdx n, M w k = 0)
+    (hM_col_w : ∀ k : WorkIdx n, M k w = 0)
+    (hM_row_w' : ∀ k : WorkIdx n, M w' k = 0)
+    (hM_col_w' : ∀ k : WorkIdx n, M k w' = 0) :
+    (∀ x y : WorkIdx n, x ≠ y → CliffordLieAlg n F (matSmul (2 * M u v) (elemE x y))) ∧
+    (∀ x y : WorkIdx n, x ≠ y → CliffordLieAlg n F (matSmul (2 * M u v) (elemCartan y x))) ∧
+    (∀ x y : WorkIdx n, x ≠ y → matSmul (2 * M u v) (elemE x y) ≠ (fun _ _ => (0 : Int))) ∧
+    (∀ X : WorkMat n, CliffordLieAlg n F X → matTrace X = 0) := by
+  have hbasis := clifford_chevalley_basis_from_root htrans (M u v) w z hwz
+    (clifford_extract_elemSym htrans hM u v w w' z huv huw huw' hvw hvw' hww' hwz hw'z
+      heq hM_row_w hM_col_w hM_row_w' hM_col_w')
+  refine ⟨hbasis.1, hbasis.2, fun x y _ hzero => ?_, fun X hX => trace_zero_of_cliffordLieAlg hX⟩
+  have hxy := congrFun (congrFun hzero x) y
+  dsimp only [matSmul, elemE] at hxy
+  rw [ite_eq_left ⟨rfl, rfl⟩, Int.mul_one] at hxy
+  omega
+
+-- === [BRIDGE-BLOCK 4.2 END] ===
+
 end CliffordOdd.BridgeCliffordSl
+
