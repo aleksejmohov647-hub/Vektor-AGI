@@ -880,7 +880,7 @@ theorem alg_transitivity_from_root {m : Nat} (c₀ c : Int) (a₀ b₀ u₀ v₀
 -- === [SL-BLOCK 5.1 END] ===
 
 
--- === [SL-BLOCK 5.2d START: Прямое арифметическое построение свободных индексов без List] ===
+-- === [SL-BLOCK 5.2e START: Прямое арифметическое построение свободных индексов без List] ===
 
 /-- Пропуск двух запрещённых индексов `u, v` при выборе очередного свободного числа. -/
 private def nextFree2 (u v x : Nat) : Nat :=
@@ -888,18 +888,21 @@ private def nextFree2 (u v x : Nat) : Nat :=
   if x1 = u ∨ x1 = v then x1 + 1 else x1
 
 private theorem nextFree2_spec (u v x : Nat) :
-    x ≤ nextFree2 u v x ∧ nextFree2 u v x ≤ x + 2 ∧
-    nextFree2 u v x ≠ u ∧ nextFree2 u v x ≠ v := by
+    let r := nextFree2 u v x
+    x ≤ r ∧ r ≤ x + 2 ∧ r ≠ u ∧ r ≠ v ∧
+    (r = x + 1 → x = u ∨ x = v) ∧
+    (r = x + 2 → (x = u ∧ x + 1 = v) ∨ (x = v ∧ x + 1 = u)) := by
   dsimp [nextFree2]
   by_cases h1 : x = u ∨ x = v
-  · rw [if_pos h1]
+  · rw [ite_eq_left h1]
     by_cases h2 : x + 1 = u ∨ x + 1 = v
-    · rw [if_pos h2]; rcases h1 with rfl | rfl <;> rcases h2 with h | h <;> omega
-    · rw [if_neg h2]; omega
-  · rw [if_neg h1]
+    · rw [ite_eq_left h2]
+      rcases h1 with rfl | rfl <;> rcases h2 with h | h <;> omega
+    · rw [ite_eq_right h2]; omega
+  · rw [ite_eq_right h1]
     by_cases h2 : x = u ∨ x = v
     · exact absurd h2 h1
-    · rw [if_neg h2]; omega
+    · rw [ite_eq_right h2]; omega
 
 /-- **Конструктивное существование свободных вспомогательных индексов при `m ≥ 5`:**
     Для любого `m ≥ 5` и любых `u, v : Fin m` существуют три попарно различных индекса
@@ -922,4 +925,4 @@ theorem exists_free_triple_ge5 {m : Nat} (hm : 5 ≤ m) (u v : Fin m) :
     dsimp at hv
     omega
 
--- === [SL-BLOCK 5.2d END] ===
+-- === [SL-BLOCK 5.2e END] ===
