@@ -880,7 +880,7 @@ def smulI {n : Nat} (A : WorkMat n) : CWorkMat n :=
 theorem embedReal_isSkewHermitian_of_skew {n : Nat} {A : WorkMat n}
     (hskew : ∀ i j : WorkIdx n, A j i = - A i j) :
     IsSkewHermitian (embedReal A) := by
-  intro i j; dsimp only [embedReal, gNeg, gConj]; rw [hskew i j, Int.neg_zero]
+  intro i j; dsimp only [embedReal, gNeg, gConj]; simp only [hskew i j, Int.neg_zero]
 
 /-- **Теорема 2 (Унитаризация симметрического дефекта и ненулевой мнимый след):**
     Для любой симметрической матрицы `S` оператор `i • S` косоэрмитов (`∈ u(2^n - 2)`),
@@ -888,7 +888,7 @@ theorem embedReal_isSkewHermitian_of_skew {n : Nat} {A : WorkMat n}
 theorem smulI_isSkewHermitian_of_symm {n : Nat} {S : WorkMat n}
     (hsymm : ∀ i j : WorkIdx n, S j i = S i j) :
     IsSkewHermitian (smulI S) := by
-  intro i j; dsimp only [smulI, gNeg, gConj]; rw [hsymm i j, Int.neg_zero, Int.neg_neg]
+  intro i j; dsimp only [smulI, gNeg, gConj]; simp only [hsymm i j, Int.neg_zero, Int.neg_neg]
 
 theorem matMul_sym_is_sym {n : Nat} {S : WorkMat n}
     (hsymm : ∀ i j : WorkIdx n, S j i = S i j) (i j : WorkIdx n) :
@@ -896,7 +896,9 @@ theorem matMul_sym_is_sym {n : Nat} {S : WorkMat n}
   dsimp only [matMul]
   have hfn : (fun acc (k : WorkIdx n) => acc + S j k * S k i) =
       (fun acc (k : WorkIdx n) => acc + S i k * S k j) := by
-    funext acc k; rw [hsymm j k, hsymm k i, Int.mul_comm (S k j) (S i k)]
+    funext acc k
+    rw [hsymm j k, hsymm k i]
+    exact congrArg (acc + ·) (Int.mul_comm (S k j) (S i k))
   rw [hfn]
 
 theorem cworkTrace_smulI_im {n : Nat} (A : WorkMat n) :
@@ -912,8 +914,9 @@ theorem cworkTrace_smulI_im {n : Nat} (A : WorkMat n) :
     intro lim; induction lim with
     | zero => intro _; rfl
     | succ d ih =>
-      intro hl; rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
-      dsimp only [Fin.val_castSucc, Fin.val_last, gAdd]
+      intro hl
+      rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
+      dsimp only [gAdd]
       rw [ih (Nat.le_of_succ_le hl)]
   exact gen (workDim n) (Nat.le_refl _)
 
@@ -944,10 +947,12 @@ theorem cmatComm_isSkewHermitian {n : Nat} {A B : CWorkMat n}
     intro lim; induction lim with
     | zero => intro _ _ _; rfl
     | succ d ih =>
-      intro hl p q; rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
-      dsimp only [Fin.val_castSucc, Fin.val_last]
-      let idx : WorkIdx n := ⟨d, hl⟩
-      rw [ih (Nat.le_of_succ_le hl) p q, hA p idx, hB idx q, gMul_skew_step]
+      intro hl p q
+      rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
+      rw [ih (Nat.le_of_succ_le hl) p q]
+      have hd : (⟨(Fin.last d).val, Nat.lt_of_lt_of_le (Fin.last d).isLt hl⟩ : WorkIdx n) = ⟨d, hl⟩ := rfl
+      dsimp only
+      rw [hd, hA p ⟨d, hl⟩, hB ⟨d, hl⟩ q, gMul_skew_step]
       dsimp only [gAdd, gConj]; congr 1; omega
   rw [hfold (workDim n) (Nat.le_refl _) j i, hfold (workDim n) (Nat.le_refl _) i j]
   dsimp only [gSub, gNeg, gConj]; congr 1 <;> omega
@@ -955,5 +960,4 @@ theorem cmatComm_isSkewHermitian {n : Nat} {A B : CWorkMat n}
 -- === [Z4-BLOCK 5.2 END] ===
 
 end CliffordOdd.Z4Transition
-
- 
+#print axioms CliffordOdd.Z4Transition.cmatComm_isSkewHermitian
