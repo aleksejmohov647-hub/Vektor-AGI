@@ -879,9 +879,86 @@ theorem alg_transitivity_from_root {m : Nat} (c₀ c : Int) (a₀ b₀ u₀ v₀
 
 -- === [SL-BLOCK 5.1 END] ===
 
+-- === [SL-BLOCK 5.2 START: Существование индексов при m ≥ 5 и финальный сертификат Шевалле] ===
+
+/-- **Конструктивное существование свободных вспомогательных индексов при `m ≥ 5`:**
+    Для любого `m ≥ 5` (в частности, для проколотого гиперкуба `W_n` при `n ≥ 3`, где `m = 2^n - 2 ≥ 6`)
+    и любых `u, v : Fin m` существуют три попарно различных индекса `w, w', z` вне `{u, v}`. -/
+theorem exists_free_triple_ge5 {m : Nat} (hm : 5 ≤ m) (u v : Fin m) :
+    ∃ (w w' z : Fin m),
+      u ≠ w ∧ u ≠ w' ∧ u ≠ z ∧
+      v ≠ w ∧ v ≠ w' ∧ v ≠ z ∧
+      w ≠ w' ∧ w ≠ z ∧ w' ≠ z := by
+  let xs := ([0, 1, 2, 3, 4] : List Nat).filter (fun x => x ≠ u.val ∧ x ≠ v.val)
+  have hlen : 3 ≤ xs.length := by
+    dsimp [xs]
+    have hu := u.isLt; have hv := v.isLt
+    by_cases h0 : 0 = u.val <;> by_cases h1 : 1 = u.val <;> by_cases h2 : 2 = u.val <;>
+    by_cases h3 : 3 = u.val <;> by_cases h4 : 4 = u.val <;>
+    by_cases g0 : 0 = v.val <;> by_cases g1 : 1 = v.val <;> by_cases g2 : 2 = v.val <;>
+    by_cases g3 : 3 = v.val <;> by_cases g4 : 4 = v.val <;>
+    simp_all <;> omega
+  match hxs : xs with
+  | a :: b :: c :: _ =>
+    have ha : a ∈ xs := hxs ▸ List.Mem.head _
+    have hb : b ∈ xs := hxs ▸ List.Mem.tail _ (List.Mem.head _)
+    have hc : c ∈ xs := hxs ▸ List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))
+    simp only [xs, List.mem_filter, List.mem_cons, List.not_mem_nil, or_false, decide_eq_true_eq] at ha hb hc
+    have hnd : xs.Nodup := List.Nodup.filter _ (by decide : ([0, 1, 2, 3, 4] : List Nat).Nodup)
+    rw [hxs, List.nodup_cons, List.nodup_cons, List.mem_cons] at hnd
+    refine ⟨⟨a, by omega⟩, ⟨b, by omega⟩, ⟨c, by omega⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    all_goals intro h; have hv := congrArg Fin.val h; dsimp at hv; omega
+
+  | [] | [_] | [_, _] => rw [hxs] at hlen; simp at hlen
+
+/-- **Итоговый монолитный сертификат Фазы 2 (`SlGeneration.lean`):**
+    Из любой матрицы дефекта `M ∈ InDefectLieSpan c₀ a₀ b₀` с невырожденным симметрическим ребром
+    `M u v = M v u ≠ 0` и изолированными вспомогательными индексами `w, w'` в подалгебре Ли
+    `InDefectLieAlg c₀ a₀ b₀` порождается **весь канонический базис Шевалле `sl(m)`** над `ℤ[1/2]`
+    (все ненулевые корневые единицы `2 M_{u,v} • E_{x,y}` и картановские диагонали `2 M_{u,v} • H_{y,x}`),
+    причём весь подмодуль строго бесследов (`tr(X) = 0`) и не содержит центра `I_m`. -/
+theorem full_chevalley_from_matrix_defect {m : Nat} (c₀ : Int) (a₀ b₀ : Fin m) (ha₀b₀ : a₀ ≠ b₀)
+    (M : Mat m) (hM : InDefectLieSpan c₀ a₀ b₀ M)
+    (u v w w' z : Fin m)
+    (huv : u ≠ v) (huw : u ≠ w) (huw' : u ≠ w')
+    (hvw : v ≠ w) (hvw' : v ≠ w') (hww' : w ≠ w')
+    (hwz : w ≠ z) (hw'z : w' ≠ z)
+    (heq : M u v = M v u)
+    (hne : M u v ≠ 0)
+    (hM_row_w : ∀ k : Fin m, M w k = 0)
+    (hM_col_w : ∀ k : Fin m, M k w = 0)
+    (hM_row_w' : ∀ k : Fin m, M w' k = 0)
+    (hM_col_w' : ∀ k : Fin m, M k w' = 0) :
+    (∀ x y : Fin m, x ≠ y → InDefectLieAlg c₀ a₀ b₀ (matSmul (2 * M u v) (elemE x y))) ∧
+    (∀ x y : Fin m, x ≠ y → InDefectLieAlg c₀ a₀ b₀ (matSmul (2 * M u v) (elemCartan y x))) ∧
+    (∀ x y : Fin m, x ≠ y → matSmul (2 * M u v) (elemE x y) ≠ (fun _ _ => (0 : Int))) ∧
+    (∀ X : Mat m, InDefectLieAlg c₀ a₀ b₀ X → matTrace X = 0) := by
+  have h1 := InDefectLieSpan.comm hM (InDefectLieSpan.skew u w)
+  have h2 := InDefectLieSpan.comm h1 (InDefectLieSpan.skew v w')
+  have h3 := InDefectLieSpan.comm h2 (InDefectLieSpan.skew w' z)
+  rw [extract_symRoot_from_equal_entries M u v w w' z huv huw huw' hvw hvw' hww' hwz hw'z
+        heq hM_row_w hM_col_w hM_row_w' hM_col_w'] at h3
+  have halg := alg_transitivity_from_root c₀ (M u v) a₀ b₀ w z hwz h3
+  have h2ne : 2 * M u v ≠ 0 := by omega
+  exact ⟨halg.1, halg.2,
+         fun x y _ => matSmul_elemE_ne_zero (2 * M u v) h2ne x y,
+         fun X hX => trace_zero_of_in_alg c₀ a₀ b₀ ha₀b₀ hX⟩
+
+-- === [SL-BLOCK 5.2 END] ===
+
 end CliffordOdd.SlGeneration
 
-#print axioms CliffordOdd.SlGeneration.InDefectLieAlg.sub
+#print axioms CliffordOdd.SlGeneration.all_elemSym_in_span
+#print axioms CliffordOdd.SlGeneration.all_elemCartan_in_span
+#print axioms CliffordOdd.SlGeneration.comm_elemE_elemSkew
+#print axioms CliffordOdd.SlGeneration.extract_step1_K2
+#print axioms CliffordOdd.SlGeneration.matTrace_id
+#print axioms CliffordOdd.SlGeneration.matTrace_mul_comm
+#print axioms CliffordOdd.SlGeneration.matTrace_comm_zero
+#print axioms CliffordOdd.SlGeneration.trace_zero_of_in_span
+#print axioms CliffordOdd.SlGeneration.id_not_in_span
 #print axioms CliffordOdd.SlGeneration.trace_zero_of_in_alg
 #print axioms CliffordOdd.SlGeneration.full_chevalley_basis_in_alg
 #print axioms CliffordOdd.SlGeneration.alg_transitivity_from_root
+#print axioms CliffordOdd.SlGeneration.exists_free_triple_ge5
+#print axioms CliffordOdd.SlGeneration.full_chevalley_from_matrix_defect
