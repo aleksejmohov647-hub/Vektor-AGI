@@ -513,5 +513,92 @@ theorem comm_elemSym_elemSkew_transport {m : Nat} (u v w : Fin m)
 
 -- === [BRIDGE-BLOCK 4.1 END] ===
 
+-- === [BRIDGE-BLOCK 4.1 START: Алгебраическая билинейность и коммутаторы корней elemSym] ===
+
+private theorem matMul_add_left {m : Nat} (A B C : Mat m) :
+    matMul (matAdd A B) C = matAdd (matMul A C) (matMul B C) := by
+  funext i j; dsimp only [matMul, matAdd]
+  have hfn : (fun acc k => acc + (A i k + B i k) * C k j) =
+      (fun acc k => acc + (A i k * C k j + B i k * C k j)) := by
+    funext acc k; rw [Int.add_mul]
+  rw [hfn, foldl_add]
+
+private theorem matMul_sub_left {m : Nat} (A B C : Mat m) :
+    matMul (matSub A B) C = matSub (matMul A C) (matMul B C) := by
+  funext i j; dsimp only [matMul, matSub]
+  have hfn : (fun acc k => acc + (A i k - B i k) * C k j) =
+      (fun acc k => acc + (A i k * C k j - B i k * C k j)) := by
+    funext acc k; rw [Int.sub_mul]
+  rw [hfn, foldl_sub]
+
+private theorem matMul_add_right {m : Nat} (A B C : Mat m) :
+    matMul A (matAdd B C) = matAdd (matMul A B) (matMul A C) := by
+  funext i j; dsimp only [matMul, matAdd]
+  have hfn : (fun acc k => acc + A i k * (B k j + C k j)) =
+      (fun acc k => acc + (A i k * B k j + A i k * C k j)) := by
+    funext acc k; rw [Int.mul_add]
+  rw [hfn, foldl_add]
+
+private theorem matMul_sub_right {m : Nat} (A B C : Mat m) :
+    matMul A (matSub B C) = matSub (matMul A B) (matMul A C) := by
+  funext i j; dsimp only [matMul, matSub]
+  have hfn : (fun acc k => acc + A i k * (B k j - C k j)) =
+      (fun acc k => acc + (A i k * B k j - A i k * C k j)) := by
+    funext acc k; rw [Int.mul_sub]
+  rw [hfn, foldl_sub]
+
+private theorem matMul_elemE_same {m : Nat} (a b d : Fin m) :
+    matMul (elemE a b) (elemE b d) = elemE a d := by
+  funext i j
+  rw [matMul_elemE_left]
+  by_cases hia : i = a
+  · rw [ite_eq_left hia]; dsimp only [elemE]
+    by_cases hjd : j = d
+    · rw [ite_eq_left ⟨rfl, hjd⟩, ite_eq_left ⟨hia, hjd⟩]
+    · rw [ite_eq_right (fun h => hjd h.2), ite_eq_right (fun h => hjd h.2)]
+  · rw [ite_eq_right hia]; dsimp only [elemE]; rw [ite_eq_right (fun h => hia h.1)]
+
+private theorem matMul_elemE_diff {m : Nat} (a b c d : Fin m) (hbc : b ≠ c) :
+    matMul (elemE a b) (elemE c d) = fun _ _ => (0 : Int) := by
+  funext i j
+  rw [matMul_elemE_left]
+  by_cases hia : i = a
+  · rw [ite_eq_left hia]; dsimp only [elemE]; rw [ite_eq_right (fun h => hbc h.1)]
+  · rw [ite_eq_right hia]
+
+/-- Картановская диагональ без координатного перебора: `[elemSym u v, elemSkew u v] = 2 • elemCartan v u`. -/
+theorem comm_elemSym_elemSkew_cartan {m : Nat} (u v : Fin m) (huv : u ≠ v) :
+    matComm (elemSym u v) (elemSkew u v) = matSmul 2 (elemCartan v u) := by
+  have hvu := huv.symm
+  dsimp only [matComm, elemSym, elemSkew]
+  rw [matMul_add_left, matMul_sub_right, matMul_sub_right,
+      matMul_sub_left, matMul_add_right, matMul_add_right]
+  rw [matMul_elemE_diff u v u v hvu, matMul_elemE_same u v u,
+      matMul_elemE_same v u v, matMul_elemE_diff v u v u huv,
+      matMul_elemE_diff u v u v hvu, matMul_elemE_same u v u,
+      matMul_elemE_same v u v, matMul_elemE_diff v u v u huv]
+  funext i j
+  dsimp only [matAdd, matSub, matSmul, elemCartan]
+  omega
+
+/-- Перенос симметрического корня по графу индексов: `[elemSym u v, elemSkew v w] = elemSym u w`. -/
+theorem comm_elemSym_elemSkew_transport {m : Nat} (u v w : Fin m)
+    (huv : u ≠ v) (huw : u ≠ w) (hvw : v ≠ w) :
+    matComm (elemSym u v) (elemSkew v w) = elemSym u w := by
+  have hvu := huv.symm; have hwu := huw.symm; have hwv := hvw.symm
+  dsimp only [matComm, elemSym, elemSkew]
+  rw [matMul_add_left, matMul_sub_right, matMul_sub_right,
+      matMul_sub_left, matMul_add_right, matMul_add_right]
+  rw [matMul_elemE_same u v w, matMul_elemE_diff u v w v hvw,
+      matMul_elemE_diff v u v w huv, matMul_elemE_diff v u w v huw,
+      matMul_elemE_diff v w u v hwu, matMul_elemE_diff v w v u hwv,
+      matMul_elemE_diff w v u v hvu, matMul_elemE_same w v u]
+  funext i j
+  dsimp only [matAdd, matSub, elemSym]
+  omega
+
+-- === [BRIDGE-BLOCK 4.1 END] ===
+
 end CliffordOdd.BridgeCliffordSl
+
 
