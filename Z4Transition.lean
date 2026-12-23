@@ -958,4 +958,18 @@ theorem cmatComm_isSkewHermitian {n : Nat} {A B : CWorkMat n}
 
 -- === [Z4-BLOCK 5.2 END] ===
 
-end CliffordOdd.Z4Transition
+-- === [Z4-BLOCK 5.3 START: Итоговый критерий выхода из su(2^n - 2) в u(2^n - 2)] ===
+
+/-- Итоговая связка: для любого ненулевого симметрического дефекта `S`
+    оператор `i • S²` лежит в `u(2^n - 2)` и имеет строго положительный мнимый след
+    (тем самым выводя систему из `su(2^n - 2)` в полную унитарную алгебру `u(2^n - 2)`). -/
+theorem smulI_sq_in_u_and_nonzero_im_trace {n : Nat} {S : WorkMat n}
+    (hsymm : ∀ i j : WorkIdx n, S j i = S i j)
+    (htr : 0 < workTrace (matMul S S)) :
+    IsSkewHermitian (smulI (matMul S S)) ∧ 0 < (cworkTrace (smulI (matMul S S))).im := by
+  refine ⟨smulI_isSkewHermitian_of_symm (matMul_sym_is_sym hsymm), ?_⟩
+  rw [cworkTrace_smulI_im]
+  exact htr
+
+-- === [Z4-BLOCK 5.3 END] ===
+
