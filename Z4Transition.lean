@@ -835,3 +835,6 @@ def workElemSym {n : Nat} (u v : WorkIdx n) : WorkMat n :=
   fun i j => (if i = u ∧ j = v then 1 else 0) + (if i = v ∧ j = u then 1 else 0)
 
 -- === [Z4-BLOCK 5.1b END] ===
+
+end CliffordOdd.Z4Transition
+
