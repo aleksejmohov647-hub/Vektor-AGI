@@ -427,6 +427,7 @@ theorem clifford_extract_elemSym {n : Nat} {F : SignCochain n}
 
 -- === [BRIDGE-BLOCK 3 END] ===
 
+
 -- === [BRIDGE-BLOCK 4.1 START: Алгебраическая билинейность и коммутаторы корней elemSym] ===
 
 private theorem matMul_add_left {m : Nat} (A B C : Mat m) :
@@ -488,8 +489,6 @@ theorem comm_elemSym_elemSkew_cartan {m : Nat} (u v : Fin m) (huv : u ≠ v) :
   rw [matMul_add_left, matMul_sub_right, matMul_sub_right,
       matMul_sub_left, matMul_add_right, matMul_add_right]
   rw [matMul_elemE_diff u v u v hvu, matMul_elemE_same u v u,
-      matMul_elemE_same v u v, matMul_elemE_diff v u v u huv,
-      matMul_elemE_diff u v u v hvu, matMul_elemE_same u v u,
       matMul_elemE_same v u v, matMul_elemE_diff v u v u huv]
   funext i j
   dsimp only [matAdd, matSub, matSmul, elemCartan]
