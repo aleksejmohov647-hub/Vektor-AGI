@@ -1,10 +1,11 @@
 # Vektor-AGI
 
 [![CI Verification](https://github.com)](https://github.com)
-[![Lean 4 Core](https://shields.io)](#-verification-standards)
+[![Lean 4 Core](https://shields.io)](https://github.com)
 [![Dependencies](https://shields.io)](#-verification-standards)
 [![Axioms](https://shields.io)](#-verification-standards)
 [![Roadmap PDF](https://shields.io)](./Research_Program_PrePeano_F1_Lean4.pdf)
+
 
 > **Навигация по репозиторию:**
 > [🟢 `Z4Transition.lean`](./Z4Transition.lean) · [🟢 `SlGeneration.lean`](./SlGeneration.lean) · [🟣 `BridgeCliffordSl.lean`](./BridgeCliffordSl.lean) · [🔵 `Research_Program_PrePeano_F1_Lean4.pdf`](./Research_Program_PrePeano_F1_Lean4.pdf) · [⚙️ `lean-toolchain`](./lean-toolchain)
