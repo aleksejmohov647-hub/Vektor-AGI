@@ -85,4 +85,144 @@ theorem workDim_ge_five_of_ge_four {n : Nat} (hn : 4 ≤ n) : 5 ≤ workDim n :=
 
 -- === [BRIDGE-BLOCK 1 END] ===
 
+
+-- === [BRIDGE-BLOCK 2 START: Умножение на elemE и формула коммутатора с skewGen] ===
+
+private theorem foldl_single_nat {m : Nat} (p : Nat) (hp : p < m) (val : Int) :
+    Fin.foldl m (fun acc (k : Fin m) => acc + if k.val = p then val else 0) 0 = val := by
+  have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + if k.val = p then val else 0) 0 =
+      if p < lim then val else 0 := by
+    intro lim
+    induction lim with
+    | zero =>
+      intro _
+      rfl
+    | succ d ih =>
+      intro hl
+      rw [Fin.foldl_succ_last]
+      simp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl)]
+      by_cases hpd : d = p
+      · subst hpd
+        have h1 : d < d + 1 := by omega
+        have h2 : ¬ (d < d) := by omega
+        simp only [h1, h2, ↓reduceIte, Int.zero_add]
+      · have hne : ¬ (d = p) := hpd
+        have hiff : p < d + 1 ↔ p < d := by omega
+        simp only [hne, hiff, ↓reduceIte, Int.add_zero]
+  rw [gen m (Nat.le_refl _)]
+  simp only [hp, ↓reduceIte]
+
+private theorem foldl_zeros (lim : Nat) :
+    Fin.foldl lim (fun acc (_ : Fin lim) => acc + (0 : Int)) 0 = 0 := by
+  induction lim with
+  | zero => rfl
+  | succ d ih =>
+    rw [Fin.foldl_succ_last]
+    simp only [Int.add_zero]
+    exact ih
+
+theorem matMul_elemE_right {m : Nat} (M : Mat m) (u v i j : Fin m) :
+    matMul M (elemE u v) i j = if j = v then M i u else 0 := by
+  dsimp only [matMul, elemE]
+  by_cases hjv : j = v
+  · subst hjv
+    have hfn : (fun acc (k : Fin m) => acc + M i k * if k = u ∧ j = j then 1 else 0) =
+        (fun acc (k : Fin m) => acc + if k.val = u.val then M i u else 0) := by
+      funext acc k
+      by_cases hku : k.val = u.val
+      · have hkeq : k = u := Fin.ext hku
+        simp only [hkeq, hku, and_self, ↓reduceIte, Int.mul_one]
+      · have hkne : ¬ (k = u) := fun h => hku (congrArg Fin.val h)
+        simp only [hkne, hku, false_and, ↓reduceIte, Int.mul_zero]
+    rw [hfn, foldl_single_nat u.val u.isLt]
+    simp only [↓reduceIte]
+  · have hfn : (fun acc (k : Fin m) => acc + M i k * if k = u ∧ j = v then 1 else 0) =
+        (fun acc (_ : Fin m) => acc + 0) := by
+      funext acc _
+      simp only [hjv, and_false, ↓reduceIte, Int.mul_zero]
+    rw [hfn, foldl_zeros]
+    simp only [hjv, ↓reduceIte]
+
+theorem matMul_elemE_left {m : Nat} (u v : Fin m) (M : Mat m) (i j : Fin m) :
+    matMul (elemE u v) M i j = if i = u then M v j else 0 := by
+  dsimp only [matMul, elemE]
+  by_cases hiu : i = u
+  · subst hiu
+    have hfn : (fun acc (k : Fin m) => acc + (if i = i ∧ k = v then 1 else 0) * M k j) =
+        (fun acc (k : Fin m) => acc + if k.val = v.val then M v j else 0) := by
+      funext acc k
+      by_cases hkv : k.val = v.val
+      · have hkeq : k = v := Fin.ext hkv
+        simp only [hkeq, hkv, and_self, ↓reduceIte, Int.one_mul]
+      · have hkne : ¬ (k = v) := fun h => hkv (congrArg Fin.val h)
+        simp only [hkne, hkv, and_false, ↓reduceIte, Int.zero_mul]
+    rw [hfn, foldl_single_nat v.val v.isLt]
+    simp only [↓reduceIte]
+  · have hfn : (fun acc (k : Fin m) => acc + (if i = u ∧ k = v then 1 else 0) * M k j) =
+        (fun acc (_ : Fin m) => acc + 0) := by
+      funext acc _
+      simp only [hiu, false_and, ↓reduceIte, Int.zero_mul]
+    rw [hfn, foldl_zeros]
+    simp only [hiu, ↓reduceIte]
+
+/-- Явная поэлементная формула коммутатора `[M, E_{ab} - E_{ba}]`. -/
+theorem matComm_with_skewGen {m : Nat} (M : Mat m) (a b i j : Fin m) :
+    matComm M (skewGen a b) i j =
+      (if j = b then M i a else 0) - (if j = a then M i b else 0) -
+      ((if i = a then M b j else 0) - (if i = b then M a j else 0)) := by
+  dsimp only [matComm, skewGen, matSub]
+  have h1 : matMul M (fun r c => elemE a b r c - elemE b a r c) i j =
+      matMul M (elemE a b) i j - matMul M (elemE b a) i j := by
+    dsimp only [matMul]
+    have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+        Fin.foldl lim (fun acc (k : Fin lim) =>
+          acc + M i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ *
+            (elemE a b ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j -
+             elemE b a ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j)) 0 =
+        Fin.foldl lim (fun acc (k : Fin lim) =>
+          acc + M i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ *
+            elemE a b ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j) 0 -
+        Fin.foldl lim (fun acc (k : Fin lim) =>
+          acc + M i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ *
+            elemE b a ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j) 0 := by
+      intro lim; induction lim with
+      | zero => intro _; rfl
+      | succ d ih =>
+        intro hl
+        rw [Fin.foldl_succ_last, Fin.foldl_succ_last, Fin.foldl_succ_last]
+        simp only [Fin.val_castSucc, Fin.val_last]
+        rw [ih (Nat.le_of_succ_le hl), Int.mul_sub]
+        omega
+    exact gen m (Nat.le_refl _)
+  have h2 : matMul (fun r c => elemE a b r c - elemE b a r c) M i j =
+      matMul (elemE a b) M i j - matMul (elemE b a) M i j := by
+    dsimp only [matMul]
+    have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+        Fin.foldl lim (fun acc (k : Fin lim) =>
+          acc + (elemE a b i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ -
+                 elemE b a i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) *
+            M ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j) 0 =
+        Fin.foldl lim (fun acc (k : Fin lim) =>
+          acc + elemE a b i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ *
+            M ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j) 0 -
+        Fin.foldl lim (fun acc (k : Fin lim) =>
+          acc + elemE b a i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ *
+            M ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j) 0 := by
+      intro lim; induction lim with
+      | zero => intro _; rfl
+      | succ d ih =>
+        intro hl
+        rw [Fin.foldl_succ_last, Fin.foldl_succ_last, Fin.foldl_succ_last]
+        simp only [Fin.val_castSucc, Fin.val_last]
+        rw [ih (Nat.le_of_succ_le hl), Int.sub_mul]
+        omega
+    exact gen m (Nat.le_refl _)
+  rw [h1, h2, matMul_elemE_right, matMul_elemE_right, matMul_elemE_left, matMul_elemE_left]
+
+-- === [BRIDGE-BLOCK 2 END] ===
+
 end CliffordOdd.BridgeCliffordSl
+
