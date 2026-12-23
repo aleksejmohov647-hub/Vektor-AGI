@@ -913,9 +913,8 @@ theorem cworkTrace_smulI_im {n : Nat} (A : WorkMat n) :
     | succ d ih =>
       intro hl
       rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
-      simp only [Fin.val_castSucc, Fin.val_last]
-      rw [ih (Nat.le_of_succ_le hl)]
-      simp only [gAdd]
+      simp only [Fin.val_castSucc, Fin.val_last, gAdd]
+      exact congrArg (· + A ⟨d, hl⟩ ⟨d, hl⟩) (ih (Nat.le_of_succ_le hl))
   exact gen (workDim n) (Nat.le_refl _)
 
 /-- Ключевое тождество сопряжения произведения двух косоэрмитовых элементов:
