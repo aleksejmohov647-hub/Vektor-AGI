@@ -692,7 +692,7 @@ theorem trace_elemSym_zero {m : Nat} (u v : Fin m) (huv : u ≠ v) :
   dsimp only [elemSym, matAdd, elemE]
   by_cases hku : k = u
   · rw [ite_eq_right (fun h => huv (hku.symm.trans h.2)),
-        ite_eq_right (fun h => huv (h.1.symm.trans hku))]; rfl
+        ite_eq_right (fun h => huv (hku.symm.trans h.1))]; rfl
   · rw [ite_eq_right (fun h => hku h.1), ite_eq_right (fun h => hku h.2)]; rfl
 
 /-- Кососимметрический генератор `A_{a,b}` имеет нулевой след. -/
@@ -761,7 +761,7 @@ theorem span_transitivity_from_root {m : Nat} (c₀ c : Int) (a₀ b₀ u₀ v�
     induction hX with
     | defect => exact hroot
     | skew a b => exact InDefectLieSpan.skew a b
-    | comm ihX ihY => exact InDefectLieSpan.comm ihX ihY
+    | comm _ _ ihX ihY => exact InDefectLieSpan.comm ihX ihY
   exact ⟨fun x y hxy => lift (all_elemSym_in_span c u₀ v₀ x y huv₀ hxy),
          fun x y hxy => lift (all_elemCartan_in_span c u₀ v₀ x y huv₀ hxy)⟩
 
@@ -812,4 +812,4 @@ end CliffordOdd.SlGeneration
 #print axioms CliffordOdd.SlGeneration.extract_symRoot_from_equal_entries
 #print axioms CliffordOdd.SlGeneration.span_transitivity_from_root
 #print axioms CliffordOdd.SlGeneration.full_sl_basis_from_matrix_defect
-
+ 
