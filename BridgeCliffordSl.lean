@@ -755,7 +755,19 @@ theorem cubic_C2_bit3_block_zero (n : Nat) (hn : 4 ≤ n) (F : SignCochain n)
 
 -- === [BRIDGE-BLOCK 5.2B START: Точное вычисление C₂ на блоке 0..6 для всех n ≥ 4] ===
 
-private theorem matComm_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n) (A B : WorkMat n) (A4 B4 : WorkMat 4)
+private theorem cubic_C2_n4_23 :
+    let F_4 := cubicCochain (0 : Fin 4) 1 2
+    let C2_4 := matComm (matComm (compressedL F_4 0) (compressedR F_4 2)) (compressedL F_4 1)
+    C2_4 ⟨2, by decide⟩ ⟨3, by decide⟩ = 6 := by
+  decide
+
+private theorem cubic_C2_n4_32 :
+    let F_4 := cubicCochain (0 : Fin 4) 1 2
+    let C2_4 := matComm (matComm (compressedL F_4 0) (compressedR F_4 2)) (compressedL F_4 1)
+    C2_4 ⟨3, by decide⟩ ⟨2, by decide⟩ = 0 := by
+  decide
+
+theorem matComm_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n) (A B : WorkMat n) (A4 B4 : WorkMat 4)
     (hA0 : ∀ p q : WorkIdx n, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → A p q = 0)
     (hB0 : ∀ p q : WorkIdx n, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → B p q = 0)
     (hA40 : ∀ p q : WorkIdx 4, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → A4 p q = 0)
@@ -809,8 +821,8 @@ theorem cubic_C2_witness_23_all_n_ge_4 (n : Nat) (hn : 4 ≤ n) :
   have h32 := cubic_C2_lt7_eq_n4 n hn v u (by dsimp [v]; omega) (by dsimp [u]; omega)
   dsimp only [C2] at h23 h32 ⊢
   refine ⟨?_, ?_⟩
-  · rw [h23]; dsimp only [u, v]; decide
-  · rw [h32]; dsimp only [u, v]; decide
+  · rw [h23]; exact cubic_C2_n4_23
+  · rw [h32]; exact cubic_C2_n4_32
 
 -- === [BRIDGE-BLOCK 5.2B END] ===
 
