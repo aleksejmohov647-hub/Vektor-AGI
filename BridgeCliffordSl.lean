@@ -237,4 +237,191 @@ theorem trace_zero_of_cliffordLieAlg {n : Nat} {F : SignCochain n}
 
 -- === [BRIDGE-BLOCK 2 END] ===
 
+-- === [BRIDGE-BLOCK 3 START: Умножение на elemE и полная экстракция симметрического корня] ===
+
+private theorem foldl_single (m : Nat) (f : Fin m → Int) (k₀ : Fin m)
+    (hz : ∀ k : Fin m, k ≠ k₀ → f k = 0) :
+    Fin.foldl m (fun acc k => acc + f k) 0 = f k₀ := by
+  have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+      Fin.foldl lim (fun acc (k : Fin lim) => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 =
+      if h : k₀.val < lim then f k₀ else 0 := by
+    intro lim; induction lim with
+    | zero => intro _; rw [dite_eq_right (Nat.not_lt_zero k₀.val)]; rfl
+    | succ d ih =>
+      intro hl; rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl)]
+      by_cases hlast : d = k₀.val
+      · have hk : (⟨d, hl⟩ : Fin m) = k₀ := Fin.ext hlast
+        have hlt1 : ¬ (k₀.val < d) := by rw [← hlast]; exact Nat.lt_irrefl d
+        have hlt2 : k₀.val < d + 1 := by rw [← hlast]; exact Nat.lt_succ_self d
+        rw [dite_eq_right hlt1, dite_eq_left hlt2, Int.zero_add, hk]
+      · have hne : (⟨d, hl⟩ : Fin m) ≠ k₀ := fun h => hlast (congrArg Fin.val h)
+        rw [hz ⟨d, hl⟩ hne, Int.add_zero]
+        by_cases hp : k₀.val < d
+        · rw [dite_eq_left hp, dite_eq_left (Nat.lt_succ_of_lt hp)]
+        · rw [dite_eq_right hp, dite_eq_right (by omega : ¬ (k₀.val < d + 1))]
+  have hres := gen m (Nat.le_refl m)
+  rw [dite_eq_left k₀.isLt] at hres
+  exact hres
+
+theorem matMul_elemE_left {m : Nat} (u v : Fin m) (B : Mat m) (i j : Fin m) :
+    matMul (elemE u v) B i j = if i = u then B v j else 0 := by
+  dsimp only [matMul, elemE]
+  by_cases hiu : i = u
+  · rw [ite_eq_left hiu]
+    rw [foldl_single m (fun k => (if i = u ∧ k = v then (1 : Int) else 0) * B k j) v]
+    · rw [ite_eq_left ⟨hiu, rfl⟩, Int.one_mul]
+    · intro k hkv; rw [ite_eq_right (fun h => hkv h.2), Int.zero_mul]
+  · rw [ite_eq_right hiu]
+    apply foldl_zero; intro k; rw [ite_eq_right (fun h => hiu h.1), Int.zero_mul]
+
+theorem matMul_elemE_right {m : Nat} (A : Mat m) (u v : Fin m) (i j : Fin m) :
+    matMul A (elemE u v) i j = if j = v then A i u else 0 := by
+  dsimp only [matMul, elemE]
+  by_cases hjv : j = v
+  · rw [ite_eq_left hjv]
+    rw [foldl_single m (fun k => A i k * (if k = u ∧ j = v then (1 : Int) else 0)) u]
+    · rw [ite_eq_left ⟨rfl, hjv⟩, Int.mul_one]
+    · intro k hku; rw [ite_eq_right (fun h => hku h.1), Int.mul_zero]
+  · rw [ite_eq_right hjv]
+    apply foldl_zero; intro k; rw [ite_eq_right (fun h => hjv h.2), Int.mul_zero]
+
+/-- Поэлементная формула коммутатора `[X, elemSkew a b]`. -/
+theorem matComm_elemSkew_apply {m : Nat} (X : Mat m) (a b r c : Fin m) :
+    matComm X (elemSkew a b) r c =
+      (if c = b then X r a else 0) - (if c = a then X r b else 0) -
+      ((if r = a then X b c else 0) - (if r = b then X a c else 0)) := by
+  dsimp only [matComm, elemSkew, matSub]
+  have h1 : matMul X (fun i j => elemE a b i j - elemE b a i j) r c =
+      matMul X (elemE a b) r c - matMul X (elemE b a) r c := by
+    dsimp only [matMul]
+    have hfn : (fun acc k => acc + X r k * (elemE a b k c - elemE b a k c)) =
+        (fun acc k => acc + (X r k * elemE a b k c - X r k * elemE b a k c)) := by
+      funext acc k; rw [Int.mul_sub]
+    rw [hfn, foldl_sub]
+  have h2 : matMul (fun i j => elemE a b i j - elemE b a i j) X r c =
+      matMul (elemE a b) X r c - matMul (elemE b a) X r c := by
+    dsimp only [matMul]
+    have hfn : (fun acc k => acc + (elemE a b r k - elemE b a r k) * X k c) =
+        (fun acc k => acc + (elemE a b r k * X k c - elemE b a r k * X k c)) := by
+      funext acc k; rw [Int.sub_mul]
+    rw [hfn, foldl_sub]
+  rw [h1, h2, matMul_elemE_right, matMul_elemE_right, matMul_elemE_left, matMul_elemE_left]
+
+/-- Перенос симметрического `2×2` блока `α • E_{w,w'} + α • E_{w',w}`
+    в чистый корень `α • elemSym w z`. -/
+theorem transport_symBlock_to_elemSym {m : Nat} (α : Int) (w w' z : Fin m)
+    (hww' : w ≠ w') (hwz : w ≠ z) (hw'z : w' ≠ z) :
+    matComm (matAdd (matSmul α (elemE w w')) (matSmul α (elemE w' w))) (elemSkew w' z) =
+      matSmul α (elemSym w z) := by
+  have hw'w := hww'.symm; have hzw := hwz.symm; have hzw' := hw'z.symm
+  funext r c
+  rw [matComm_elemSkew_apply]
+  dsimp only [matAdd, matSmul, elemE, elemSym]
+  repeat' split
+  all_goals first
+    | contradiction
+    | exact absurd ‹w = w'› hww'
+    | exact absurd ‹w' = w› hw'w
+    | exact absurd ‹w = z› hwz
+    | exact absurd ‹z = w› hzw
+    | exact absurd ‹w' = z› hw'z
+    | exact absurd ‹z = w'› hzw'
+    | omega
+
+private theorem isolate_row_w {m : Nat} (M : Mat m) (u v w w' c : Fin m)
+    (huv : u ≠ v) (huw : u ≠ w) (huw' : u ≠ w')
+    (hvw : v ≠ w) (hvw' : v ≠ w') (hww' : w ≠ w')
+    (hM_uw' : M u w' = 0) :
+    matComm (matComm M (elemSkew u w)) (elemSkew v w') w c =
+      matAdd (matSmul (M u v) (elemE w w')) (matSmul (M v u) (elemE w' w)) w c := by
+  have hvu := huv.symm; have hwu := huw.symm; have hw'u := huw'.symm
+  have hwv := hvw.symm; have hw'v := hvw'.symm; have hw'w := hww'.symm
+  rw [matComm_elemSkew_apply, matComm_elemSkew_apply, matComm_elemSkew_apply,
+      matComm_elemSkew_apply, matComm_elemSkew_apply]
+  dsimp only [matAdd, matSmul, elemE]
+  by_cases hcw' : c = w'
+  · subst hcw'; simp [*]
+  by_cases hcv : c = v
+  · subst hcv; simp [*]
+  by_cases hcu : c = u
+  · subst hcu; simp [*]
+  by_cases hcw : c = w
+  · subst hcw; simp [*]
+  have hw'c := Ne.symm hcw'; have hvc := Ne.symm hcv; have huc := Ne.symm hcu; have hwc := Ne.symm hcw
+  simp [*]
+
+private theorem isolate_row_w' {m : Nat} (M : Mat m) (u v w w' c : Fin m)
+    (huv : u ≠ v) (huw : u ≠ w) (huw' : u ≠ w')
+    (hvw : v ≠ w) (hvw' : v ≠ w') (hww' : w ≠ w')
+    (hM_vw : M v w = 0) :
+    matComm (matComm M (elemSkew u w)) (elemSkew v w') w' c =
+      matAdd (matSmul (M u v) (elemE w w')) (matSmul (M v u) (elemE w' w)) w' c := by
+  have hvu := huv.symm; have hwu := huw.symm; have hw'u := huw'.symm
+  have hwv := hvw.symm; have hw'v := hvw'.symm; have hw'w := hww'.symm
+  rw [matComm_elemSkew_apply, matComm_elemSkew_apply, matComm_elemSkew_apply,
+      matComm_elemSkew_apply, matComm_elemSkew_apply]
+  dsimp only [matAdd, matSmul, elemE]
+  by_cases hcw : c = w
+  · subst hcw; simp [*]
+  by_cases hcw' : c = w'
+  · subst hcw'; simp [*]
+  by_cases hcv : c = v
+  · subst hcv; simp [*]
+  by_cases hcu : c = u
+  · subst hcu; simp [*]
+  have hwc := Ne.symm hcw; have hw'c := Ne.symm hcw'; have hvc := Ne.symm hcv; have huc := Ne.symm hcu
+  simp [*]
+
+/-- Изоляция `2×2` блока `[[M, elemSkew u w], elemSkew v w'] = M_{u,v} • E_{w,w'} + M_{v,u} • E_{w',w}`
+    при обнулении `M` на строках и столбцах свободной пары `w, w'`. -/
+theorem isolate_two_by_two_block {m : Nat} (M : Mat m) (u v w w' : Fin m)
+    (huv : u ≠ v) (huw : u ≠ w) (huw' : u ≠ w')
+    (hvw : v ≠ w) (hvw' : v ≠ w') (hww' : w ≠ w')
+    (hM_row_w : ∀ k : Fin m, M w k = 0)
+    (hM_col_w : ∀ k : Fin m, M k w = 0)
+    (hM_row_w' : ∀ k : Fin m, M w' k = 0)
+    (hM_col_w' : ∀ k : Fin m, M k w' = 0) :
+    matComm (matComm M (elemSkew u w)) (elemSkew v w') =
+      matAdd (matSmul (M u v) (elemE w w')) (matSmul (M v u) (elemE w' w)) := by
+  funext r c
+  by_cases hrw : r = w
+  · rw [hrw]; exact isolate_row_w M u v w w' c huv huw huw' hvw hvw' hww' (hM_col_w' u)
+  by_cases hrw' : r = w'
+  · rw [hrw']; exact isolate_row_w' M u v w w' c huv huw huw' hvw hvw' hww' (hM_col_w v)
+  have hvu := huv.symm; have hwu := huw.symm; have hw'u := huw'.symm
+  have hwv := hvw.symm; have hw'v := hvw'.symm; have hw'w := hww'.symm
+  have hwr := Ne.symm hrw; have hw'r := Ne.symm hrw'
+  rw [matComm_elemSkew_apply, matComm_elemSkew_apply, matComm_elemSkew_apply,
+      matComm_elemSkew_apply, matComm_elemSkew_apply]
+  dsimp only [matAdd, matSmul, elemE]
+  simp [*]
+
+/-- **Экстракция чистого симметрического корня в `CliffordLieAlg n F`:**
+    из матрицы дефекта `M ∈ CliffordLieAlg n F` с симметрическим ребром `M u v = M v u`
+    выделяется `M u v • elemSym w z ∈ CliffordLieAlg n F`. -/
+theorem clifford_extract_elemSym {n : Nat} {F : SignCochain n}
+    (htrans : HasFullSkewTransport n F)
+    {M : WorkMat n} (hM : CliffordLieAlg n F M)
+    (u v w w' z : WorkIdx n)
+    (huv : u ≠ v) (huw : u ≠ w) (huw' : u ≠ w')
+    (hvw : v ≠ w) (hvw' : v ≠ w') (hww' : w ≠ w')
+    (hwz : w ≠ z) (hw'z : w' ≠ z)
+    (heq : M u v = M v u)
+    (hM_row_w : ∀ k : WorkIdx n, M w k = 0)
+    (hM_col_w : ∀ k : WorkIdx n, M k w = 0)
+    (hM_row_w' : ∀ k : WorkIdx n, M w' k = 0)
+    (hM_col_w' : ∀ k : WorkIdx n, M k w' = 0) :
+    CliffordLieAlg n F (matSmul (M u v) (elemSym w z)) := by
+  have h1 := CliffordLieAlg.comm hM (htrans u w)
+  have h2 := CliffordLieAlg.comm h1 (htrans v w')
+  have h3 := CliffordLieAlg.comm h2 (htrans w' z)
+  rw [isolate_two_by_two_block M u v w w' huv huw huw' hvw hvw' hww'
+        hM_row_w hM_col_w hM_row_w' hM_col_w', ← heq,
+      transport_symBlock_to_elemSym (M u v) w w' z hww' hwz hw'z] at h3
+  exact h3
+
+-- === [BRIDGE-BLOCK 3 END] ===
+
 end CliffordOdd.BridgeCliffordSl
+
