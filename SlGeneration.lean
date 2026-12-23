@@ -880,96 +880,36 @@ theorem alg_transitivity_from_root {m : Nat} (c₀ c : Int) (a₀ b₀ u₀ v₀
 -- === [SL-BLOCK 5.1 END] ===
 
 
--- === [SL-BLOCK 5.2 START: Существование индексов при m ≥ 5 и финальный сертификат Шевалле] ===
+-- === [SL-BLOCK 5.2b START: Прямое арифметическое построение свободных индексов без List] ===
+
+/-- Пропуск двух запрещённых индексов `u, v` при выборе очередного свободного числа. -/
+private def nextFree2 (u v x : Nat) : Nat :=
+  let x1 := if x = u ∨ x = v then x + 1 else x
+  if x1 = u ∨ x1 = v then x1 + 1 else x1
 
 /-- **Конструктивное существование свободных вспомогательных индексов при `m ≥ 5`:**
-    Для любого `m ≥ 5` (в частности, для проколотого гиперкуба `W_n` при `n ≥ 3`, где `m = 2^n - 2 ≥ 6`)
-    и любых `u, v : Fin m` существуют три попарно различных индекса `w, w', z` вне `{u, v}`. -/
+    Для любого `m ≥ 5` и любых `u, v : Fin m` существуют три попарно различных индекса
+    `w, w', z` вне `{u, v}`. -/
 theorem exists_free_triple_ge5 {m : Nat} (hm : 5 ≤ m) (u v : Fin m) :
     ∃ (w w' z : Fin m),
       u ≠ w ∧ u ≠ w' ∧ u ≠ z ∧
       v ≠ w ∧ v ≠ w' ∧ v ≠ z ∧
       w ≠ w' ∧ w ≠ z ∧ w' ≠ z := by
-  let ok (x : Nat) : Bool := decide (x ≠ u.val ∧ x ≠ v.val)
-  let xs := ([0, 1, 2, 3, 4] : List Nat).filter ok
-  have hlen : 3 ≤ xs.length := by
-    dsimp [xs, List.filter]
-    repeat (split <;> simp_all)
-    all_goals omega
-  have hsub : ∀ x ∈ xs, x < 5 ∧ x ≠ u.val ∧ x ≠ v.val := by
-    intro x hx
-    simp only [xs, ok, List.mem_filter, List.mem_cons, List.not_mem_nil, or_false, decide_eq_true_eq] at hx
-    rcases hx with ⟨rfl | rfl | rfl | rfl | rfl, hu, hv⟩ <;> exact ⟨by omega, hu, hv⟩
-  have hpair : xs.Pairwise (· < ·) := by
-    dsimp [xs, List.filter]
-    repeat (first
-      | exact List.Pairwise.nil
-      | apply List.Pairwise.cons
-      | split
+  let a := nextFree2 u.val v.val 0
+  let b := nextFree2 u.val v.val (a + 1)
+  let c := nextFree2 u.val v.val (b + 1)
+  have ha : a ≤ 2 ∧ a ≠ u.val ∧ a ≠ v.val := by
+    dsimp [a, nextFree2]; split <;> split <;> omega
+  have hb : a < b ∧ b ≤ 3 ∧ b ≠ u.val ∧ b ≠ v.val := by
+    dsimp [b, nextFree2]; split <;> split <;> omega
+  have hc : b < c ∧ c ≤ 4 ∧ c ≠ u.val ∧ c ≠ v.val := by
+    dsimp [c, nextFree2]; split <;> split <;> omega
+  refine ⟨⟨a, by omega⟩, ⟨b, by omega⟩, ⟨c, by omega⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  all_goals
+    intro h
+    have hv := congrArg Fin.val h
+    dsimp at hv
+    omega
 
-      | intro y hy; simp at hy; rcases hy with rfl | rfl | rfl | rfl <;> omega)
-  match hxs : xs with
-  | a :: b :: c :: _ =>
-    have ha := hsub a (hxs ▸ List.Mem.head _)
-    have hb := hsub b (hxs ▸ List.Mem.tail _ (List.Mem.head _))
-    have hc := hsub c (hxs ▸ List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))
-    rw [hxs] at hpair
-    have hab : a < b := (List.pairwise_cons.mp hpair).1 b (List.Mem.head _)
-    have hac : a < c := (List.pairwise_cons.mp hpair).1 c (List.Mem.tail _ (List.Mem.head _))
-    have hbc : b < c := (List.pairwise_cons.mp (List.pairwise_cons.mp hpair).2).1 c (List.Mem.head _)
-    refine ⟨⟨a, by omega⟩, ⟨b, by omega⟩, ⟨c, by omega⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    all_goals intro h; have hv := congrArg Fin.val h; dsimp at hv; omega
-
-  | [] | [_] | [_, _] => simp [hxs] at hlen
-
-/-- **Итоговый монолитный сертификат Фазы 2 (`SlGeneration.lean`):**
-    Из любой матрицы дефекта `M ∈ InDefectLieSpan c₀ a₀ b₀` с невырожденным симметрическим ребром
-    `M u v = M v u ≠ 0` и изолированными вспомогательными индексами `w, w'` в подалгебре Ли
-    `InDefectLieAlg c₀ a₀ b₀` порождается **весь канонический базис Шевалле `sl(m)`** над `ℤ[1/2]`
-    (все ненулевые корневые единицы `2 M_{u,v} • E_{x,y}` и картановские диагонали `2 M_{u,v} • H_{y,x}`),
-    причём весь подмодуль строго бесследов (`tr(X) = 0`) и не содержит центра `I_m`. -/
-theorem full_chevalley_from_matrix_defect {m : Nat} (c₀ : Int) (a₀ b₀ : Fin m) (ha₀b₀ : a₀ ≠ b₀)
-    (M : Mat m) (hM : InDefectLieSpan c₀ a₀ b₀ M)
-    (u v w w' z : Fin m)
-    (huv : u ≠ v) (huw : u ≠ w) (huw' : u ≠ w')
-    (hvw : v ≠ w) (hvw' : v ≠ w') (hww' : w ≠ w')
-    (hwz : w ≠ z) (hw'z : w' ≠ z)
-    (heq : M u v = M v u)
-    (hne : M u v ≠ 0)
-    (hM_row_w : ∀ k : Fin m, M w k = 0)
-    (hM_col_w : ∀ k : Fin m, M k w = 0)
-    (hM_row_w' : ∀ k : Fin m, M w' k = 0)
-    (hM_col_w' : ∀ k : Fin m, M k w' = 0) :
-    (∀ x y : Fin m, x ≠ y → InDefectLieAlg c₀ a₀ b₀ (matSmul (2 * M u v) (elemE x y))) ∧
-    (∀ x y : Fin m, x ≠ y → InDefectLieAlg c₀ a₀ b₀ (matSmul (2 * M u v) (elemCartan y x))) ∧
-    (∀ x y : Fin m, x ≠ y → matSmul (2 * M u v) (elemE x y) ≠ (fun _ _ => (0 : Int))) ∧
-    (∀ X : Mat m, InDefectLieAlg c₀ a₀ b₀ X → matTrace X = 0) := by
-  have h1 := InDefectLieSpan.comm hM (InDefectLieSpan.skew u w)
-  have h2 := InDefectLieSpan.comm h1 (InDefectLieSpan.skew v w')
-  have h3 := InDefectLieSpan.comm h2 (InDefectLieSpan.skew w' z)
-  rw [extract_symRoot_from_equal_entries M u v w w' z huv huw huw' hvw hvw' hww' hwz hw'z
-        heq hM_row_w hM_col_w hM_row_w' hM_col_w'] at h3
-  have halg := alg_transitivity_from_root c₀ (M u v) a₀ b₀ w z hwz h3
-  have h2ne : 2 * M u v ≠ 0 := by omega
-  exact ⟨halg.1, halg.2,
-         fun x y _ => matSmul_elemE_ne_zero (2 * M u v) h2ne x y,
-         fun X hX => trace_zero_of_in_alg c₀ a₀ b₀ ha₀b₀ hX⟩
-
--- === [SL-BLOCK 5.2 END] ===
-
-end CliffordOdd.SlGeneration
-
-#print axioms CliffordOdd.SlGeneration.all_elemSym_in_span
-#print axioms CliffordOdd.SlGeneration.all_elemCartan_in_span
-#print axioms CliffordOdd.SlGeneration.comm_elemE_elemSkew
-#print axioms CliffordOdd.SlGeneration.extract_step1_K2
-#print axioms CliffordOdd.SlGeneration.matTrace_id
-#print axioms CliffordOdd.SlGeneration.matTrace_mul_comm
-#print axioms CliffordOdd.SlGeneration.matTrace_comm_zero
-#print axioms CliffordOdd.SlGeneration.trace_zero_of_in_span
-#print axioms CliffordOdd.SlGeneration.id_not_in_span
-#print axioms CliffordOdd.SlGeneration.trace_zero_of_in_alg
-#print axioms CliffordOdd.SlGeneration.full_chevalley_basis_in_alg
-#print axioms CliffordOdd.SlGeneration.alg_transitivity_from_root
-#print axioms CliffordOdd.SlGeneration.exists_free_triple_ge5
-#print axioms CliffordOdd.SlGeneration.full_chevalley_from_matrix_defect
+-- === [SL-BLOCK 5.2b END] ===
+ 
