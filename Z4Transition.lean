@@ -740,6 +740,8 @@ theorem cubicCochain_symDefect_and_escapes_so (n : Nat) (hn : 4 ≤ n) :
 
 -- === [Z4-BLOCK 5.1a START: Прямой выход C₂ и S_{u,v} в gl(W_n) по ненулевому следу] ===
 
+-- === [Z4-BLOCK 5.1b START: Прямой выход C₂ и S_{u,v} в gl(W_n) по ненулевому следу] ===
+
 /-!
 ### Часть 5 (Блок 5.1): Ассоциативное замыкание в `gl(W_n)` через след квадрата дефекта
 -/
@@ -772,11 +774,16 @@ private theorem foldl_ge_single {m : Nat} (f : Fin m → Int) (hnn : ∀ k, 0 �
       have hfd := hnn ⟨d, hl⟩
       by_cases hlast : d = k₀.val
       · have hk : (⟨d, hl⟩ : Fin m) = k₀ := Fin.ext hlast
-        rw [ite_eq_right (by omega : ¬ k₀.val < d), ite_eq_left (by omega : k₀.val < d + 1), hk] at hih ⊢
+        rw [ite_eq_right (by omega : ¬ k₀.val < d)] at hih
+        rw [ite_eq_left (by omega : k₀.val < d + 1), hk]
         omega
       · by_cases hp : k₀.val < d
-        · rw [ite_eq_left hp, ite_eq_left (by omega : k₀.val < d + 1)] at hih ⊢; omega
-        · rw [ite_eq_right hp, ite_eq_right (by omega : ¬ k₀.val < d + 1)] at hih ⊢; omega
+        · rw [ite_eq_left hp] at hih
+          rw [ite_eq_left (by omega : k₀.val < d + 1)]
+          omega
+        · rw [ite_eq_right hp] at hih
+          rw [ite_eq_right (by omega : ¬ k₀.val < d + 1)]
+          omega
   have hres := gen m (Nat.le_refl m)
   rw [ite_eq_left k₀.isLt] at hres
   exact hres
@@ -789,16 +796,16 @@ theorem workTrace_sym_sq_pos {n : Nat} {S : WorkMat n}
     0 < workTrace (matMul S S) := by
   have hdiag_nn : ∀ k : WorkIdx n, 0 ≤ matMul S S k k := by
     intro k; dsimp only [matMul]
-    have h0 : (0 : Int) = S k k * S k k - S k k * S k k := (Int.sub_self _).symm
     have hge := foldl_ge_single (fun j => S k j * S j k)
-      (fun j => by rw [hsym j k]; exact int_sq_nonneg (S k j)) k
+      (fun j => by rw [hsym j k]; exact int_sq_nonneg (S j k)) k
     rw [hsym k k] at hge
     have hsq := int_sq_nonneg (S k k)
     omega
   have hu_ge : S u v * S u v ≤ matMul S S u u := by
     have hge := foldl_ge_single (fun j => S u j * S j u)
-      (fun j => by rw [hsym j u]; exact int_sq_nonneg (S u j)) v
-    rwa [hsym v u] at hge
+      (fun j => by rw [hsym j u]; exact int_sq_nonneg (S j u)) v
+    rw [hsym v u] at hge
+    exact hge
   have htr_ge := foldl_ge_single (fun k => matMul S S k k) hdiag_nn u
   have hpos := int_sq_pos hne
   dsimp only [workTrace]
@@ -827,8 +834,4 @@ theorem cubic_C2_symPart_trace_sq_ne_zero (n : Nat) (hn : 4 ≤ n) :
 def workElemSym {n : Nat} (u v : WorkIdx n) : WorkMat n :=
   fun i j => (if i = u ∧ j = v then 1 else 0) + (if i = v ∧ j = u then 1 else 0)
 
--- === [Z4-BLOCK 5.1a END] ===
-
-end CliffordOdd.Z4Transition
-
-
+-- === [Z4-BLOCK 5.1b END] ===
