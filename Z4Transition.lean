@@ -914,8 +914,8 @@ theorem cworkTrace_smulI_im {n : Nat} (A : WorkMat n) :
       intro hl
       rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
       simp only [Fin.val_castSucc, Fin.val_last]
-      dsimp only [gAdd]
       rw [ih (Nat.le_of_succ_le hl)]
+      simp only [gAdd]
   exact gen (workDim n) (Nat.le_refl _)
 
 /-- Ключевое тождество сопряжения произведения двух косоэрмитовых элементов:
@@ -948,10 +948,15 @@ theorem cmatComm_isSkewHermitian {n : Nat} {A B : CWorkMat n}
       simp only [Fin.val_castSucc, Fin.val_last]
       rw [ih (Nat.le_of_succ_le hl) p q, hA p ⟨d, hl⟩, hB ⟨d, hl⟩ q, gMul_skew_step]
       dsimp only [gAdd, gConj]; congr 1; omega
-  rw [hfold (workDim n) (Nat.le_refl _) j i, hfold (workDim n) (Nat.le_refl _) i j]
+  have h1 : Fin.foldl (workDim n) (fun acc k => gAdd acc (gMul (A j k) (B k i))) ⟨0, 0⟩ =
+      gConj (Fin.foldl (workDim n) (fun acc k => gAdd acc (gMul (B i k) (A k j))) ⟨0, 0⟩) :=
+    hfold (workDim n) (Nat.le_refl _) j i
+  have h2 : Fin.foldl (workDim n) (fun acc k => gAdd acc (gMul (A i k) (B k j))) ⟨0, 0⟩ =
+      gConj (Fin.foldl (workDim n) (fun acc k => gAdd acc (gMul (B j k) (A k i))) ⟨0, 0⟩) :=
+    hfold (workDim n) (Nat.le_refl _) i j
+  rw [h1, h2]
   dsimp only [gSub, gNeg, gConj]; congr 1 <;> omega
 
 -- === [Z4-BLOCK 5.2 END] ===
 
 end CliffordOdd.Z4Transition
-
