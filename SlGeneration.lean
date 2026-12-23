@@ -520,7 +520,8 @@ theorem matComm_smul_right {m : Nat} (c : Int) (A B : Mat m) :
   rw [matComm_smul_left c B A]
   rw [matComm_anticomm B A]
   funext i j; dsimp only [matSmul]
-  simp only [Int.neg_mul, Int.mul_neg, Int.one_mul, Int.neg_neg]
+  simp only [Int.neg_mul, Int.mul_neg, Int.one_mul]
+ 
 
 /-- Тождество выделения чистой матричной единицы: `S_{x, y} + A_{x, y} = 2 • E_{x, y}`. -/
 theorem elemSym_add_elemSkew_eq_two_elemE {m : Nat} (x y : Fin m) :
