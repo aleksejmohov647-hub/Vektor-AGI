@@ -683,7 +683,133 @@ theorem matTrace_comm_zero {m : Nat} (A B : Mat m) :
 
 -- === [SL-BLOCK 4.2 END] ===
 
+-- === [SL-BLOCK 4.3 START: Инвариант нулевого следа, отделение центра и сертификат sl(m)] ===
+
+/-- Симметрический генератор `S_{u,v}` (`u ≠ v`) имеет нулевой след. -/
+theorem trace_elemSym_zero {m : Nat} (u v : Fin m) (huv : u ≠ v) :
+    matTrace (elemSym u v) = 0 := by
+  apply foldl_zero; intro k
+  dsimp only [elemSym, matAdd, elemE]
+  by_cases hku : k = u
+  · rw [ite_eq_right (fun h => huv (hku.symm.trans h.2)),
+        ite_eq_right (fun h => huv (h.1.symm.trans hku))]; rfl
+  · rw [ite_eq_right (fun h => hku h.1), ite_eq_right (fun h => hku h.2)]; rfl
+
+/-- Кососимметрический генератор `A_{a,b}` имеет нулевой след. -/
+theorem trace_elemSkew_zero {m : Nat} (a b : Fin m) :
+    matTrace (elemSkew a b) = 0 := by
+  apply foldl_zero; intro k
+  dsimp only [elemSkew, matSub, elemE]
+  by_cases hka : k = a
+  · by_cases hkb : k = b
+    · rw [ite_eq_left ⟨hka, hkb⟩, ite_eq_left ⟨hkb, hka⟩]; rfl
+    · rw [ite_eq_right (fun h => hkb h.2), ite_eq_right (fun h => hkb h.1)]; rfl
+  · rw [ite_eq_right (fun h => hka h.1), ite_eq_right (fun h => hka h.2)]; rfl
+
+/-- **Инвариант бесследовости:** любая матрица из `InDefectLieSpan c u₀ v₀` (`u₀ ≠ v₀`)
+    имеет нулевой след (`∈ sl(m)`). -/
+theorem trace_zero_of_in_span {m : Nat} (c : Int) (u₀ v₀ : Fin m) (h0 : u₀ ≠ v₀)
+    {X : Mat m} (hX : InDefectLieSpan c u₀ v₀ X) :
+    matTrace X = 0 := by
+  induction hX with
+  | defect => rw [matTrace_smul, trace_elemSym_zero u₀ v₀ h0, Int.mul_zero]
+  | skew a b => exact trace_elemSkew_zero a b
+  | comm _ _ => exact matTrace_comm_zero _ _
+
+/-- **Отделение центра `gl(m)`:** при `m > 0` единичная матрица `I_m` не лежит в `InDefectLieSpan`
+    (скачок ранга замыкается строго внутри бесследовой алгебры `sl(m)`). -/
+theorem id_not_in_span {m : Nat} (hm : 0 < m) (c : Int) (u₀ v₀ : Fin m) (h0 : u₀ ≠ v₀) :
+    ¬ InDefectLieSpan c u₀ v₀ (matId m) := by
+  intro hid
+  have htr0 := trace_zero_of_in_span c u₀ v₀ h0 hid
+  rw [matTrace_id m] at htr0
+  omega
+
+/-- При `α ≠ 0` масштабированная матричная единица `α • E_{x,y}` строго ненулевая. -/
+theorem matSmul_elemE_ne_zero {m : Nat} (α : Int) (hα : α ≠ 0) (x y : Fin m) :
+    matSmul α (elemE x y) ≠ (fun _ _ => (0 : Int)) := by
+  intro heq
+  have hxy := congrFun (congrFun heq x) y
+  dsimp only [matSmul, elemE] at hxy
+  rw [ite_eq_left ⟨rfl, rfl⟩, Int.mul_one] at hxy
+  exact hα hxy
+
+/-- Выделение чистого симметрического корня из симметрического ребра `M u v = M v u`. -/
+theorem extract_symRoot_from_equal_entries {m : Nat} (M : Mat m) (u v w w' z : Fin m)
+    (huv : u ≠ v) (huw : u ≠ w) (huw' : u ≠ w')
+    (hvw : v ≠ w) (hvw' : v ≠ w') (hww' : w ≠ w')
+    (hwz : w ≠ z) (hw'z : w' ≠ z)
+    (heq : M u v = M v u)
+    (hM_row_w : ∀ k : Fin m, M w k = 0)
+    (hM_col_w : ∀ k : Fin m, M k w = 0)
+    (hM_row_w' : ∀ k : Fin m, M w' k = 0)
+    (hM_col_w' : ∀ k : Fin m, M k w' = 0) :
+    matComm (matComm (matComm M (elemSkew u w)) (elemSkew v w')) (elemSkew w' z) =
+      matSmul (M u v) (elemSym w z) := by
+  rw [extract_step1_K2 M u v w w' huv huw huw' hvw hvw' hww' hM_row_w hM_col_w hM_row_w' hM_col_w']
+  rw [← heq]
+  exact transport_symBlock_global (M u v) w w' z hww' hwz hw'z
+
+/-- Транзитивность порождения `sl(m)` из любого выделенного симметрического корня `c • S_{u₀, v₀}`. -/
+theorem span_transitivity_from_root {m : Nat} (c₀ c : Int) (a₀ b₀ u₀ v₀ : Fin m)
+    (huv₀ : u₀ ≠ v₀)
+    (hroot : InDefectLieSpan c₀ a₀ b₀ (matSmul c (elemSym u₀ v₀))) :
+    (∀ x y : Fin m, x ≠ y → InDefectLieSpan c₀ a₀ b₀ (matSmul c (elemSym x y))) ∧
+    (∀ x y : Fin m, x ≠ y → InDefectLieSpan c₀ a₀ b₀ (matSmul (2 * c) (elemCartan y x))) := by
+  have lift : ∀ {X : Mat m}, InDefectLieSpan c u₀ v₀ X → InDefectLieSpan c₀ a₀ b₀ X := by
+    intro X hX
+    induction hX with
+    | defect => exact hroot
+    | skew a b => exact InDefectLieSpan.skew a b
+    | comm ihX ihY => exact InDefectLieSpan.comm ihX ihY
+  exact ⟨fun x y hxy => lift (all_elemSym_in_span c u₀ v₀ x y huv₀ hxy),
+         fun x y hxy => lift (all_elemCartan_in_span c u₀ v₀ x y huv₀ hxy)⟩
+
+/-- **Итоговая теорема сертификации `sl(m)` из матричного дефекта `M`:**
+    1. Порождает все симметрические корни `M_{u,v} • S_{x,y}` и картановские диагонали `2 M_{u,v} • H_{y,x}`;
+    2. Гарантирует невырожденность (ненулевой масштаб `2 M_{u,v} ≠ 0` при `M_{u,v} ≠ 0`);
+    3. Гарантирует бесследовость (`tr(X) = 0`) всего порождённого замыкания Ли. -/
+theorem full_sl_basis_from_matrix_defect {m : Nat} (c₀ : Int) (a₀ b₀ : Fin m) (ha₀b₀ : a₀ ≠ b₀)
+    (M : Mat m) (hM : InDefectLieSpan c₀ a₀ b₀ M)
+    (u v w w' z : Fin m)
+    (huv : u ≠ v) (huw : u ≠ w) (huw' : u ≠ w')
+    (hvw : v ≠ w) (hvw' : v ≠ w') (hww' : w ≠ w')
+    (hwz : w ≠ z) (hw'z : w' ≠ z)
+    (heq : M u v = M v u)
+    (hne : M u v ≠ 0)
+    (hM_row_w : ∀ k : Fin m, M w k = 0)
+    (hM_col_w : ∀ k : Fin m, M k w = 0)
+    (hM_row_w' : ∀ k : Fin m, M w' k = 0)
+    (hM_col_w' : ∀ k : Fin m, M k w' = 0) :
+    (∀ x y : Fin m, x ≠ y → InDefectLieSpan c₀ a₀ b₀ (matSmul (M u v) (elemSym x y))) ∧
+    (∀ x y : Fin m, x ≠ y → InDefectLieSpan c₀ a₀ b₀ (matSmul (2 * M u v) (elemCartan y x))) ∧
+    (∀ x y : Fin m, x ≠ y → matSmul (2 * M u v) (elemE x y) ≠ (fun _ _ => (0 : Int))) ∧
+    (∀ X : Mat m, InDefectLieSpan c₀ a₀ b₀ X → matTrace X = 0) := by
+  have h1 := InDefectLieSpan.comm hM (InDefectLieSpan.skew u w)
+  have h2 := InDefectLieSpan.comm h1 (InDefectLieSpan.skew v w')
+  have h3 := InDefectLieSpan.comm h2 (InDefectLieSpan.skew w' z)
+  rw [extract_symRoot_from_equal_entries M u v w w' z huv huw huw' hvw hvw' hww' hwz hw'z
+        heq hM_row_w hM_col_w hM_row_w' hM_col_w'] at h3
+  have hspan := span_transitivity_from_root c₀ (M u v) a₀ b₀ w z hwz h3
+  have h2ne : 2 * M u v ≠ 0 := by omega
+  exact ⟨hspan.1, hspan.2,
+         fun x y _ => matSmul_elemE_ne_zero (2 * M u v) h2ne x y,
+         fun X hX => trace_zero_of_in_span c₀ a₀ b₀ ha₀b₀ hX⟩
+
+-- === [SL-BLOCK 4.3 END] ===
+
 end CliffordOdd.SlGeneration
 
+#print axioms CliffordOdd.SlGeneration.all_elemSym_in_span
+#print axioms CliffordOdd.SlGeneration.all_elemCartan_in_span
+#print axioms CliffordOdd.SlGeneration.comm_elemE_elemSkew
+#print axioms CliffordOdd.SlGeneration.extract_step1_K2
+#print axioms CliffordOdd.SlGeneration.matTrace_id
 #print axioms CliffordOdd.SlGeneration.matTrace_mul_comm
 #print axioms CliffordOdd.SlGeneration.matTrace_comm_zero
+#print axioms CliffordOdd.SlGeneration.trace_zero_of_in_span
+#print axioms CliffordOdd.SlGeneration.id_not_in_span
+#print axioms CliffordOdd.SlGeneration.extract_symRoot_from_equal_entries
+#print axioms CliffordOdd.SlGeneration.span_transitivity_from_root
+#print axioms CliffordOdd.SlGeneration.full_sl_basis_from_matrix_defect
+
