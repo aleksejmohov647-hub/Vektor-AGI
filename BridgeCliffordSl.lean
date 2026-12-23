@@ -320,20 +320,21 @@ theorem transport_symBlock_to_elemSym {m : Nat} (α : Int) (w w' z : Fin m)
   rw [matComm_elemSkew_apply]
   dsimp only [matAdd, matSmul, elemE, elemSym]
   by_cases hcz : c = z
-  · subst hcz; by_cases hrz : r = z <;> by_cases hrw' : r = w' <;> by_cases hrw : r = w <;> simp [*]
+  · by_cases hrz : r = z <;> by_cases hrw' : r = w' <;> by_cases hrw : r = w <;>
+      simp [hcz, hrz, hrw', hrw, hww', hw'w, hwz, hzw, hw'z, hzw']
   by_cases hcw' : c = w'
-  · subst hcw'; by_cases hrz : r = z <;> by_cases hrw' : r = w' <;> by_cases hrw : r = w <;> simp [*]
+  · by_cases hrz : r = z <;> by_cases hrw' : r = w' <;> by_cases hrw : r = w <;>
+      simp [hcw', hrz, hrw', hrw, hww', hw'w, hwz, hzw, hw'z, hzw']
   by_cases hcw : c = w
-  · subst hcw; by_cases hrz : r = z <;> by_cases hrw' : r = w' <;> by_cases hrw : r = w <;> simp [*]
-  have hzc := Ne.symm hcz; have hw'c := Ne.symm hcw'; have hwc := Ne.symm hcw
+  · by_cases hrz : r = z <;> by_cases hrw' : r = w' <;> by_cases hrw : r = w <;>
+      simp [hcw, hrz, hrw', hrw, hww', hw'w, hwz, hzw, hw'z, hzw']
   by_cases hrz : r = z
-  · subst hrz; simp [*]
+  · simp [hcz, hcw', hcw, hrz, hww', hw'w, hwz, hzw, hw'z, hzw']
   by_cases hrw' : r = w'
-  · subst hrw'; simp [*]
+  · simp [hcz, hcw', hcw, hrw', hww', hw'w, hwz, hzw, hw'z, hzw']
   by_cases hrw : r = w
-  · subst hrw; simp [*]
-  have hzr := Ne.symm hrz; have hw'r := Ne.symm hrw'; have hwr := Ne.symm hrw
-  simp [*]
+  · simp [hcz, hcw', hcw, hrw, hww', hw'w, hwz, hzw, hw'z, hzw']
+  simp [hcz, hcw', hcw, hrz, hrw', hrw]
 
 private theorem isolate_row_w {m : Nat} (M : Mat m) (u v w w' c : Fin m)
     (huv : u ≠ v) (huw : u ≠ w) (huw' : u ≠ w')
