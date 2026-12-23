@@ -1,4 +1,13 @@
+# Vektor-AGI
 
+[![CI Verification](https://github.com)](https://github.com)
+[![Lean 4 Core](https://shields.io)](#-verification-standards)
+[![Dependencies](https://shields.io)](#-verification-standards)
+[![Axioms](https://shields.io)](#-verification-standards)
+[![Roadmap PDF](https://shields.io)](./Research_Program_PrePeano_F1_Lean4.pdf)
+
+> **Навигация по репозиторию:**
+> [🟢 `Z4Transition.lean`](./Z4Transition.lean) · [🟢 `SlGeneration.lean`](./SlGeneration.lean) · [🟣 `BridgeCliffordSl.lean`](./BridgeCliffordSl.lean) · [🔵 `Research_Program_PrePeano_F1_Lean4.pdf`](./Research_Program_PrePeano_F1_Lean4.pdf) · [⚙️ `lean-toolchain`](./lean-toolchain)
 
 **Formally verified algebraic foundations for next-generation AGI in Lean 4 (`Zero-Mathlib`, `Zero-Sorry`).**
 
@@ -16,25 +25,50 @@
    * Symmetry breaking of the associative Clifford regime ($\mathfrak{so}/\mathfrak{su}$) into full universal Lie algebras:
      $$\mathfrak{so}(2^n - 2) \xrightarrow{\partial F = -1} \mathfrak{sl}(2^n - 2) \xrightarrow{\mathrm{Tr}(S^2) = 2 \neq 0} \mathfrak{gl}(2^n - 2) \xrightarrow{\mathbb{Z}_4} \mathfrak{u}(2^n - 2).$$
 
+---
+
 ## Verification Standards
-* **Pure Lean 4 Core (`Init`):** Zero external dependencies (no `Mathlib`), deterministic kernel-checked proofs.
-* **Strict CI:** Zero `sorry`, zero axioms beyond standard `propext`/`Quot.sound`, zero linter warnings (`-DwarningAsError=true`).
-### `SlGeneration.lean` — Порождение базиса Шевалле $\mathfrak{sl}(m)$ из симметрического дефекта
 
-Автономный модуль на чистом ядре Lean 4 (`Init`, **Zero-Mathlib**, **Zero-Sorry**, стандартные аксиомы `[propext, Classical.choice, Quot.sound]`), формализующий переход от ортогональной алгебры $\mathfrak{so}(m)$ к полной специальной линейной алгебре $\mathfrak{sl}(m)$ при появлении ненулевого симметрического дефекта.
+> [!NOTE]
+> ### 🔵 Pure Lean 4 `Init` Core & Audit Guarantees
+> * **Zero External Dependencies:** No `Mathlib`, no external packages — every theorem is verified directly against the Lean 4 `Init` kernel specified in [`lean-toolchain`](./lean-toolchain).
+> * **Strict CI Gate:** Automated verification checks zero `sorry` / `admit`, zero custom axioms beyond standard `[propext, Classical.choice, Quot.sound]`, and zero linter warnings (`-DwarningAsError=true`).
+> * **Local Verification:** Run `lean Z4Transition.lean`, `lean SlGeneration.lean`, or `lean BridgeCliffordSl.lean` directly from the repository root.
 
-#### Что строго доказано в модуле:
-1. **Экстракция чистого симметрического корня (`extract_symRoot_from_equal_entries`, `exists_free_triple_ge5`):** Для любой размерности $m \ge 5$ (что покрывает все рабочие пространства проколотого гиперкуба $W_n$ при $n \ge 3$, где $m = 2^n - 2 \ge 6$) и любой матрицы дефекта $M$, имеющей ненулевое симметрическое ребро $M_{u,v} = M_{v,u} \ne 0$ и пару изолированных нулевых строк/столбцов $w, w'$, тройной коммутатор с генераторами $\mathfrak{so}(m)$ выделяет чистый симметрический корень $M_{u,v} \cdot S_{w,z}$.
-2. **Транзитивное замыкание и базис Шевалле (`full_chevalley_basis_in_alg`, `full_chevalley_from_matrix_defect`):** Подалгебра Ли `InDefectLieAlg`, порождённая $\mathfrak{so}(m)$ и симметрическим дефектом, содержит все $m(m-1)$ масштабированных матричных единиц $2c \cdot E_{x,y}$ ($x \ne y$) и все картановские диагонали $2c \cdot H_{y,x} = 2c(E_{y,y} - E_{x,x})$. Над диадическим кольцом $\mathbb{Z}[1/2]$ (где $2$ обратимо) это даёт полный базис Шевалле $\mathfrak{sl}(m, \mathbb{Z}[1/2])$.
-3. **Строгая бесследовость и отделение центра (`trace_zero_of_in_alg`, `id_not_in_span`):** Доказано, что $\mathrm{tr}(X) = 0$ для любой матрицы из порождённой подалгебры Ли, а единичная матрица $I_m$ в неё не попадает ($I_m \notin \mathrm{InDefectLieAlg}$ при $m > 0$).
+---
 
-#### Границы применимости (что вынесено в следующие модули):
-* **Внешние генераторы $\mathfrak{so}(m)$:** В данном модуле кососимметрические генераторы $A_{a,b} \in \mathfrak{so}(m)$ подаются на вход как готовый базис контрольной алгебры; их прямое порождение из сжатых клиффордовых операторов $\{L_a^{(F)}, R_b^{(F)}\}$ формализуется в модуле связки с когомологическим твистом.
-* **Скачок $\mathfrak{sl}(m) \to \mathfrak{gl}(m) \to \mathfrak{u}(m)$:** Выход за пределы нулевого следа (через ассоциативное произведение $S_{u,v}^2$ с $\mathrm{tr}(S_{u,v}^2) = 2 \ne 0$) и комплексификация над гауссовыми целыми $\mathbb{Z}[i]$ для восстановления косоэрмитовости $\mathfrak{u}(m)$ вынесены в модуль `Z4Transition.lean`.
-### `Z4Transition.lean` — От кубического пробоя $\mathfrak{so}(W_n)$ к унитарной алгебре $\mathfrak{u}(2^n - 2)$ над $\mathbb{Z}[i]$
+## Verified Modules & Architecture
 
-Автономный модуль на чистом ядре Lean 4 (`Init`, **Zero-Mathlib**, **Zero-Sorry**), формализующий полный динамический каскад расширения алгебры Ли на рабочем пространстве $W_n = \mathbb{F}_2^n \setminus \{0, \omega\}$ при $n \ge 4$:
+> [!TIP]
+> ### 🟢 [`Z4Transition.lean`](./Z4Transition.lean) — От кубического пробоя $\mathfrak{so}(W_n)$ к унитарной алгебре $\mathfrak{u}(2^n - 2)$ над $\mathbb{Z}[i]$ `[VERIFIED]`
+> Автономный модуль на чистом ядре Lean 4 (`Init`, **Zero-Mathlib**, **Zero-Sorry**), формализующий полный динамический каскад расширения алгебры Ли на рабочем пространстве $W_n = \mathbb{F}_2^n \setminus \{0, \omega\}$ при $n \ge 4$:
+> 1. **Калибровочная инвариантность и спектр коммутатора (`coboundary3_applyGauge`, `matComm_LR_entry_spectrum`):** Доказана инвариантность 3-кограницы $\partial F$ относительно произвольных знаковых замен базиса и точная локализация элементов $[L_a^{(F)}, R_b^{(F)}]$ в множестве $\{0, \pm 1, \pm 2\}$.
+> 2. **Конструктивный пробой $\mathfrak{so}(2^n - 2)$ и выход в $\mathfrak{gl}(2^n - 2)$ (`cubicCochain_symDefect_and_escapes_so`, `cubic_C2_symPart_trace_sq_ne_zero`):** Для кубического твиста $D_{0,1,2}(x,y) = (-1)^{x_0 y_1 y_2}$ при всех $n \ge 4$ второй коммутатор $C_2 = [[L_0, R_2], L_1]$ приобретает ненулевую симметрическую часть $S_2 = C_2 + C_2^T$ ($S_2(2,3) = 6$), а её квадрат имеет строго положительный след $\mathrm{tr}(S_2^2) > 0$.
+> 3. **Унитаризация над $\mathbb{Z}[i]$ ($\mathbb{Z}_4 = \{\pm 1, \pm i\}$) и замкнутость $\mathfrak{u}(2^n - 2)$ (`smulI_isSkewHermitian_of_symm`, `cmatComm_isSkewHermitian`):** Доказано вложение $\mathfrak{so}(W_n) \subset \mathfrak{u}(W_n)$, косоэрмитовость операторов $i \cdot S$ (включая $i \cdot S_2^2$ с ненулевым мнимым следом) и замкнутость косоэрмитовых матриц относительно скобки Ли над гауссовыми целыми $\mathbb{Z}[i]$.
+>
+> 🔗 **[Открыть код `Z4Transition.lean`](./Z4Transition.lean)**
 
-1. **Калибровочная инвариантность и спектр коммутатора (`coboundary3_applyGauge`, `matComm_LR_entry_spectrum`):** Доказана инвариантность 3-кограницы $\partial F$ относительно произвольных знаковых замен базиса и точная локализация элементов $[L_a^{(F)}, R_b^{(F)}]$ в множестве $\{0, \pm 1, \pm 2\}$.
-2. **Конструктивный пробой $\mathfrak{so}(2^n - 2)$ и выход в $\mathfrak{gl}(2^n - 2)$ (`cubicCochain_symDefect_and_escapes_so`, `cubic_C2_symPart_trace_sq_ne_zero`):** Для кубического твиста $D_{0,1,2}(x,y) = (-1)^{x_0 y_1 y_2}$ при всех $n \ge 4$ второй коммутатор $C_2 = [[L_0, R_2], L_1]$ приобретает ненулевую симметрическую часть $S_2 = C_2 + C_2^T$ ($S_2(2,3) = 6$), а её квадрат имеет строго положительный след $\mathrm{tr}(S_2^2) > 0$.
-3. **Унитаризация над $\mathbb{Z}[i]$ ($\mathbb{Z}_4 = \{\pm 1, \pm i\}$) и замкнутость $\mathfrak{u}(2^n - 2)$ (`smulI_isSkewHermitian_of_symm`, `cmatComm_isSkewHermitian`):** Доказано вложение $\mathfrak{so}(W_n) \subset \mathfrak{u}(W_n)$, косоэрмитовость операторов $i \cdot S$ (включая $i \cdot S_2^2$ с ненулевым мнимым следом) и замкнутость косоэрмитовых матриц относительно скобки Ли над гауссовыми целыми $\mathbb{Z}[i]$.
+> [!TIP]
+> ### 🟢 [`SlGeneration.lean`](./SlGeneration.lean) — Порождение базиса Шевалле $\mathfrak{sl}(m)$ из симметрического дефекта `[VERIFIED]`
+> Автономный модуль на чистом ядре Lean 4 (`Init`, **Zero-Mathlib**, **Zero-Sorry**, стандартные аксиомы `[propext, Classical.choice, Quot.sound]`), формализующий переход от ортогональной алгебры $\mathfrak{so}(m)$ к полной специальной линейной алгебре $\mathfrak{sl}(m)$ при появлении ненулевого симметрического дефекта:
+> 1. **Экстракция чистого симметрического корня (`extract_symRoot_from_equal_entries`, `exists_free_triple_ge5`):** Для любой размерности $m \ge 5$ (покрывающей все $W_n$ при $n \ge 3$, где $m = 2^n - 2 \ge 6$) и матрицы дефекта $M$ с ненулевым симметрическим ребром $M_{u,v} = M_{v,u} \ne 0$ и изолированными строками/столбцами $w, w'$ тройной коммутатор с $\mathfrak{so}(m)$ выделяет корень $M_{u,v} \cdot S_{w,z}$.
+> 2. **Транзитивное замыкание и базис Шевалле (`full_chevalley_basis_in_alg`, `full_chevalley_from_matrix_defect`):** Подалгебра Ли `InDefectLieAlg` содержит все $m(m-1)$ корневых единиц $2c \cdot E_{x,y}$ ($x \ne y$) и картановские диагонали $2c \cdot H_{y,x} = 2c(E_{y,y} - E_{x,x})$, порождая над $\mathbb{Z}[1/2]$ полный базис Шевалле $\mathfrak{sl}(m, \mathbb{Z}[1/2])$.
+> 3. **Строгая бесследовость и отделение центра (`trace_zero_of_in_alg`, `id_not_in_span`):** Доказано $\mathrm{tr}(X) = 0$ для всех матриц подалгебры и строгое отделение единичной матрицы $I_m \notin \mathrm{InDefectLieAlg}$ при $m > 0$.
+>
+> 🔗 **[Открыть код `SlGeneration.lean`](./SlGeneration.lean)**
+
+> [!IMPORTANT]
+> ### 🟣 [`BridgeCliffordSl.lean`](./BridgeCliffordSl.lean) — Стыковка сжатых операторов Клиффорда с базисом Шевалле $\mathfrak{sl}(2^n - 2)$ `[IN PROGRESS]`
+> Автономный модуль-связка на чистом ядре `Init`, закрывающий **Критерий 2 научного аудита (теорему Дынкина о максимальности $\mathfrak{so}(m) \subset \mathfrak{sl}(m)$)**:
+> * **Безусловная бесследовость (`trace_compressedL_zero`, `trace_zero_of_cliffordLieAlg`):** Доказано, что алгебра Ли `CliffordLieAlg n F`, порождённая исключительно сжатыми операторами $\{L_a^{(F)}, R_b^{(F)}\}$, лежит строго внутри $\mathfrak{sl}(2^n - 2)$.
+> * **Следующий этап:** Конструктивный вывод транспортного слоя `HasFullSkewTransport` из граничного поглощения на $\{0, \omega\}$ и прямое выделение корней Шевалле из свидетеля $C_2$ для всех $n \ge 4$.
+>
+> 🔗 **[Открыть код `BridgeCliffordSl.lean`](./BridgeCliffordSl.lean)**
+
+---
+
+## Research Specification & Roadmap
+
+> [!NOTE]
+> ### 🔵 Полная научная спецификация программы (Этажи 0–4)
+> Детальное описание допеановской преарифметики (`PreArithDistinction`), сдвинутых магм над $\mathbb{F}_1$, проективной динамики $\mathrm{PG}(2, q)$ и дорожная карта формализации доступны в документе **[`Research_Program_PrePeano_F1_Lean4.pdf`](./Research_Program_PrePeano_F1_Lean4.pdf)**.
