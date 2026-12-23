@@ -753,5 +753,64 @@ theorem cubic_C2_bit3_block_zero (n : Nat) (hn : 4 ≤ n) (F : SignCochain n)
 
 -- === [BRIDGE-BLOCK 5.1 END] ===
 
-end CliffordOdd.BridgeCliffordSl
+-- === [BRIDGE-BLOCK 5.2B START: Точное вычисление C₂ на блоке 0..6 для всех n ≥ 4] ===
+
+private theorem matComm_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n) (A B : WorkMat n) (A4 B4 : WorkMat 4)
+    (hA0 : ∀ p q : WorkIdx n, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → A p q = 0)
+    (hB0 : ∀ p q : WorkIdx n, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → B p q = 0)
+    (hA40 : ∀ p q : WorkIdx 4, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → A4 p q = 0)
+    (hB40 : ∀ p q : WorkIdx 4, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → B4 p q = 0)
+    (hAeq : ∀ (p q : WorkIdx n) (hp : p.val < 7) (hq : q.val < 7),
+      A p q = A4 ⟨p.val, by dsimp [workDim]; omega⟩ ⟨q.val, by dsimp [workDim]; omega⟩)
+    (hBeq : ∀ (p q : WorkIdx n) (hp : p.val < 7) (hq : q.val < 7),
+      B p q = B4 ⟨p.val, by dsimp [workDim]; omega⟩ ⟨q.val, by dsimp [workDim]; omega⟩)
+    (i j : WorkIdx n) (hi : i.val < 7) (hj : j.val < 7) :
+    matComm A B i j = matComm A4 B4 ⟨i.val, by dsimp [workDim]; omega⟩ ⟨j.val, by dsimp [workDim]; omega⟩ := by
+  dsimp only [matComm, matSub]
+  rw [matMul_lt7_eq_n4 n hn A B A4 B4 hA0 hA40 hAeq hBeq i j hi hj,
+      matMul_lt7_eq_n4 n hn B A B4 A4 hB0 hB40 hBeq hAeq i j hi hj]
+
+/-- Редукция значений второго коммутатора `C₂` на младшем блоке `{0..6}` из произвольного `n ≥ 4` в `n = 4`. -/
+theorem cubic_C2_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n) (i j : WorkIdx n) (hi : i.val < 7) (hj : j.val < 7) :
+    let F_n := cubicCochain (⟨0, by omega⟩ : Fin n) ⟨1, by omega⟩ ⟨2, by omega⟩
+    let F_4 := cubicCochain (0 : Fin 4) 1 2
+    let C2_n := matComm (matComm (compressedL F_n ⟨0, by omega⟩) (compressedR F_n ⟨2, by omega⟩))
+                        (compressedL F_n ⟨1, by omega⟩)
+    let C2_4 := matComm (matComm (compressedL F_4 0) (compressedR F_4 2)) (compressedL F_4 1)
+    C2_n i j = C2_4 ⟨i.val, by dsimp [workDim]; omega⟩ ⟨j.val, by dsimp [workDim]; omega⟩ := by
+  intro F_n F_4 C2_n C2_4
+  have hL0_n := compressedL_bit3_eq F_n ⟨0, by omega⟩ (by decide)
+  have hL1_n := compressedL_bit3_eq F_n ⟨1, by omega⟩ (by decide)
+  have hR2_n := compressedR_bit3_eq F_n ⟨2, by omega⟩ (by decide)
+  have hL0_4 := compressedL_bit3_eq F_4 0 (by decide)
+  have hL1_4 := compressedL_bit3_eq F_4 1 (by decide)
+  have hR2_4 := compressedR_bit3_eq F_4 2 (by decide)
+  have hC1_n := matComm_preserves_bit3_block _ _ hL0_n hR2_n
+  have hC1_4 := matComm_preserves_bit3_block _ _ hL0_4 hR2_4
+  refine matComm_lt7_eq_n4 n hn _ _ _ _ hC1_n hL1_n hC1_4 hL1_4 ?_ ?_ i j hi hj
+  · intro p q hp hq
+    exact matComm_lt7_eq_n4 n hn _ _ _ _ hL0_n hR2_n hL0_4 hR2_4
+      (fun a b ha hb => compressedL_lt7_eq_n4 n hn ⟨0, by omega⟩ (by decide) a b ha hb)
+      (fun a b ha hb => compressedR_lt7_eq_n4 n hn ⟨2, by omega⟩ (by decide) a b ha hb) p q hp hq
+  · intro p q hp hq
+    exact compressedL_lt7_eq_n4 n hn ⟨1, by omega⟩ (by decide) p q hp hq
+
+/-- **Универсальный свидетель пробоя `so(2^n - 2)` на `C₂` для всех `n ≥ 4`:**
+    `C₂(2, 3) = 6` и `C₂(3, 2) = 0`, откуда симметрический дефект `C₂(2, 3) + C₂(3, 2) = 6 ≠ 0`. -/
+theorem cubic_C2_witness_23_all_n_ge_4 (n : Nat) (hn : 4 ≤ n) :
+    let F_n := cubicCochain (⟨0, by omega⟩ : Fin n) ⟨1, by omega⟩ ⟨2, by omega⟩
+    let C2 := matComm (matComm (compressedL F_n ⟨0, by omega⟩) (compressedR F_n ⟨2, by omega⟩))
+                      (compressedL F_n ⟨1, by omega⟩)
+    let u : WorkIdx n := ⟨2, by have := workDim_ge_five_of_ge_four hn; omega⟩
+    let v : WorkIdx n := ⟨3, by have := workDim_ge_five_of_ge_four hn; omega⟩
+    C2 u v = 6 ∧ C2 v u = 0 := by
+  intro F_n C2 u v
+  have h23 := cubic_C2_lt7_eq_n4 n hn u v (by decide) (by decide)
+  have h32 := cubic_C2_lt7_eq_n4 n hn v u (by decide) (by decide)
+  refine ⟨?_, ?_⟩
+  · rw [h23]; decide
+  · rw [h32]; decide
+
+-- === [BRIDGE-BLOCK 5.2B END] ===
+
 
