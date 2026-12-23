@@ -19,7 +19,7 @@ abbrev WorkMat (n : Nat) := Mat (workDim n)
 
 /-- Обратное проектирование из гиперкуба в `W_n` с поглощением границ `0` и `ω = 2^n - 1`. -/
 def fromCube (n x : Nat) : Option (WorkIdx n) :=
-  if h1 : 1 ≤ x then
+  if 1 ≤ x then
     if h2 : x - 1 < workDim n then some ⟨x - 1, h2⟩ else none
   else none
 
