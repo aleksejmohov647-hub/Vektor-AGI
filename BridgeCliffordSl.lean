@@ -645,5 +645,110 @@ theorem clifford_chevalley_basis_from_defect {n : Nat} {F : SignCochain n}
 
 -- === [BRIDGE-BLOCK 4.2 END] ===
 
+-- === [BRIDGE-BLOCK 5.1 START: Свидетель C₂ при n ≥ 4 и побитовое обнуление межблочных элементов] ===
+
+/-- Кубическая 2-коцепь `D_{a,b,c}(x, y) = (-1)^{x_a y_b y_c}`. -/
+def cubicCochain {n : Nat} (a b c : Fin n) : SignCochain n :=
+  fun x y =>
+    if ((x.val >>> a.val) &&& 1) = 1 ∧
+       ((y.val >>> b.val) &&& 1) = 1 ∧
+       ((y.val >>> c.val) &&& 1) = 1 then -1 else 1
+
+private theorem eight_le_two_pow_add3 (k : Nat) : 8 ≤ 2 ^ (3 + k) := by
+  induction k with
+  | zero => decide
+  | succ k ih =>
+    rw [Nat.add_succ, Nat.pow_succ]
+    omega
+
+private theorem shiftRight3_xor_lt8 (a x : Nat) (ha : a < 8) :
+    (a ^^^ x) >>> 3 = x >>> 3 := by
+  apply Nat.eq_of_testBit_eq
+  intro k
+  rw [Nat.testBit_shiftRight, Nat.testBit_shiftRight, Nat.testBit_xor]
+  have hlt : a < 2 ^ (3 + k) := Nat.lt_of_lt_of_le ha (eight_le_two_pow_add3 k)
+  rw [Nat.testBit_eq_false_of_lt hlt, Bool.false_xor]
+
+private theorem compressedL_bit3_eq {n : Nat} (F : SignCochain n) (a : Fin n)
+    (ha : 2 ^ a.val < 8) (i j : WorkIdx n)
+    (hneq : (i.val + 1) >>> 3 ≠ (j.val + 1) >>> 3) :
+    compressedL F a i j = 0 := by
+  dsimp only [compressedL]
+  apply ite_eq_right
+  intro heq
+  have hv := congrArg Fin.val heq
+  dsimp only [xorIdx, genIdx, embedWork] at hv
+  have h3 := congrArg (· >>> 3) hv
+  rw [shiftRight3_xor_lt8 (2 ^ a.val) (j.val + 1) ha] at h3
+  omega
+
+private theorem compressedR_bit3_eq {n : Nat} (F : SignCochain n) (b : Fin n)
+    (hb : 2 ^ b.val < 8) (i j : WorkIdx n)
+    (hneq : (i.val + 1) >>> 3 ≠ (j.val + 1) >>> 3) :
+    compressedR F b i j = 0 := by
+  dsimp only [compressedR]
+  apply ite_eq_right
+  intro heq
+  have hv := congrArg Fin.val heq
+  dsimp only [xorIdx, genIdx, embedWork] at hv
+  rw [Nat.xor_comm] at hv
+  have h3 := congrArg (· >>> 3) hv
+  rw [shiftRight3_xor_lt8 (2 ^ b.val) (j.val + 1) hb] at h3
+  omega
+
+private theorem matMul_preserves_bit3_block {n : Nat} (A B : WorkMat n)
+    (hA : ∀ p q : WorkIdx n, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → A p q = 0)
+    (hB : ∀ p q : WorkIdx n, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → B p q = 0)
+    (i j : WorkIdx n) (hneq : (i.val + 1) >>> 3 ≠ (j.val + 1) >>> 3) :
+    matMul A B i j = 0 := by
+  dsimp only [matMul]
+  have gen : ∀ (lim : Nat) (hl : lim ≤ workDim n),
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ *
+          B ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j) 0 = 0 := by
+    intro lim; induction lim with
+    | zero => intro _; rfl
+    | succ d ih =>
+      intro hl; rw [Fin.foldl_succ_last, ih (Nat.le_of_succ_le hl), Int.zero_add]
+      dsimp only [Fin.val_last]
+      let kd : WorkIdx n := ⟨d, hl⟩
+      by_cases hik : (i.val + 1) >>> 3 = (kd.val + 1) >>> 3
+      · have hkj : (kd.val + 1) >>> 3 ≠ (j.val + 1) >>> 3 := by omega
+        rw [hB kd j hkj, Int.mul_zero]
+      · rw [hA i kd hik, Int.zero_mul]
+  exact gen (workDim n) (Nat.le_refl _)
+
+private theorem matComm_preserves_bit3_block {n : Nat} (A B : WorkMat n)
+    (hA : ∀ p q : WorkIdx n, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → A p q = 0)
+    (hB : ∀ p q : WorkIdx n, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → B p q = 0)
+    (i j : WorkIdx n) (hneq : (i.val + 1) >>> 3 ≠ (j.val + 1) >>> 3) :
+    matComm A B i j = 0 := by
+  dsimp only [matComm, matSub]
+  rw [matMul_preserves_bit3_block A B hA hB i j hneq,
+      matMul_preserves_bit3_block B A hB hA i j hneq, Int.sub_self]
+
+/-- **Инвариантность 3-го бита на втором коммутаторе `C₂ = [[L_{e_0}, R_{e_2}], L_{e_1}]`:**
+    для любого `n ≥ 4` любой элемент `C₂ i j` с `(i + 1) >>> 3 ≠ (j + 1) >>> 3` равен нулю. -/
+theorem cubic_C2_bit3_block_zero (n : Nat) (hn : 4 ≤ n) (F : SignCochain n)
+    (i j : WorkIdx n) (hneq : (i.val + 1) >>> 3 ≠ (j.val + 1) >>> 3) :
+    let e0 : Fin n := ⟨0, by omega⟩
+    let e1 : Fin n := ⟨1, by omega⟩
+    let e2 : Fin n := ⟨2, by omega⟩
+    let C2 := matComm (matComm (compressedL F e0) (compressedR F e2)) (compressedL F e1)
+    C2 i j = 0 := by
+  intro e0 e1 e2 C2
+  have hL0 : ∀ p q : WorkIdx n, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → compressedL F e0 p q = 0 :=
+    compressedL_bit3_eq F e0 (by dsimp [e0]; decide)
+  have hL1 : ∀ p q : WorkIdx n, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → compressedL F e1 p q = 0 :=
+    compressedL_bit3_eq F e1 (by dsimp [e1]; decide)
+  have hR2 : ∀ p q : WorkIdx n, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → compressedR F e2 p q = 0 :=
+    compressedR_bit3_eq F e2 (by dsimp [e2]; decide)
+  exact matComm_preserves_bit3_block _ _
+    (matComm_preserves_bit3_block _ _ hL0 hR2) hL1 i j hneq
+
+-- === [BRIDGE-BLOCK 5.1 END] ===
+
 end CliffordOdd.BridgeCliffordSl
+
+
 
