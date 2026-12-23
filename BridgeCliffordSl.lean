@@ -291,25 +291,26 @@ theorem matComm_elemSkew_apply {m : Nat} (X : Mat m) (a b r c : Fin m) :
     matComm X (elemSkew a b) r c =
       (if c = b then X r a else 0) - (if c = a then X r b else 0) -
       ((if r = a then X b c else 0) - (if r = b then X a c else 0)) := by
-  dsimp only [matComm, elemSkew, matSub]
-  have h1 : matMul X (fun i j => elemE a b i j - elemE b a i j) r c =
+  dsimp only [matComm, elemSkew]
+  have h1 : matMul X (matSub (elemE a b) (elemE b a)) r c =
       matMul X (elemE a b) r c - matMul X (elemE b a) r c := by
-    dsimp only [matMul]
+    dsimp only [matMul, matSub]
     have hfn : (fun acc k => acc + X r k * (elemE a b k c - elemE b a k c)) =
         (fun acc k => acc + (X r k * elemE a b k c - X r k * elemE b a k c)) := by
       funext acc k; rw [Int.mul_sub]
     rw [hfn, foldl_sub]
-  have h2 : matMul (fun i j => elemE a b i j - elemE b a i j) X r c =
+  have h2 : matMul (matSub (elemE a b) (elemE b a)) X r c =
       matMul (elemE a b) X r c - matMul (elemE b a) X r c := by
-    dsimp only [matMul]
+    dsimp only [matMul, matSub]
     have hfn : (fun acc k => acc + (elemE a b r k - elemE b a r k) * X k c) =
         (fun acc k => acc + (elemE a b r k * X k c - elemE b a r k * X k c)) := by
       funext acc k; rw [Int.sub_mul]
     rw [hfn, foldl_sub]
+  dsimp only [matSub]
   rw [h1, h2, matMul_elemE_right, matMul_elemE_right, matMul_elemE_left, matMul_elemE_left]
 
 /-- Перенос симметрического `2×2` блока `α • E_{w,w'} + α • E_{w',w}`
-    в чистый корень `α • elemSym w z`. -/
+    в чистый корень `α • elemSym w z` без комбинаторного взрыва. -/
 theorem transport_symBlock_to_elemSym {m : Nat} (α : Int) (w w' z : Fin m)
     (hww' : w ≠ w') (hwz : w ≠ z) (hw'z : w' ≠ z) :
     matComm (matAdd (matSmul α (elemE w w')) (matSmul α (elemE w' w))) (elemSkew w' z) =
@@ -318,16 +319,21 @@ theorem transport_symBlock_to_elemSym {m : Nat} (α : Int) (w w' z : Fin m)
   funext r c
   rw [matComm_elemSkew_apply]
   dsimp only [matAdd, matSmul, elemE, elemSym]
-  repeat' split
-  all_goals first
-    | contradiction
-    | exact absurd ‹w = w'› hww'
-    | exact absurd ‹w' = w› hw'w
-    | exact absurd ‹w = z› hwz
-    | exact absurd ‹z = w› hzw
-    | exact absurd ‹w' = z› hw'z
-    | exact absurd ‹z = w'› hzw'
-    | omega
+  by_cases hcz : c = z
+  · subst hcz; simp [*]
+  by_cases hcw' : c = w'
+  · subst hcw'; simp [*]
+  by_cases hcw : c = w
+  · subst hcw; simp [*]
+  have hzc := Ne.symm hcz; have hw'c := Ne.symm hcw'; have hwc := Ne.symm hcw
+  by_cases hrz : r = z
+  · subst hrz; simp [*]
+  by_cases hrw' : r = w'
+  · subst hrw'; simp [*]
+  by_cases hrw : r = w
+  · subst hrw; simp [*]
+  have hzr := Ne.symm hrz; have hw'r := Ne.symm hrw'; have hwr := Ne.symm hrw
+  simp [*]
 
 private theorem isolate_row_w {m : Nat} (M : Mat m) (u v w w' c : Fin m)
     (huv : u ≠ v) (huw : u ≠ w) (huw' : u ≠ w')
@@ -424,4 +430,3 @@ theorem clifford_extract_elemSym {n : Nat} {F : SignCochain n}
 -- === [BRIDGE-BLOCK 3 END] ===
 
 end CliffordOdd.BridgeCliffordSl
-
