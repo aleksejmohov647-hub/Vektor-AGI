@@ -667,7 +667,11 @@ private theorem shiftRight3_xor_lt8 (a x : Nat) (ha : a < 8) :
   intro k
   rw [Nat.testBit_shiftRight, Nat.testBit_shiftRight, Nat.testBit_xor]
   have hlt : a < 2 ^ (3 + k) := Nat.lt_of_lt_of_le ha (eight_le_two_pow_add3 k)
-  rw [Nat.testBit_eq_false_of_lt hlt, Bool.false_xor]
+  have hbit : a.testBit (3 + k) = false := by
+    unfold Nat.testBit
+    rw [Nat.shiftRight_eq_div_pow, Nat.div_eq_of_lt hlt]
+    rfl
+  rw [hbit, Bool.false_xor]
 
 private theorem compressedL_bit3_eq {n : Nat} (F : SignCochain n) (a : Fin n)
     (ha : 2 ^ a.val < 8) (i j : WorkIdx n)
@@ -709,8 +713,9 @@ private theorem matMul_preserves_bit3_block {n : Nat} (A B : WorkMat n)
     intro lim; induction lim with
     | zero => intro _; rfl
     | succ d ih =>
-      intro hl; rw [Fin.foldl_succ_last, ih (Nat.le_of_succ_le hl), Int.zero_add]
-      dsimp only [Fin.val_last]
+      intro hl; rw [Fin.foldl_succ_last]
+      dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl), Int.zero_add]
       let kd : WorkIdx n := ⟨d, hl⟩
       by_cases hik : (i.val + 1) >>> 3 = (kd.val + 1) >>> 3
       · have hkj : (kd.val + 1) >>> 3 ≠ (j.val + 1) >>> 3 := by omega
@@ -749,6 +754,4 @@ theorem cubic_C2_bit3_block_zero (n : Nat) (hn : 4 ≤ n) (F : SignCochain n)
 -- === [BRIDGE-BLOCK 5.1 END] ===
 
 end CliffordOdd.BridgeCliffordSl
-
-
 
