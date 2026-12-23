@@ -1,0 +1,31 @@
+name: Verify Vektor-AGI Lean 4 Modules
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan and Lean 4
+        run: |
+          curl https://githubusercontent.com -sSf | sh -s -- -y --default-toolchain leanprover/lean4:v4.37.1
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Check Zero-Sorry and Verify All .lean Files
+        run: |
+          if grep -rnw --include="*.lean" -E "\bsorry\b|\badmit\b" .; then
+            echo "Error: sorry or admit found!"
+            exit 1
+          fi
+          for f in *.lean; do
+            if [ -f "$f" ]; then
+              echo "Verifying $f..."
+              lean -DwarningAsError=true "$f"
+            fi
+          done
