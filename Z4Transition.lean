@@ -738,5 +738,97 @@ theorem cubicCochain_symDefect_and_escapes_so (n : Nat) (hn : 4 ≤ n) :
   rw [hdef] at h0
   exact absurd h0 (by decide)
 
+-- === [Z4-BLOCK 5.1a START: Прямой выход C₂ и S_{u,v} в gl(W_n) по ненулевому следу] ===
+
+/-!
+### Часть 5 (Блок 5.1): Ассоциативное замыкание в `gl(W_n)` через след квадрата дефекта
+-/
+
+def workTrace {n : Nat} (A : WorkMat n) : Int :=
+  Fin.foldl (workDim n) (fun acc k => acc + A k k) 0
+
+private theorem int_sq_nonneg (x : Int) : 0 ≤ x * x := by
+  by_cases hx : 0 ≤ x
+  · exact Int.mul_nonneg hx hx
+  · have heq : x * x = (-x) * (-x) := by rw [Int.neg_mul, Int.mul_neg, Int.neg_neg]
+    rw [heq]; exact Int.mul_nonneg (by omega) (by omega)
+
+private theorem int_sq_pos {x : Int} (hx : x ≠ 0) : 0 < x * x := by
+  by_cases hp : 0 < x
+  · exact Int.mul_pos hp hp
+  · have heq : x * x = (-x) * (-x) := by rw [Int.neg_mul, Int.mul_neg, Int.neg_neg]
+    rw [heq]; exact Int.mul_pos (by omega) (by omega)
+
+private theorem foldl_ge_single {m : Nat} (f : Fin m → Int) (hnn : ∀ k, 0 ≤ f k) (k₀ : Fin m) :
+    f k₀ ≤ Fin.foldl m (fun acc k => acc + f k) 0 := by
+  have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+      (if k₀.val < lim then f k₀ else 0) ≤
+      Fin.foldl lim (fun acc (k : Fin lim) => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 := by
+    intro lim; induction lim with
+    | zero => intro _; rw [ite_eq_right (Nat.not_lt_zero k₀.val)]; exact Int.le_refl 0
+    | succ d ih =>
+      intro hl; rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
+      have hih := ih (Nat.le_of_succ_le hl)
+      have hfd := hnn ⟨d, hl⟩
+      by_cases hlast : d = k₀.val
+      · have hk : (⟨d, hl⟩ : Fin m) = k₀ := Fin.ext hlast
+        rw [ite_eq_right (by omega : ¬ k₀.val < d), ite_eq_left (by omega : k₀.val < d + 1), hk] at hih ⊢
+        omega
+      · by_cases hp : k₀.val < d
+        · rw [ite_eq_left hp, ite_eq_left (by omega : k₀.val < d + 1)] at hih ⊢; omega
+        · rw [ite_eq_right hp, ite_eq_right (by omega : ¬ k₀.val < d + 1)] at hih ⊢; omega
+  have hres := gen m (Nat.le_refl m)
+  rw [ite_eq_left k₀.isLt] at hres
+  exact hres
+
+/-- **Теорема 1 (Выход произвольного ненулевого симметрического дефекта в `gl(W_n)`):**
+    Для любой симметрической матрицы `S` (`S j i = S i j`) с ненулевым элементом `S u v ≠ 0`
+    след её квадрата строго положителен (`Tr(S²) > 0`, следовательно `Tr(S²) ≠ 0`). -/
+theorem workTrace_sym_sq_pos {n : Nat} {S : WorkMat n}
+    (hsym : ∀ i j : WorkIdx n, S j i = S i j) {u v : WorkIdx n} (hne : S u v ≠ 0) :
+    0 < workTrace (matMul S S) := by
+  have hdiag_nn : ∀ k : WorkIdx n, 0 ≤ matMul S S k k := by
+    intro k; dsimp only [matMul]
+    have h0 : (0 : Int) = S k k * S k k - S k k * S k k := (Int.sub_self _).symm
+    have hge := foldl_ge_single (fun j => S k j * S j k)
+      (fun j => by rw [hsym j k]; exact int_sq_nonneg (S k j)) k
+    rw [hsym k k] at hge
+    have hsq := int_sq_nonneg (S k k)
+    omega
+  have hu_ge : S u v * S u v ≤ matMul S S u u := by
+    have hge := foldl_ge_single (fun j => S u j * S j u)
+      (fun j => by rw [hsym j u]; exact int_sq_nonneg (S u j)) v
+    rwa [hsym v u] at hge
+  have htr_ge := foldl_ge_single (fun k => matMul S S k k) hdiag_nn u
+  have hpos := int_sq_pos hne
+  dsimp only [workTrace]
+  omega
+
+/-- **Следствие для кубического твиста (`n ≥ 4`):**
+    Симметрическая компонента `S₂ = C₂ + C₂ᵀ` второго коммутатора `C₂ = [[L₀, R₂], L₁]`
+    имеет строго ненулевой след квадрата `Tr(S₂²) > 0`, выводящий алгебру в `gl(2^n - 2)`. -/
+theorem cubic_C2_symPart_trace_sq_ne_zero (n : Nat) (hn : 4 ≤ n) :
+    let e0 : Fin n := ⟨0, by omega⟩; let e1 : Fin n := ⟨1, by omega⟩; let e2 : Fin n := ⟨2, by omega⟩
+    let C2 := matComm (matComm (compressedL (cubicCochain e0 e1 e2) e0)
+                               (compressedR (cubicCochain e0 e1 e2) e2))
+                      (compressedL (cubicCochain e0 e1 e2) e1)
+    let S2 : WorkMat n := fun i j => symDefect C2 i j
+    workTrace (matMul S2 S2) ≠ 0 := by
+  intro e0 e1 e2 C2 S2
+  have : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+  let i : WorkIdx n := ⟨2, by dsimp [workDim]; omega⟩
+  let k : WorkIdx n := ⟨3, by dsimp [workDim]; omega⟩
+  have hdef : S2 i k = 6 := (cubicCochain_symDefect_and_escapes_so n hn).1
+  have hpos := workTrace_sym_sq_pos (S := S2)
+    (fun a b => Int.add_comm (C2 b a) (C2 a b)) (u := i) (v := k) (by rw [hdef]; decide)
+  omega
+
+/-- Элементарная симметрическая матрица `S_{u,v} = E_{u,v} + E_{v,u}` на `W_n`. -/
+def workElemSym {n : Nat} (u v : WorkIdx n) : WorkMat n :=
+  fun i j => (if i = u ∧ j = v then 1 else 0) + (if i = v ∧ j = u then 1 else 0)
+
+-- === [Z4-BLOCK 5.1a END] ===
+
 end CliffordOdd.Z4Transition
+
 
