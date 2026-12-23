@@ -842,7 +842,8 @@ theorem full_chevalley_basis_in_alg {m : Nat} (c : Int) (u₀ v₀ : Fin m) (h0 
     (∀ x y : Fin m, x ≠ y → InDefectLieAlg c u₀ v₀ (matSmul (2 * c) (elemCartan y x))) := by
   refine ⟨fun x y hxy => ?_, fun x y hxy => ?_⟩
   · have hS := InDefectLieAlg.ofSpan (all_elemSym_in_span c u₀ v₀ x y h0 hxy)
-    have hA := InDefectLieAlg.smul c (InDefectLieAlg.ofSpan (InDefectLieSpan.skew x y))
+    have hA : InDefectLieAlg c u₀ v₀ (matSmul c (elemSkew x y)) :=
+      InDefectLieAlg.smul c (InDefectLieAlg.ofSpan (InDefectLieSpan.skew x y))
     have hsum := InDefectLieAlg.add hS hA
     have heq : matAdd (matSmul c (elemSym x y)) (matSmul c (elemSkew x y)) =
         matSmul (2 * c) (elemE x y) := by
