@@ -880,12 +880,26 @@ theorem alg_transitivity_from_root {m : Nat} (c₀ c : Int) (a₀ b₀ u₀ v₀
 -- === [SL-BLOCK 5.1 END] ===
 
 
--- === [SL-BLOCK 5.2c START: Прямое арифметическое построение свободных индексов без List] ===
+-- === [SL-BLOCK 5.2d START: Прямое арифметическое построение свободных индексов без List] ===
 
 /-- Пропуск двух запрещённых индексов `u, v` при выборе очередного свободного числа. -/
 private def nextFree2 (u v x : Nat) : Nat :=
   let x1 := if x = u ∨ x = v then x + 1 else x
   if x1 = u ∨ x1 = v then x1 + 1 else x1
+
+private theorem nextFree2_spec (u v x : Nat) :
+    x ≤ nextFree2 u v x ∧ nextFree2 u v x ≤ x + 2 ∧
+    nextFree2 u v x ≠ u ∧ nextFree2 u v x ≠ v := by
+  dsimp [nextFree2]
+  by_cases h1 : x = u ∨ x = v
+  · rw [if_pos h1]
+    by_cases h2 : x + 1 = u ∨ x + 1 = v
+    · rw [if_pos h2]; rcases h1 with rfl | rfl <;> rcases h2 with h | h <;> omega
+    · rw [if_neg h2]; omega
+  · rw [if_neg h1]
+    by_cases h2 : x = u ∨ x = v
+    · exact absurd h2 h1
+    · rw [if_neg h2]; omega
 
 /-- **Конструктивное существование свободных вспомогательных индексов при `m ≥ 5`:**
     Для любого `m ≥ 5` и любых `u, v : Fin m` существуют три попарно различных индекса
@@ -898,15 +912,9 @@ theorem exists_free_triple_ge5 {m : Nat} (hm : 5 ≤ m) (u v : Fin m) :
   let a := nextFree2 u.val v.val 0
   let b := nextFree2 u.val v.val (a + 1)
   let c := nextFree2 u.val v.val (b + 1)
-  have ha : a ≤ 2 ∧ a ≠ u.val ∧ a ≠ v.val := by
-    dsimp [a, nextFree2]; repeat' split
-    all_goals omega
-  have hb : a < b ∧ b ≤ 3 ∧ b ≠ u.val ∧ b ≠ v.val := by
-    dsimp [b, nextFree2]; repeat' split
-    all_goals omega
-  have hc : b < c ∧ c ≤ 4 ∧ c ≠ u.val ∧ c ≠ v.val := by
-    dsimp [c, nextFree2]; repeat' split
-    all_goals omega
+  have ha := nextFree2_spec u.val v.val 0
+  have hb := nextFree2_spec u.val v.val (a + 1)
+  have hc := nextFree2_spec u.val v.val (b + 1)
   refine ⟨⟨a, by omega⟩, ⟨b, by omega⟩, ⟨c, by omega⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   all_goals
     intro h
@@ -914,4 +922,4 @@ theorem exists_free_triple_ge5 {m : Nat} (hm : 5 ≤ m) (u v : Fin m) :
     dsimp at hv
     omega
 
--- === [SL-BLOCK 5.2c END] ===
+-- === [SL-BLOCK 5.2d END] ===
