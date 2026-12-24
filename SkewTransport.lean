@@ -353,48 +353,41 @@ theorem crossComm4_in_span (a b c : Fin 4) : DyadicLieSpan Gen4 (crossComm4 a b 
     (DyadicLieSpan.comm (L4_in_span a) (L4_in_span b))
     (DyadicLieSpan.comm (L4_in_span b) (L4_in_span c))
 
-/-- Шаг 1: `crossComm4 1 2 3 = - (elemSkew 5 7 + elemSkew 8 6)` (проверяется за 1 проход `decide`). -/
+/-- Шаг 1: точная формула двойного коммутатора `crossComm4 1 2 3 = elemSkew 1 7 + elemSkew 6 12`. -/
 private theorem crossComm4_123_val :
     crossComm4 1 2 3 =
-      matSmul (-1) (matAdd (elemSkew ⟨5, by dsimp only [workDim]; omega⟩ ⟨7, by dsimp only [workDim]; omega⟩)
-                           (elemSkew ⟨8, by dsimp only [workDim]; omega⟩ ⟨6, by dsimp only [workDim]; omega⟩)) := by
+      matAdd (elemSkew ⟨1, by dsimp only [workDim]; omega⟩ ⟨7, by dsimp only [workDim]; omega⟩)
+             (elemSkew ⟨6, by dsimp only [workDim]; omega⟩ ⟨12, by dsimp only [workDim]; omega⟩) := by
   funext i j; revert i j; decide
 
-/-- Шаг 2: `[Q₀, -(elemSkew 5 7 + elemSkew 8 6)] = 2 • (elemSkew 6 7 - elemSkew 5 8)`. -/
-private theorem q4_comm_step2 :
+/-- Шаг 2: двойное присоединённое действие `[Q₀, [Q₀, elemSkew 1 7 + elemSkew 6 12]]`
+    полностью аннулирует `elemSkew 1 7` (не пересекается с `{5, 6}`)
+    и переводит `elemSkew 6 12` в чистый одиночный поворот `+4 • elemSkew 6 12`. -/
+private theorem q4_ad2_step2 :
     matComm Q4_0
-      (matSmul (-1) (matAdd (elemSkew ⟨5, by dsimp only [workDim]; omega⟩ ⟨7, by dsimp only [workDim]; omega⟩)
-                            (elemSkew ⟨8, by dsimp only [workDim]; omega⟩ ⟨6, by dsimp only [workDim]; omega⟩))) =
-      matSmul 2 (matSub (elemSkew ⟨6, by dsimp only [workDim]; omega⟩ ⟨7, by dsimp only [workDim]; omega⟩)
-                        (elemSkew ⟨5, by dsimp only [workDim]; omega⟩ ⟨8, by dsimp only [workDim]; omega⟩)) := by
+      (matComm Q4_0
+        (matAdd (elemSkew ⟨1, by dsimp only [workDim]; omega⟩ ⟨7, by dsimp only [workDim]; omega⟩)
+                (elemSkew ⟨6, by dsimp only [workDim]; omega⟩ ⟨12, by dsimp only [workDim]; omega⟩))) =
+      matSmul (Int.ofNat (2 ^ 2))
+        (elemSkew ⟨6, by dsimp only [workDim]; omega⟩ ⟨12, by dsimp only [workDim]; omega⟩) := by
   funext i j; revert i j; decide
 
-/-- Шаг 3: `[L₃, 2 • (elemSkew 6 7 - elemSkew 5 8)] = +2 • elemSkew 0 13` (поглощение `6 ↔ 7` на полюсах). -/
-private theorem l3_comm_step3 :
-    matComm (L4 3)
-      (matSmul 2 (matSub (elemSkew ⟨6, by dsimp only [workDim]; omega⟩ ⟨7, by dsimp only [workDim]; omega⟩)
-                        (elemSkew ⟨5, by dsimp only [workDim]; omega⟩ ⟨8, by dsimp only [workDim]; omega⟩))) =
-      matSmul (Int.ofNat (2 ^ 1))
-        (elemSkew ⟨0, by dsimp only [workDim]; omega⟩ ⟨13, by dsimp only [workDim]; omega⟩) := by
-  funext i j; revert i j; decide
-
-/-- **Теорема изоляции одиночного поворота на W₄ (`0 ~ 13` с весом `2 = 2¹`):**
-    склейка Шагов 1–3 без превышения глубины рекурсии. -/
-theorem edge4_0_13_isolated :
+/-- **Теорема изоляции одиночного поворота на W₄ (`6 ~ 12` с весом `4 = 2²`):**
+    `[Q₀, [Q₀, crossComm4 1 2 3]] = +4 • elemSkew 6 12`. -/
+theorem edge4_6_12_isolated :
     DyadicSkewReach Gen4
-      ⟨0, by dsimp only [workDim]; omega⟩
-      ⟨13, by dsimp only [workDim]; omega⟩ := by
-  refine dyadic_reach_of_cert 1
-    ⟨0, by dsimp only [workDim]; omega⟩
-    ⟨13, by dsimp only [workDim]; omega⟩
-    (matComm (L4 3) (matComm Q4_0 (crossComm4 1 2 3)))
-    (DyadicLieSpan.comm (L4_in_span 3)
+      ⟨6, by dsimp only [workDim]; omega⟩
+      ⟨12, by dsimp only [workDim]; omega⟩ := by
+  refine dyadic_reach_of_cert 2
+    ⟨6, by dsimp only [workDim]; omega⟩
+    ⟨12, by dsimp only [workDim]; omega⟩
+    (matComm Q4_0 (matComm Q4_0 (crossComm4 1 2 3)))
+    (DyadicLieSpan.comm Q4_0_in_span
       (DyadicLieSpan.comm Q4_0_in_span (crossComm4_in_span 1 2 3)))
     ?_
-  rw [crossComm4_123_val, q4_comm_step2, l3_comm_step3]
+  rw [crossComm4_123_val, q4_ad2_step2]
   intro i j; rfl
 
 -- === [TRANSPORT-BLOCK 3-4 END] ===
 
 end CliffordOdd.SkewTransport
- 
