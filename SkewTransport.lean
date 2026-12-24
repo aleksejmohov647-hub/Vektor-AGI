@@ -1372,4 +1372,46 @@ theorem dyadic_reach_of_sym_L_pole_same {n : Nat} (F : Cochain2 n) (a : Fin n)
   rw [hzero]
   exact hunit
 
--- === [TRANSPORT-BLOCK 6I-0B END] ===
+-- === [TRANSPORT-BLOCK 6I-2B START: Мост {1, 7} и выход на вершины 13 и 11 базы n = 4] ===
+
+-- 1. Выход на вершину 13 (y = 14) из elemSym 5 6 по оси a = 3 (v = 6 -> ω = 15, u = 5 -> u' = 13, F ≡ 1):
+private theorem reach4_13_6 : DyadicSkewReach Gen4 (wIdx4 13) (wIdx4 6) :=
+  dyadic_reach_of_sym_L_pole_same (@cubicCochain 4 (by decide)) 3
+    (wIdx4 5) (wIdx4 6) (wIdx4 13) 1 (Or.inl rfl)
+    elemSym4_5_6_in_span (by decide) (by decide) (by decide) (by decide)
+
+private theorem reach4_13_12 : DyadicSkewReach Gen4 (wIdx4 13) (wIdx4 12) :=
+  dyadic_reach_trans gen4_nonempty reach4_13_6 (dyadic_reach_symm reach4_12_6)
+
+-- 2. Симметрические блоки на вершинах 11, 9 и 1 (оси a = 1 и a = 2, где x_0 = 0 и F ≡ 1):
+private theorem elemSym4_11_12_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 11) (wIdx4 12)) :=
+  sym4_pole_step 1 (wIdx4 13) (wIdx4 12) (wIdx4 11) reach4_13_12
+
+private theorem elemSym4_9_1_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 9) (wIdx4 1)) :=
+  sym4_pole_step 1 (wIdx4 7) (wIdx4 1) (wIdx4 9) (dyadic_reach_symm reach4_1_7)
+
+private theorem elemSym4_9_7_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 9) (wIdx4 7)) :=
+  dyadic_sym_transport (by decide) (by decide) (by decide) elemSym4_9_1_in_span reach4_1_7
+
+private theorem elemSym4_1_3_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 1) (wIdx4 3)) :=
+  sym4_pole_step 2 (wIdx4 5) (wIdx4 3) (wIdx4 1) (dyadic_reach_symm reach4_3_5)
+
+-- 3. Симметрический мост между вершинами 5 и 1:
+private theorem elemSym4_5_1_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 5) (wIdx4 1)) := by
+  have h1_5 := dyadic_sym_transport (by decide) (by decide) (by decide)
+    elemSym4_1_3_in_span reach4_3_5
+  rw [elemSym_symm]; exact h1_5
+
+-- 4. МОСТ между большим кластером и малой компонентой {1, 7} (ребро 5 ~ 7):
+private theorem reach4_5_7 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 7) := by
+  have h1_9 : DyadicLieSpan Gen4 (elemSym (wIdx4 1) (wIdx4 9)) := by
+    rw [elemSym_symm]; exact elemSym4_9_1_in_span
+  have cl := dyadic_triangle_closure_of_two_sym_and_reach (by decide) (by decide) (by decide)
+    h1_9 elemSym4_9_7_in_span (dyadic_reach_symm reach4_1_7)
+  exact dyadic_reach_of_two_sym (by decide) (by decide) (by decide)
+    elemSym4_5_1_in_span cl.2.2
+
+-- === [TRANSPORT-BLOCK 6I-2B END] ===
+
+end CliffordOdd.SkewTransport
+
