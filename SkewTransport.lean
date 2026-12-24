@@ -941,38 +941,49 @@ theorem comm_compressedQ_elemSym_pole_entry {n : Nat} (F : Cochain2 n) (a : Fin 
   dsimp only [matSmul, elemSkew, matSub, elemE]
   by_cases hjv : j = v
   · by_cases hiu' : i = u'
-    · have hnot_iv : i ≠ v := fun h => huv' (hiu'.symm.trans h)
-      have hQ_iu : compressedQ F a i u = c := by
-        rw [compressedQ_apply, ite_eq_left (hstep1_of hiu'), hQ_u]
-      rw [ite_eq_left hjv, hQ_iu, ite_eq_right hnot_iv,
-          ite_eq_left ⟨hiu', hjv⟩, ite_eq_right (fun h => hnot_iv h.1)]
+    · have hiv : i ≠ v := fun h => huv' (hiu'.symm.trans h)
+      have hl1 : (if j = v then compressedQ F a i u else 0) = c := by
+        rw [ite_eq_left hjv, compressedQ_apply, ite_eq_left (hstep1_of hiu'), hQ_u]
+      have hl4 : (if i = v then compressedQ F a u j else 0) = 0 := ite_eq_right hiv
+      have hr1 : (if i = u' ∧ j = v then (1 : Int) else 0) = 1 := ite_eq_left ⟨hiu', hjv⟩
+      have hr2 : (if i = v ∧ j = u' then (1 : Int) else 0) = 0 := ite_eq_right (fun h => hiv h.1)
+      rw [hl1, hl4, hr1, hr2]
       omega
     · have hnot1 : ¬(((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1) := fun h => hiu' (hstep1_to h)
-      have hnot_ju' : j ≠ u' := fun h => huv' (hjv.symm.trans h).symm
-      have hQ_iu : compressedQ F a i u = 0 := by
-        rw [compressedQ_apply, ite_eq_right hnot1]
-      rw [ite_eq_left hjv, hQ_iu, ite_eq_right (fun h => hiu' h.1), ite_eq_right (fun h => hnot_ju' h.2)]
-      by_cases hiv_eq : i = v
-      · rw [ite_eq_left hiv_eq]
-        omega
-      · rw [ite_eq_right hiv_eq]
-        omega
-  · by_cases hiv_eq : i = v
+      have hju' : j ≠ u' := fun h => huv' (hjv.symm.trans h).symm
+      have hl1 : (if j = v then compressedQ F a i u else 0) = 0 := by
+        rw [ite_eq_left hjv, compressedQ_apply, ite_eq_right hnot1]
+      have hl4 : (if i = v then compressedQ F a u j else 0) = 0 := by
+        by_cases hiv : i = v
+        · rw [ite_eq_left hiv, compressedQ_apply, ite_eq_right (fun h => hju' (hstep4_to h))]
+        · exact ite_eq_right hiv
+      have hr1 : (if i = u' ∧ j = v then (1 : Int) else 0) = 0 := ite_eq_right (fun h => hiu' h.1)
+      have hr2 : (if i = v ∧ j = u' then (1 : Int) else 0) = 0 := ite_eq_right (fun h => hju' h.2)
+      rw [hl1, hl4, hr1, hr2]
+      omega
+  · by_cases hiv : i = v
     · by_cases hju' : j = u'
       · have hcube : cubeIdxOfWork j = cubeIdxOfWork u' := congrArg cubeIdxOfWork hju'
-        have hQ_uj : compressedQ F a u j = c := by
-          rw [compressedQ_apply, ite_eq_left (hstep4_of hju'), hcube, hQ_u']
-        rw [ite_eq_right hjv, ite_eq_left hiv_eq, hQ_uj,
-            ite_eq_right (fun h => hjv h.2), ite_eq_left ⟨hiv_eq, hju'⟩]
+        have hl1 : (if j = v then compressedQ F a i u else 0) = 0 := ite_eq_right hjv
+        have hl4 : (if i = v then compressedQ F a u j else 0) = c := by
+          rw [ite_eq_left hiv, compressedQ_apply, ite_eq_left (hstep4_of hju'), hcube, hQ_u']
+        have hr1 : (if i = u' ∧ j = v then (1 : Int) else 0) = 0 := ite_eq_right (fun h => hjv h.2)
+        have hr2 : (if i = v ∧ j = u' then (1 : Int) else 0) = 1 := ite_eq_left ⟨hiv, hju'⟩
+        rw [hl1, hl4, hr1, hr2]
         omega
       · have hnot4 : ¬(((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1) := fun h => hju' (hstep4_to h)
-        have hQ_uj : compressedQ F a u j = 0 := by
-          rw [compressedQ_apply, ite_eq_right hnot4]
-        rw [ite_eq_right hjv, ite_eq_left hiv_eq, hQ_uj,
-            ite_eq_right (fun h => hjv h.2), ite_eq_right (fun h => hju' h.2)]
+        have hl1 : (if j = v then compressedQ F a i u else 0) = 0 := ite_eq_right hjv
+        have hl4 : (if i = v then compressedQ F a u j else 0) = 0 := by
+          rw [ite_eq_left hiv, compressedQ_apply, ite_eq_right hnot4]
+        have hr1 : (if i = u' ∧ j = v then (1 : Int) else 0) = 0 := ite_eq_right (fun h => hjv h.2)
+        have hr2 : (if i = v ∧ j = u' then (1 : Int) else 0) = 0 := ite_eq_right (fun h => hju' h.2)
+        rw [hl1, hl4, hr1, hr2]
         omega
-    · rw [ite_eq_right hjv, ite_eq_right hiv_eq,
-          ite_eq_right (fun h => hjv h.2), ite_eq_right (fun h => hiv_eq h.1)]
+    · have hl1 : (if j = v then compressedQ F a i u else 0) = 0 := ite_eq_right hjv
+      have hl4 : (if i = v then compressedQ F a u j else 0) = 0 := ite_eq_right hiv
+      have hr1 : (if i = u' ∧ j = v then (1 : Int) else 0) = 0 := ite_eq_right (fun h => hjv h.2)
+      have hr2 : (if i = v ∧ j = u' then (1 : Int) else 0) = 0 := ite_eq_right (fun h => hiv h.1)
+      rw [hl1, hl4, hr1, hr2]
       omega
 
 /-- Готовый шаг конвертации `elemSym u v -> DyadicSkewReach u' v` при коэффициенте `c ∈ {2, -2}`:
@@ -1015,3 +1026,5 @@ theorem dyadic_reach_of_sym_pole_step_two {n : Nat} (F : Cochain2 n) (a : Fin n)
 -- === [TRANSPORT-BLOCK 6G-2 END] ===
 
 end CliffordOdd.SkewTransport
+
+
