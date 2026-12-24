@@ -186,5 +186,67 @@ theorem reach14_12_6 : DReach14 12 6 := by
 theorem reach14_1_7 : DReach14 1 7 := by
   refine InDyadicSpan.eqv (InDyadicSpan.sub witness_crossComm_123 reach14_12_6) ?_; intro i j; revert i j; decide
 
+-- Файл: TestReach4_6I2C.lean [Модуль 2.2: Алгебраические законы транспорта и полюсной шаг над DyadicMat14]
+namespace CliffordOdd.Reach4Dyadic
+
+open CliffordOdd.MatrixSl14
+
+theorem elemSym14_symm (u v : Idx14) : elemSym14 u v = elemSym14 v u := by
+  funext i j; dsimp only [elemSym14, matAdd]; exact Int.add_comm _ _
+
+theorem dElemSym_symm (u v : Idx14) : dElemSym u v = dElemSym v u :=
+  congrArg dOfInt (elemSym14_symm u v)
+
+theorem dReach14_refl (u : Idx14) : DReach14 u u := by
+  refine InDyadicSpan.eqv (InDyadicSpan.sub (InDyadicSpan.genL 0) (InDyadicSpan.genL 0)) ?_
+  intro i j; revert u i j; decide
+
+theorem dReach14_symm {u v : Idx14} (h : DReach14 u v) : DReach14 v u := by
+  refine InDyadicSpan.eqv (InDyadicSpan.sub (InDyadicSpan.sub (InDyadicSpan.genL 0) (InDyadicSpan.genL 0)) h) ?_
+  have hall : ∀ x y : Idx14, dEq (dSub (dSub (dL4 0) (dL4 0)) (dElemSkew x y)) (dElemSkew y x) := by decide
+  exact hall u v
+
+theorem dReach14_trans {u v w : Idx14} (huv : DReach14 u v) (hvw : DReach14 v w) : DReach14 u w := by
+  by_cases huw : u = w
+  · rw [huw]; exact dReach14_refl w
+  by_cases huv_eq : u = v
+  · rw [huv_eq]; exact hvw
+  by_cases hvw_eq : v = w
+  · rw [← hvw_eq]; exact huv
+  refine InDyadicSpan.eqv (InDyadicSpan.comm huv hvw) ?_
+  have hall : ∀ x y z : Idx14, x ≠ y → x ≠ z → y ≠ z →
+      dEq (dBracket (dElemSkew x y) (dElemSkew y z)) (dElemSkew x z) := by decide
+  exact hall u v w huv_eq huw hvw_eq
+
+theorem dSym_transport {a b c : Idx14} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
+    (hsym : InDyadicSpan (dElemSym a b)) (hreach : DReach14 b c) : InDyadicSpan (dElemSym a c) := by
+  refine InDyadicSpan.eqv (InDyadicSpan.comm hsym hreach) ?_
+  have hall : ∀ x y z : Idx14, x ≠ y → x ≠ z → y ≠ z →
+      dEq (dBracket (dElemSym x y) (dElemSkew y z)) (dElemSym x z) := by decide
+  exact hall a b c hab hac hbc
+
+theorem dSym_transport_left {a b c : Idx14} (hab : a ≠ b) (hcb : c ≠ b) (hac : a ≠ c)
+    (hsym : InDyadicSpan (dElemSym a b)) (hreach : DReach14 a c) : InDyadicSpan (dElemSym c b) := by
+  rw [dElemSym_symm] at hsym ⊢
+  exact dSym_transport hab.symm hcb.symm hac hsym hreach
+
+theorem dReach_of_two_sym {a b c : Idx14} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
+    (h1 : InDyadicSpan (dElemSym a b)) (h2 : InDyadicSpan (dElemSym b c)) : DReach14 a c := by
+  refine InDyadicSpan.eqv (InDyadicSpan.comm h1 h2) ?_
+  have hall : ∀ x y z : Idx14, x ≠ y → x ≠ z → y ≠ z →
+      dEq (dBracket (dElemSym x y) (dElemSym y z)) (dElemSkew x z) := by decide
+  exact hall a b c hab hac hbc
+
+theorem dSym_pole_step (a : Fin 4) (u v u' : Idx14) (hreach : DReach14 u v)
+    (heq : dEq (dBracket (dL4 a) (dElemSkew u v)) (dElemSym u' v) := by decide) :
+    InDyadicSpan (dElemSym u' v) :=
+  InDyadicSpan.eqv (InDyadicSpan.comm (InDyadicSpan.genL a) hreach) heq
+
+theorem dReach_sym_pole_step (a : Fin 4) (u v u' : Idx14) (hsym : InDyadicSpan (dElemSym u v))
+    (heq : dEq (dBracket (dL4 a) (dElemSym u v)) (dElemSkew u' v) := by decide) :
+    DReach14 u' v :=
+  InDyadicSpan.eqv (InDyadicSpan.comm (InDyadicSpan.genL a) hsym) heq
+
 end CliffordOdd.Reach4Dyadic
+
 
