@@ -818,10 +818,53 @@ private theorem shiftRight3_neq_of_lt7_ge7 (a b : Nat) (ha : a < 7) (hb : ¬(b <
 -- === [BRIDGE-BLOCK 5.2A END] ===
 
 
--- === [BRIDGE-BLOCK 5.2A END] ===
+-- === [BRIDGE-BLOCK 5.2B START: Обрезка свёртки на 7 и редукция matMul / matComm в n = 4] ===
 
--- === [BRIDGE-BLOCK 5.2B START: Сжатие умножения слоя 0..6 из n ≥ 4 в n = 4] ===
+private theorem foldl_trunc7 (m : Nat) (hm7 : 7 ≤ m) (f : Fin m → Int)
+    (hz : ∀ k : Fin m, ¬(k.val < 7) → f k = 0) :
+    Fin.foldl m (fun acc k => acc + f k) 0 =
+    Fin.foldl 7 (fun acc (k : Fin 7) => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hm7⟩) 0 := by
+  have aux : ∀ (lim : Nat) (hl : lim ≤ m), 7 ≤ lim →
+      Fin.foldl lim (fun acc (k : Fin lim) => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 =
+      Fin.foldl 7 (fun acc (k : Fin 7) => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hm7⟩) 0 := by
+    intro lim; induction lim with
+    | zero => intro _ h7; omega
+    | succ d ih =>
+      intro hl h7
+      rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [hz ⟨d, hl⟩ (by omega), Int.add_zero]
+      by_cases hd7 : d = 7
+      · subst hd7; rfl
+      · exact ih (Nat.le_of_succ_le hl) (by omega)
+  exact aux m (Nat.le_refl m) hm7
 
+private theorem foldl_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n)
+    (f_n : WorkIdx n → Int) (f_4 : WorkIdx 4 → Int)
+    (h_eq : ∀ (k : Nat) (hk : k < 7),
+      f_n ⟨k, by have : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide) hn; dsimp [workDim]; omega⟩ =
+      f_4 ⟨k, by dsimp [workDim]; omega⟩)
+    (h_zero_n : ∀ k : WorkIdx n, ¬(k.val < 7) → f_n k = 0)
+    (h_zero_4 : ∀ k : WorkIdx 4, ¬(k.val < 7) → f_4 k = 0) :
+    Fin.foldl (workDim n) (fun acc k => acc + f_n k) 0 =
+    Fin.foldl (workDim 4) (fun acc k => acc + f_4 k) 0 := by
+  have h16 : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+  rw [foldl_trunc7 (workDim n) (by dsimp [workDim]; omega) f_n h_zero_n,
+      foldl_trunc7 (workDim 4) (by dsimp [workDim]; decide) f_4 h_zero_4]
+  have gen : ∀ (lim : Nat) (hl7 : lim ≤ 7),
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + f_n ⟨k.val, by dsimp [workDim]; omega⟩) 0 =
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + f_4 ⟨k.val, by dsimp [workDim]; omega⟩) 0 := by
+    intro lim; induction lim with
+    | zero => intro _; rfl
+    | succ d ih =>
+      intro hl7
+      rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
+      dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl7), h_eq d (by omega)]
+  exact gen 7 (Nat.le_refl 7)
+
+/-- Редукция матричного умножения на слое `0..6` из произвольного `n ≥ 4` в `n = 4`. -/
 theorem matMul_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n) (A B : WorkMat n) (A4 B4 : WorkMat 4)
     (hA0 : ∀ p q : WorkIdx n, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → A p q = 0)
     (hA40 : ∀ p q : WorkIdx 4, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → A4 p q = 0)
@@ -831,56 +874,36 @@ theorem matMul_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n) (A B : WorkMat n) (A4 B4 : Wor
       B p q = B4 ⟨p.val, by dsimp [workDim]; omega⟩ ⟨q.val, by dsimp [workDim]; omega⟩)
     (i j : WorkIdx n) (hi : i.val < 7) (hj : j.val < 7) :
     matMul A B i j = matMul A4 B4 ⟨i.val, by dsimp [workDim]; omega⟩ ⟨j.val, by dsimp [workDim]; omega⟩ := by
-  have hd4 : workDim 4 = 14 := rfl
-  have hdn : workDim 4 ≤ workDim n := by
-    have hpow : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
-    dsimp [workDim]; omega
+  have h16 : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
   dsimp only [matMul]
-  have gen : ∀ (lim : Nat) (hl4 : lim ≤ workDim 4) (hln : lim ≤ workDim n),
-      Fin.foldl lim (fun acc (k : Fin lim) =>
-        acc + A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hln⟩ *
-          B ⟨k.val, Nat.lt_of_lt_of_le k.isLt hln⟩ j) 0 =
-      Fin.foldl lim (fun acc (k : Fin lim) =>
-        acc + A4 ⟨i.val, by rw [hd4]; omega⟩ ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl4⟩ *
-          B4 ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl4⟩ ⟨j.val, by rw [hd4]; omega⟩) 0 := by
-    intro lim; induction lim with
-    | zero => intro _ _; rfl
-    | succ d ih =>
-      intro hl4 hln
-      rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
-      dsimp only [Fin.val_castSucc, Fin.val_last]
-      rw [ih (Nat.le_of_succ_le hl4) (Nat.le_of_succ_le hln)]
-      by_cases hd7 : d < 7
-      · rw [hAeq i ⟨d, hln⟩ hi hd7, hBeq ⟨d, hln⟩ j hd7 hj]
-      · have hneq : (i.val + 1) >>> 3 ≠ (d + 1) >>> 3 := shiftRight3_neq_of_lt7_ge7 i.val d hi hd7
-        rw [hA0 i ⟨d, hln⟩ hneq, hA40 ⟨i.val, by rw [hd4]; omega⟩ ⟨d, hl4⟩ hneq,
-            Int.zero_mul, Int.zero_mul]
-  have h14 := gen (workDim 4) (Nat.le_refl _) hdn
-  have tail : ∀ (lim : Nat) (h14l : workDim 4 ≤ lim) (hln : lim ≤ workDim n),
-      Fin.foldl lim (fun acc (k : Fin lim) =>
-        acc + A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hln⟩ *
-          B ⟨k.val, Nat.lt_of_lt_of_le k.isLt hln⟩ j) 0 =
-      Fin.foldl (workDim 4) (fun acc (k : Fin (workDim 4)) =>
-        acc + A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hdn⟩ *
-          B ⟨k.val, Nat.lt_of_lt_of_le k.isLt hdn⟩ j) 0 := by
-    intro lim; induction lim with
-    | zero => intro h14l _; rw [hd4] at h14l; omega
-    | succ d ih =>
-      intro h14l hln
-      rw [hd4] at h14l
-      by_cases hd14 : d = 14
-      · subst hd14; rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
-        have h14_ge7 : ¬(14 < 7) := by omega
-        have hneq : (i.val + 1) >>> 3 ≠ (14 + 1) >>> 3 := shiftRight3_neq_of_lt7_ge7 i.val 14 hi h14_ge7
-        rw [hA0 i ⟨14, hln⟩ hneq, Int.zero_mul, Int.add_zero]
-      · rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
-        have hd_ge7 : ¬(d < 7) := by omega
-        have hneq : (i.val + 1) >>> 3 ≠ (d + 1) >>> 3 := shiftRight3_neq_of_lt7_ge7 i.val d hi hd_ge7
-        rw [hA0 i ⟨d, hln⟩ hneq, Int.zero_mul, Int.add_zero]
-        exact ih (by rw [hd4]; omega) (Nat.le_of_succ_le hln)
-  rw [tail (workDim n) hdn (Nat.le_refl _)]
-  exact h14
+  apply foldl_lt7_eq_n4 n hn
+  · intro k hk
+    rw [hAeq i ⟨k, by dsimp [workDim]; omega⟩ hi hk, hBeq ⟨k, by dsimp [workDim]; omega⟩ j hk hj]
+  · intro k hk
+    rw [hA0 i k (shiftRight3_neq_of_lt7_ge7 i.val k.val hi hk), Int.zero_mul]
+  · intro k hk
+    rw [hA40 ⟨i.val, by dsimp [workDim]; omega⟩ k (shiftRight3_neq_of_lt7_ge7 i.val k.val hi hk), Int.zero_mul]
+
+/-- Редукция матричного коммутатора на слое `0..6` из произвольного `n ≥ 4` в `n = 4`. -/
+theorem matComm_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n) (A B : WorkMat n) (A4 B4 : WorkMat 4)
+    (hA0 : ∀ p q : WorkIdx n, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → A p q = 0)
+    (hB0 : ∀ p q : WorkIdx n, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → B p q = 0)
+    (hA40 : ∀ p q : WorkIdx 4, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → A4 p q = 0)
+    (hB40 : ∀ p q : WorkIdx 4, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → B4 p q = 0)
+    (hAeq : ∀ (p q : WorkIdx n) (hp : p.val < 7) (hq : q.val < 7),
+      A p q = A4 ⟨p.val, by dsimp [workDim]; omega⟩ ⟨q.val, by dsimp [workDim]; omega⟩)
+    (hBeq : ∀ (p q : WorkIdx n) (hp : p.val < 7) (hq : q.val < 7),
+      B p q = B4 ⟨p.val, by dsimp [workDim]; omega⟩ ⟨q.val, by dsimp [workDim]; omega⟩)
+    (i j : WorkIdx n) (hi : i.val < 7) (hj : j.val < 7) :
+    matComm A B i j = matComm A4 B4 ⟨i.val, by dsimp [workDim]; omega⟩ ⟨j.val, by dsimp [workDim]; omega⟩ := by
+  dsimp only [matComm, matSub]
+  rw [matMul_lt7_eq_n4 n hn A B A4 B4 hA0 hA40 hAeq hBeq i j hi hj,
+      matMul_lt7_eq_n4 n hn B A B4 A4 hB0 hB40 hBeq hAeq i j hi hj]
 
 -- === [BRIDGE-BLOCK 5.2B END] ===
 
 end CliffordOdd.BridgeCliffordSl
+
+#print axioms CliffordOdd.BridgeCliffordSl.matComm_lt7_eq_n4
+
+
