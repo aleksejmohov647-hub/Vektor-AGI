@@ -874,18 +874,16 @@ theorem compressedQ_apply {n : Nat} (F : Cochain2 n) (a : Fin n) (i j : WorkIdx 
       else 0 := by
   dsimp only [compressedQ, matSub, compressedL, compressedR, basisVec, cubeIdxOfWork]
   rw [Nat.xor_comm (j.val + 1) (1 <<< a.val)]
-  by_cases hcond : ((1 <<< a.val) ^^^ (j.val + 1)) = i.val + 1
-  · have hbeq : (((1 <<< a.val) ^^^ (j.val + 1)) == i.val + 1) = true := beq_iff_eq.mpr hcond
-    rw [ite_eq_left hbeq, ite_eq_left hbeq, ite_eq_left hcond]
-  · have hbeq : (((1 <<< a.val) ^^^ (j.val + 1)) == i.val + 1) = false := beq_eq_false_iff_ne.mpr hcond
-    rw [ite_eq_right (by rw [hbeq]; exact Bool.false_ne_true),
-        ite_eq_right (by rw [hbeq]; exact Bool.false_ne_true),
-        ite_eq_right hcond, Int.sub_self]
+  cases hbeq : (((1 <<< a.val) ^^^ (j.val + 1)) == i.val + 1)
+  · have hne : ((1 <<< a.val) ^^^ (j.val + 1)) ≠ i.val + 1 := Nat.ne_of_beq_eq_false hbeq
+    rw [ite_eq_right Bool.false_ne_true, ite_eq_right Bool.false_ne_true,
+        ite_eq_right hne, Int.sub_self]
+  · have heq : ((1 <<< a.val) ^^^ (j.val + 1)) = i.val + 1 := Nat.eq_of_beq_eq_true hbeq
+    rw [ite_eq_left rfl, ite_eq_left rfl, ite_eq_left heq]
 
 /-- **Поэлементный обратный мост на полюсе (`elemSym -> elemSkew`, 100% Zero-Axioms):**
     Если вершина `v` при сдвиге на `2^a` уходит в поглощающий полюс `{0, 2^n - 1}`,
-    а на паре `(u, u')` разность `F(2^a, ·) - F(·, 2^a)` сохраняет значение `c`
-    (`hQ_u = c` и `hQ_u' = c`, как для `a = 0` на кубической коцепи при `u_1 = u_2 = 1`, где `c = -2`),
+    а на паре `(u, u')` разность `F(2^a, ·) - F(·, 2^a)` сохраняет значение `c`,
     то `[compressedQ F a, elemSym u v] i j = (c • elemSkew u' v) i j`. -/
 theorem comm_compressedQ_elemSym_pole_entry {n : Nat} (F : Cochain2 n) (a : Fin n)
     (u v u' : WorkIdx n) (c : Int)
@@ -905,7 +903,6 @@ theorem comm_compressedQ_elemSym_pole_entry {n : Nat} (F : Cochain2 n) (a : Fin 
     exact hv_pole i hinv
   dsimp only [matComm, matSub, elemSym, elemSkew, matSmul]
   rw [matMul_add_right_noax, matMul_add_left_noax]
-  dsimp only [matAdd]
   rw [matMul_elemE_right_noax, matMul_elemE_right_noax,
       matMul_elemE_left_noax, matMul_elemE_left_noax,
       compressedQ_apply, compressedQ_apply, compressedQ_apply, compressedQ_apply]
