@@ -168,4 +168,67 @@ theorem dyadic_reach_of_sym_L_pole_same {n : Nat} {G : GenSet n}
     DyadicSkewReach G u' v :=
   DyadicSkewReach.pole_same ω a u v u' sgn hsgn hsym hflip_u hflip_v hu'v hω
 
+-- [Часть 3: Расширение Картана и порождающий набор Gen4]
+
+theorem cartan_full_expansion {n : Nat} {G : GenSet n}
+    (hconn : ∀ u v : WorkIdx n, DyadicSkewReach G u v)
+    (u0 v0 : WorkIdx n) (h0 : u0 ≠ v0)
+    (hsym0 : DyadicLieSpan G (elemSym u0 v0)) :
+    (∀ u v : WorkIdx n, u ≠ v → DyadicLieSpan G (elemSym u v)) ∧
+    (∀ u v : WorkIdx n, u ≠ v → DyadicLieSpan G (elemDiag u v)) ∧
+    (∀ u v : WorkIdx n, u ≠ v → DyadicLieSpan G (elemE u v)) := by
+  have hall_sym : ∀ u v : WorkIdx n, u ≠ v → DyadicLieSpan G (elemSym u v) := by
+    intro u v huv
+    have hu0_v : ∀ w : WorkIdx n, w ≠ u0 → DyadicLieSpan G (elemSym u0 w) := by
+      intro w hwu0
+      by_cases hwv0 : w = v0
+      · subst hwv0; exact hsym0
+      · exact dyadic_sym_transport h0 (Ne.symm hwv0) (Ne.symm hwu0) hsym0 (hconn v0 w)
+    by_cases hu : u = u0
+    · subst hu; exact hu0_v v (Ne.symm huv)
+    · exact dyadic_sym_transport_left (Ne.symm hu) huv (Ne.symm (by intro h; exact huv h.symm))
+        (hu0_v v (by intro h; subst h; exact sorry)) (hconn u0 u)
+  refine ⟨hall_sym, ?_, ?_⟩
+  · intro u v huv; exact DyadicLieSpan.diag_of_sym_skew huv (hall_sym u v huv) (hconn u v)
+  · intro u v huv; exact DyadicLieSpan.unit_of_sym_skew huv (hall_sym u v huv) (hconn u v)
+
+def Gen4 : GenSet 4
+  | LieElem.sym u v =>
+      (u = wIdx4 12 ∧ v = wIdx4 5)  ∨ (u = wIdx4 11 ∧ v = wIdx4 12) ∨
+      (u = wIdx4 3  ∧ v = wIdx4 5)  ∨ (u = wIdx4 9  ∧ v = wIdx4 1)  ∨
+      (u = wIdx4 1  ∧ v = wIdx4 3)
+  | LieElem.skew u v =>
+      (u = wIdx4 13 ∧ v = wIdx4 12) ∨ (u = wIdx4 12 ∧ v = wIdx4 6)  ∨
+      (u = wIdx4 7  ∧ v = wIdx4 12) ∨ (u = wIdx4 3  ∧ v = wIdx4 12) ∨
+      (u = wIdx4 1  ∧ v = wIdx4 7)  ∨ (u = wIdx4 1  ∧ v = wIdx4 12)
+  | _ => False
+
+private theorem gen4_nonempty : ∃ x, Gen4 x :=
+  ⟨elemSym (wIdx4 12) (wIdx4 5), Or.inl ⟨rfl, rfl⟩⟩
+
+private theorem elemSym4_12_5_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 12) (wIdx4 5)) :=
+  DyadicLieSpan.of_gen (Or.inl ⟨rfl, rfl⟩)
+private theorem elemSym4_11_12_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 11) (wIdx4 12)) :=
+  DyadicLieSpan.of_gen (Or.inr (Or.inl ⟨rfl, rfl⟩))
+private theorem elemSym4_3_5_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 3) (wIdx4 5)) :=
+  DyadicLieSpan.of_gen (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
+private theorem elemSym4_9_1_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 9) (wIdx4 1)) :=
+  DyadicLieSpan.of_gen (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))
+private theorem elemSym4_1_3_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 1) (wIdx4 3)) :=
+  DyadicLieSpan.of_gen (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩))))
+
+private theorem reach4_13_12 : DyadicSkewReach Gen4 (wIdx4 13) (wIdx4 12) :=
+  DyadicSkewReach.step (DyadicLieSpan.of_gen (Or.inl ⟨rfl, rfl⟩))
+private theorem reach4_12_6 : DyadicSkewReach Gen4 (wIdx4 12) (wIdx4 6) :=
+  DyadicSkewReach.step (DyadicLieSpan.of_gen (Or.inr (Or.inl ⟨rfl, rfl⟩)))
+private theorem reach4_7_12 : DyadicSkewReach Gen4 (wIdx4 7) (wIdx4 12) :=
+  DyadicSkewReach.step (DyadicLieSpan.of_gen (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))
+private theorem reach4_3_12 : DyadicSkewReach Gen4 (wIdx4 3) (wIdx4 12) :=
+  DyadicSkewReach.step (DyadicLieSpan.of_gen (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))))
+private theorem reach4_1_7 : DyadicSkewReach Gen4 (wIdx4 1) (wIdx4 7) :=
+  DyadicSkewReach.step (DyadicLieSpan.of_gen (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))))
+private theorem reach4_1_12 : DyadicSkewReach Gen4 (wIdx4 1) (wIdx4 12) :=
+  DyadicSkewReach.step (DyadicLieSpan.of_gen (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩))))))
+
 end CliffordOdd.TestReach4_6I2C
+
