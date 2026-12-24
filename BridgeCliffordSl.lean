@@ -766,16 +766,21 @@ theorem compressedL_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n) (a : Fin n) (ha : a.val <
     compressedL F_n a i j = compressedL F_4 a4 i4 j4 := by
   intro F_n F_4 a4 i4 j4
   dsimp only [compressedL, monomialShift]
-  dsimp only
-  split <;> split
-  · dsimp only [F_n, F_4, cubicCochain, genIdx, embedWork, a4, j4]; rfl
-  · rename_i h1 h2; exfalso; apply h2; apply Fin.ext
-    have hv := congrArg Fin.val h1
-    dsimp only [xorIdx, genIdx, embedWork, a4, i4, j4] at hv ⊢; exact hv
-  · rename_i h1 h2; exfalso; apply h1; apply Fin.ext
-    have hv := congrArg Fin.val h2
-    dsimp only [xorIdx, genIdx, embedWork, a4, i4, j4] at hv ⊢; exact hv
-  · rfl
+  by_cases h1 : xorIdx (genIdx a) (embedWork j) = embedWork i
+  · have h2 : xorIdx (genIdx a4) (embedWork j4) = embedWork i4 := by
+      apply Fin.ext
+      have hv := congrArg Fin.val h1
+      dsimp only [xorIdx, genIdx, embedWork, a4, i4, j4] at hv ⊢
+      exact hv
+    rw [ite_eq_left h1, ite_eq_left h2]
+    dsimp only [F_n, F_4, cubicCochain, genIdx, embedWork, a4, j4]
+    rfl
+  · have h2 : xorIdx (genIdx a4) (embedWork j4) ≠ embedWork i4 := by
+      intro heq; apply h1; apply Fin.ext
+      have hv := congrArg Fin.val heq
+      dsimp only [xorIdx, genIdx, embedWork, a4, i4, j4] at hv ⊢
+      exact hv
+    rw [ite_eq_right h1, ite_eq_right h2]
 
 theorem compressedR_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n) (b : Fin n) (hb : b.val < 3)
     (i j : WorkIdx n) (hi : i.val < 7) (hj : j.val < 7) :
@@ -787,16 +792,21 @@ theorem compressedR_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n) (b : Fin n) (hb : b.val <
     compressedR F_n b i j = compressedR F_4 b4 i4 j4 := by
   intro F_n F_4 b4 i4 j4
   dsimp only [compressedR, monomialShift]
-  dsimp only
-  split <;> split
-  · dsimp only [F_n, F_4, cubicCochain, genIdx, embedWork, b4, j4]; rfl
-  · rename_i h1 h2; exfalso; apply h2; apply Fin.ext
-    have hv := congrArg Fin.val h1
-    dsimp only [xorIdx, genIdx, embedWork, b4, i4, j4] at hv ⊢; exact hv
-  · rename_i h1 h2; exfalso; apply h1; apply Fin.ext
-    have hv := congrArg Fin.val h2
-    dsimp only [xorIdx, genIdx, embedWork, b4, i4, j4] at hv ⊢; exact hv
-  · rfl
+  by_cases h1 : xorIdx (embedWork j) (genIdx b) = embedWork i
+  · have h2 : xorIdx (embedWork j4) (genIdx b4) = embedWork i4 := by
+      apply Fin.ext
+      have hv := congrArg Fin.val h1
+      dsimp only [xorIdx, genIdx, embedWork, b4, i4, j4] at hv ⊢
+      exact hv
+    rw [ite_eq_left h1, ite_eq_left h2]
+    dsimp only [F_n, F_4, cubicCochain, genIdx, embedWork, b4, j4]
+    rfl
+  · have h2 : xorIdx (embedWork j4) (genIdx b4) ≠ embedWork i4 := by
+      intro heq; apply h1; apply Fin.ext
+      have hv := congrArg Fin.val heq
+      dsimp only [xorIdx, genIdx, embedWork, b4, i4, j4] at hv ⊢
+      exact hv
+    rw [ite_eq_right h1, ite_eq_right h2]
 
 private theorem shiftRight3_neq_of_lt7_ge7 (a b : Nat) (ha : a < 7) (hb : ¬(b < 7)) :
     (a + 1) >>> 3 ≠ (b + 1) >>> 3 := by
@@ -806,5 +816,8 @@ private theorem shiftRight3_neq_of_lt7_ge7 (a b : Nat) (ha : a < 7) (hb : ¬(b <
   omega
 
 -- === [BRIDGE-BLOCK 5.2A END] ===
+
+end CliffordOdd.BridgeCliffordSl
+
 
 end CliffordOdd.BridgeCliffordSl
