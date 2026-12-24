@@ -460,6 +460,59 @@ theorem comm_elemSym_elemSkew_diag {m : Nat} (u v : Fin m) (huv : u ≠ v) :
 
 -- === [TRANSPORT-BLOCK 5B END] ===
 
+
+-- === [TRANSPORT-BLOCK 5C START: Полное замыкание сектора Картана, тора и матричных единиц] ===
+
+theorem elemSym_symm {m : Nat} (u v : Fin m) : elemSym u v = elemSym v u := by
+  funext i j; dsimp only [elemSym, matAdd]; omega
+
+/-- Если граф вращений `DyadicSkewReach` связен и есть одно ребро `elemSym u₀ v₀`,
+    то в `DyadicLieSpan` порождаются ВСЕ матричные единицы `elemE u v` (`u ≠ v`),
+    симметрические блоки `elemSym u v` и весь диагональный тор `elemDiag u v`. -/
+theorem cartan_full_expansion {m : Nat} {Gen : Mat m → Prop}
+    (hconn : ∀ u v : Fin m, DyadicSkewReach Gen u v)
+    (u₀ v₀ : Fin m) (hne₀ : u₀ ≠ v₀)
+    (hsym₀ : DyadicLieSpan Gen (elemSym u₀ v₀)) :
+    (∀ u v : Fin m, u ≠ v → DyadicLieSpan Gen (elemSym u v)) ∧
+    (∀ u v : Fin m, u ≠ v → DyadicLieSpan Gen (elemDiag u v)) ∧
+    (∀ u v : Fin m, u ≠ v → DyadicLieSpan Gen (elemE u v)) := by
+  have hstep1 : ∀ w : Fin m, w ≠ u₀ → DyadicLieSpan Gen (elemSym u₀ w) := by
+    intro w hwu₀
+    by_cases hwv₀ : w = v₀
+    · rw [hwv₀]; exact hsym₀
+    · have hc := DyadicLieSpan.comm hsym₀ (dyadic_reach_implies_unit (hconn v₀ w))
+      rw [comm_elemSym_elemSkew u₀ v₀ w hne₀ hwu₀.symm hwv₀.symm] at hc
+      exact hc
+  have hsym_all : ∀ u v : Fin m, u ≠ v → DyadicLieSpan Gen (elemSym u v) := by
+    intro u v huv
+    by_cases huu₀ : u = u₀
+    · rw [huu₀]; exact hstep1 v huv.symm
+    · have h1 : DyadicLieSpan Gen (elemSym u u₀) := by
+        rw [elemSym_symm]; exact hstep1 u huu₀
+      by_cases hvu₀ : v = u₀
+      · rw [hvu₀]; exact h1
+      · have hc := DyadicLieSpan.comm h1 (dyadic_reach_implies_unit (hconn u₀ v))
+        rw [comm_elemSym_elemSkew u u₀ v huu₀ huv (Ne.symm hvu₀)] at hc
+        exact hc
+  have hdiag_all : ∀ u v : Fin m, u ≠ v → DyadicLieSpan Gen (elemDiag u v) := by
+    intro u v huv
+    have hc := DyadicLieSpan.comm (hsym_all u v huv) (dyadic_reach_implies_unit (hconn u v))
+    rw [comm_elemSym_elemSkew_diag u v huv] at hc
+    have hpos : matSmul (-1) (matSmul (-2) (elemDiag u v)) = matSmul 2 (elemDiag u v) := by
+      funext i j; dsimp only [matSmul]; omega
+    have hc2 := DyadicLieSpan.smul (-1) hc
+    rw [hpos] at hc2
+    exact DyadicLieSpan.div2 hc2
+  refine ⟨hsym_all, hdiag_all, fun u v huv => ?_⟩
+  have hsum := DyadicLieSpan.add (hsym_all u v huv) (dyadic_reach_implies_unit (hconn u v))
+  have h2e : matAdd (elemSym u v) (elemSkew u v) = matSmul 2 (elemE u v) := by
+    funext i j; dsimp only [matAdd, elemSym, elemSkew, matSub, matSmul]; omega
+  rw [h2e] at hsum
+  exact DyadicLieSpan.div2 hsum
+
+-- === [TRANSPORT-BLOCK 5C END] ===
+
 end CliffordOdd.SkewTransport
+
 
 
