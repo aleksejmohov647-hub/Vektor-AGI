@@ -1,234 +1,71 @@
--- Файл: TestReach4_6I2C.lean [Части 1 + 2: Решётка, битовые маски, алгебра Ли и комбинаторы переноса]
-namespace CliffordOdd.TestReach4_6I2C
+-- Файл: TestReach4_6I2C.lean [Модуль 1: Матричная алгебра 14×14 над ℤ[1/2] и след]
+namespace CliffordOdd.MatrixSl14
 
-def workDim (n : Nat) : Nat := (1 <<< n) - 2
+abbrev Idx14 := Fin 14
+abbrev Mat14 := Idx14 → Idx14 → Int
 
-abbrev WorkIdx (n : Nat) := Fin (workDim n)
+/-- Элемент матричной алгебры над ℤ[1/2]: матрица `val / 2^pow2`. -/
+structure DyadicMat14 where
+  val  : Mat14
+  pow2 : Nat
+  deriving DecidableEq
 
-def wIdx4 (k : Nat) (hk : k < 14 := by decide) : WorkIdx 4 := ⟨k, hk⟩
+def sum14Aux (f : Nat → Int) : Nat → Int
+  | 0 => 0
+  | k + 1 => sum14Aux f k + f k
 
-def toMask {n : Nat} (u : WorkIdx n) : Nat := u.val + 1
+def sum14 (f : Idx14 → Int) : Int :=
+  sum14Aux (fun k => if h : k < 14 then f ⟨k, h⟩ else 0) 14
 
-def popcountBits : Nat → Nat → Nat
-  | 0, _ => 0
-  | b + 1, x => ((x >>> b) &&& 1) + popcountBits b x
+@[ext] theorem mat14_ext {A B : Mat14} (h : ∀ i j, A i j = B i j) : A = B :=
+  funext fun i => funext fun j => h i j
 
-def popcount (n x : Nat) : Nat := popcountBits n x
+def matZero : Mat14 := fun _ _ => 0
+def matAdd (A B : Mat14) : Mat14 := fun i j => A i j + B i j
+def matSub (A B : Mat14) : Mat14 := fun i j => A i j - B i j
+def matNeg (A : Mat14) : Mat14 := fun i j => -A i j
+def matSmul (c : Int) (A : Mat14) : Mat14 := fun i j => c * A i j
+def matMul (A B : Mat14) : Mat14 := fun i j => sum14 (fun k => A i k * B k j)
+def bracket (A B : Mat14) : Mat14 := matSub (matMul A B) (matMul B A)
+def trace14 (A : Mat14) : Int := sum14 (fun i => A i i)
 
-def cubicCochain {n : Nat} (_hn : 4 ≤ n) (x y : Nat) : Int :=
-  if (popcount n (x &&& y) % 2) == 0 then 1 else -1
+/-- Диадные матричные операции над ℤ[1/2]: выравнивание показателей `pow2` и деление на 2. -/
+def dOfInt (A : Mat14) : DyadicMat14 := ⟨A, 0⟩
+def dHalf (X : DyadicMat14) : DyadicMat14 := ⟨X.val, X.pow2 + 1⟩
+def dAdd (X Y : DyadicMat14) : DyadicMat14 :=
+  ⟨matAdd (matSmul ((2 : Int) ^ Y.pow2) X.val) (matSmul ((2 : Int) ^ X.pow2) Y.val), X.pow2 + Y.pow2⟩
+def dSub (X Y : DyadicMat14) : DyadicMat14 :=
+  ⟨matSub (matSmul ((2 : Int) ^ Y.pow2) X.val) (matSmul ((2 : Int) ^ X.pow2) Y.val), X.pow2 + Y.pow2⟩
+def dBracket (X Y : DyadicMat14) : DyadicMat14 :=
+  ⟨bracket X.val Y.val, X.pow2 + Y.pow2⟩
 
-def poleFlip? {n : Nat} (a : Nat) (u : WorkIdx n) : Option (WorkIdx n) :=
-  let y := (toMask u) ^^^ (1 <<< a)
-  if h : 0 < y ∧ y ≤ workDim n then
-    some ⟨y - 1, by omega⟩
-  else
-    none
+private theorem sum14Aux_sub (f g : Nat → Int) :
+    ∀ m, sum14Aux (fun k => f k - g k) m = sum14Aux f m - sum14Aux g m
+  | 0 => rfl
+  | m + 1 => by simp only [sum14Aux, sum14Aux_sub f g m]; omega
 
-inductive LieElem (n : Nat) where
-  | sym  (u v : WorkIdx n)
-  | skew (u v : WorkIdx n)
-  | diag (u v : WorkIdx n)
-  | unit (u v : WorkIdx n)
-  deriving DecidableEq, Repr
+private theorem sum14Aux_add (f g : Nat → Int) :
+    ∀ m, sum14Aux (fun k => f k + g k) m = sum14Aux f m + sum14Aux g m
+  | 0 => rfl
+  | m + 1 => by simp only [sum14Aux, sum14Aux_add f g m]; omega
 
-def elemSym {n : Nat} (u v : WorkIdx n) : LieElem n := LieElem.sym u v
+private theorem sum14Aux_comm (f : Nat → Nat → Int) :
+    ∀ m n, sum14Aux (fun i => sum14Aux (fun j => f i j) n) m =
+           sum14Aux (fun j => sum14Aux (fun i => f i j) m) n
 
-def elemDiag {n : Nat} (u v : WorkIdx n) : LieElem n := LieElem.diag u v
+  | 0, n => by induction n with | zero => rfl | succ n ih => simp only [sum14Aux]; exact ih
+  | m + 1, n => by simp only [sum14Aux, sum14Aux_comm f m n, sum14Aux_add]
 
-def elemE {n : Nat} (u v : WorkIdx n) : LieElem n := LieElem.unit u v
+theorem trace_bracket (A B : Mat14) : trace14 (bracket A B) = 0 := by
+  unfold trace14 bracket matSub matMul sum14
+  rw [sum14Aux_sub]
+  have hswap : sum14Aux (fun i => if hi : i < 14 then
+        sum14Aux (fun k => if hk : k < 14 then A ⟨i, hi⟩ ⟨k, hk⟩ * B ⟨k, hk⟩ ⟨i, hi⟩ else 0) 14 else 0) 14 =
+      sum14Aux (fun k => if hk : k < 14 then
+        sum14Aux (fun i => if hi : i < 14 then B ⟨k, hk⟩ ⟨i, hi⟩ * A ⟨i, hi⟩ ⟨k, hk⟩ else 0) 14 else 0) 14 := by
+    rw [sum14Aux_comm]
+    congr 1; funext k; by_cases hk : k < 14 <;> simp [hk, Int.mul_comm]
+    congr 1; funext i; by_cases hi : i < 14 <;> simp [hi, Int.mul_comm]
+  omega
 
-abbrev GenSet (n : Nat) := LieElem n → Prop
-
-mutual
-  inductive DyadicSkewReach {n : Nat} (G : GenSet n) : WorkIdx n → WorkIdx n → Prop where
-    | refl (hne : ∃ x, G x) (u : WorkIdx n) : DyadicSkewReach G u u
-    | step {u v : WorkIdx n} (h : DyadicLieSpan G (LieElem.skew u v)) : DyadicSkewReach G u v
-    | symm {u v : WorkIdx n} (h : DyadicSkewReach G u v) : DyadicSkewReach G v u
-    | trans {u v w : WorkIdx n} (h1 : DyadicSkewReach G u v) (h2 : DyadicSkewReach G v w) :
-        DyadicSkewReach G u w
-    | of_two_sym {a b c : WorkIdx n}
-        (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c)
-        (h1 : DyadicLieSpan G (elemSym a b))
-        (h2 : DyadicLieSpan G (elemSym b c)) :
-        DyadicSkewReach G a c
-    | tri_bc {a b c : WorkIdx n}
-        (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c)
-        (h1 : DyadicLieSpan G (elemSym a b))
-        (h2 : DyadicLieSpan G (elemSym b c))
-        (hr : DyadicSkewReach G a b) :
-        DyadicSkewReach G b c
-    | tri_ac {a b c : WorkIdx n}
-        (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c)
-        (h1 : DyadicLieSpan G (elemSym a b))
-        (h2 : DyadicLieSpan G (elemSym b c))
-        (hr : DyadicSkewReach G a b) :
-        DyadicSkewReach G a c
-    | pole_same (ω : Nat → Nat → Int) (a : Nat)
-        (u v u' : WorkIdx n) (sgn : Int)
-        (hsgn : sgn = 1 ∨ sgn = -1)
-        (hsym : DyadicLieSpan G (elemSym u v))
-        (hflip_u : poleFlip? a u = some u')
-        (hflip_v : poleFlip? a v = none)
-        (hu'v : u' ≠ v)
-        (hω : ω (toMask u) (toMask v) = sgn ∨ ω (toMask u) (toMask v) = -sgn) :
-        DyadicSkewReach G u' v
-
-  inductive DyadicLieSpan {n : Nat} (G : GenSet n) : LieElem n → Prop where
-    | of_gen {x : LieElem n} (hg : G x) : DyadicLieSpan G x
-    | sym_comm {u v : WorkIdx n} (h : DyadicLieSpan G (elemSym u v)) :
-        DyadicLieSpan G (elemSym v u)
-    | sym_transport_right {a b c : WorkIdx n}
-        (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c)
-        (hsym : DyadicLieSpan G (elemSym a b))
-        (hreach : DyadicSkewReach G b c) :
-        DyadicLieSpan G (elemSym a c)
-    | sym_transport_left {a b c : WorkIdx n}
-        (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c)
-        (hsym : DyadicLieSpan G (elemSym a b))
-        (hreach : DyadicSkewReach G a c) :
-        DyadicLieSpan G (elemSym c b)
-    | diag_of_sym_skew {u v : WorkIdx n} (huv : u ≠ v)
-        (hsym : DyadicLieSpan G (elemSym u v))
-        (hskew : DyadicSkewReach G u v) :
-        DyadicLieSpan G (elemDiag u v)
-    | unit_of_sym_skew {u v : WorkIdx n} (huv : u ≠ v)
-        (hsym : DyadicLieSpan G (elemSym u v))
-        (hskew : DyadicSkewReach G u v) :
-        DyadicLieSpan G (elemE u v)
-end
-
-theorem dyadic_sym_symm {n : Nat} {G : GenSet n} {u v : WorkIdx n}
-    (h : DyadicLieSpan G (elemSym u v)) : DyadicLieSpan G (elemSym v u) :=
-  DyadicLieSpan.sym_comm h
-
-theorem dyadic_reach_refl {n : Nat} {G : GenSet n} (hne : ∃ x, G x) (u : WorkIdx n) :
-    DyadicSkewReach G u u :=
-  DyadicSkewReach.refl hne u
-
-theorem dyadic_reach_symm {n : Nat} {G : GenSet n} {u v : WorkIdx n}
-    (h : DyadicSkewReach G u v) : DyadicSkewReach G v u :=
-  DyadicSkewReach.symm h
-
-theorem dyadic_reach_trans {n : Nat} {G : GenSet n} (_hne : ∃ x, G x) {u v w : WorkIdx n}
-    (h1 : DyadicSkewReach G u v) (h2 : DyadicSkewReach G v w) : DyadicSkewReach G u w :=
-  DyadicSkewReach.trans h1 h2
-
-theorem dyadic_reach_of_two_sym {n : Nat} {G : GenSet n} {a b c : WorkIdx n}
-    (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c)
-    (h1 : DyadicLieSpan G (elemSym a b))
-    (h2 : DyadicLieSpan G (elemSym b c)) :
-    DyadicSkewReach G a c :=
-  DyadicSkewReach.of_two_sym hab hbc hac h1 h2
-
-theorem dyadic_sym_transport {n : Nat} {G : GenSet n} {a b c : WorkIdx n}
-    (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c)
-    (hsym : DyadicLieSpan G (elemSym a b))
-    (hreach : DyadicSkewReach G b c) :
-    DyadicLieSpan G (elemSym a c) :=
-  DyadicLieSpan.sym_transport_right hab hbc hac hsym hreach
-
-theorem dyadic_sym_transport_left {n : Nat} {G : GenSet n} {a b c : WorkIdx n}
-    (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c)
-    (hsym : DyadicLieSpan G (elemSym a b))
-    (hreach : DyadicSkewReach G a c) :
-    DyadicLieSpan G (elemSym c b) :=
-  DyadicLieSpan.sym_transport_left hab hbc hac hsym hreach
-
-theorem dyadic_triangle_closure_of_two_sym_and_reach_ab {n : Nat} {G : GenSet n} {a b c : WorkIdx n}
-    (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c)
-    (h1 : DyadicLieSpan G (elemSym a b))
-    (h2 : DyadicLieSpan G (elemSym b c))
-    (hr : DyadicSkewReach G a b) :
-    DyadicSkewReach G a c ∧ DyadicSkewReach G b c :=
-  ⟨DyadicSkewReach.tri_ac hab hbc hac h1 h2 hr, DyadicSkewReach.tri_bc hab hbc hac h1 h2 hr⟩
-
-theorem dyadic_triangle_closure_of_two_sym_and_reach {n : Nat} {G : GenSet n} {a b c : WorkIdx n}
-    (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c)
-    (h1 : DyadicLieSpan G (elemSym a b))
-    (h2 : DyadicLieSpan G (elemSym b c))
-    (hr : DyadicSkewReach G b c) :
-    DyadicSkewReach G a b ∧ DyadicSkewReach G a c := by
-  have h1' : DyadicLieSpan G (elemSym c b) := dyadic_sym_symm h2
-  have h2' : DyadicLieSpan G (elemSym b a) := dyadic_sym_symm h1
-  have hr' : DyadicSkewReach G c b := dyadic_reach_symm hr
-  have cl := dyadic_triangle_closure_of_two_sym_and_reach_ab
-    (Ne.symm hbc) (Ne.symm hab) (Ne.symm hac) h1' h2' hr'
-  exact ⟨dyadic_reach_symm cl.2, dyadic_reach_symm cl.1⟩
-
-theorem dyadic_reach_of_sym_L_pole_same {n : Nat} {G : GenSet n}
-    (ω : Nat → Nat → Int) (a : Nat)
-    (u v u' : WorkIdx n) (sgn : Int)
-    (hsgn : sgn = 1 ∨ sgn = -1)
-    (hsym : DyadicLieSpan G (elemSym u v))
-    (hflip_u : poleFlip? a u = some u')
-    (hflip_v : poleFlip? a v = none)
-    (hu'v : u' ≠ v)
-    (hω : ω (toMask u) (toMask v) = sgn ∨ ω (toMask u) (toMask v) = -sgn) :
-    DyadicSkewReach G u' v :=
-  DyadicSkewReach.pole_same ω a u v u' sgn hsgn hsym hflip_u hflip_v hu'v hω
-
--- [Часть 3: Расширение Картана и порождающий набор Gen4]
-
-theorem cartan_full_expansion {n : Nat} {G : GenSet n}
-    (hconn : ∀ u v : WorkIdx n, DyadicSkewReach G u v)
-    (u0 v0 : WorkIdx n) (h0 : u0 ≠ v0)
-    (hsym0 : DyadicLieSpan G (elemSym u0 v0)) :
-    (∀ u v : WorkIdx n, u ≠ v → DyadicLieSpan G (elemSym u v)) ∧
-    (∀ u v : WorkIdx n, u ≠ v → DyadicLieSpan G (elemDiag u v)) ∧
-    (∀ u v : WorkIdx n, u ≠ v → DyadicLieSpan G (elemE u v)) := by
-  have hall_sym : ∀ u v : WorkIdx n, u ≠ v → DyadicLieSpan G (elemSym u v) := by
-    intro u v huv
-    have hu0_v : ∀ w : WorkIdx n, w ≠ u0 → DyadicLieSpan G (elemSym u0 w) := by
-      intro w hwu0
-      by_cases hwv0 : w = v0
-      · subst hwv0; exact hsym0
-      · exact dyadic_sym_transport h0 (Ne.symm hwv0) (Ne.symm hwu0) hsym0 (hconn v0 w)
-    by_cases hu : u = u0
-    · subst hu; exact hu0_v v (Ne.symm huv)
-    · exact dyadic_sym_transport_left (Ne.symm hu) huv (Ne.symm (by intro h; exact huv h.symm))
-        (hu0_v v (by intro h; subst h; exact sorry)) (hconn u0 u)
-  refine ⟨hall_sym, ?_, ?_⟩
-  · intro u v huv; exact DyadicLieSpan.diag_of_sym_skew huv (hall_sym u v huv) (hconn u v)
-  · intro u v huv; exact DyadicLieSpan.unit_of_sym_skew huv (hall_sym u v huv) (hconn u v)
-
-def Gen4 : GenSet 4
-  | LieElem.sym u v =>
-      (u = wIdx4 12 ∧ v = wIdx4 5)  ∨ (u = wIdx4 11 ∧ v = wIdx4 12) ∨
-      (u = wIdx4 3  ∧ v = wIdx4 5)  ∨ (u = wIdx4 9  ∧ v = wIdx4 1)  ∨
-      (u = wIdx4 1  ∧ v = wIdx4 3)
-  | LieElem.skew u v =>
-      (u = wIdx4 13 ∧ v = wIdx4 12) ∨ (u = wIdx4 12 ∧ v = wIdx4 6)  ∨
-      (u = wIdx4 7  ∧ v = wIdx4 12) ∨ (u = wIdx4 3  ∧ v = wIdx4 12) ∨
-      (u = wIdx4 1  ∧ v = wIdx4 7)  ∨ (u = wIdx4 1  ∧ v = wIdx4 12)
-  | _ => False
-
-private theorem gen4_nonempty : ∃ x, Gen4 x :=
-  ⟨elemSym (wIdx4 12) (wIdx4 5), Or.inl ⟨rfl, rfl⟩⟩
-
-private theorem elemSym4_12_5_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 12) (wIdx4 5)) :=
-  DyadicLieSpan.of_gen (Or.inl ⟨rfl, rfl⟩)
-private theorem elemSym4_11_12_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 11) (wIdx4 12)) :=
-  DyadicLieSpan.of_gen (Or.inr (Or.inl ⟨rfl, rfl⟩))
-private theorem elemSym4_3_5_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 3) (wIdx4 5)) :=
-  DyadicLieSpan.of_gen (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
-private theorem elemSym4_9_1_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 9) (wIdx4 1)) :=
-  DyadicLieSpan.of_gen (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))
-private theorem elemSym4_1_3_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 1) (wIdx4 3)) :=
-  DyadicLieSpan.of_gen (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩))))
-
-private theorem reach4_13_12 : DyadicSkewReach Gen4 (wIdx4 13) (wIdx4 12) :=
-  DyadicSkewReach.step (DyadicLieSpan.of_gen (Or.inl ⟨rfl, rfl⟩))
-private theorem reach4_12_6 : DyadicSkewReach Gen4 (wIdx4 12) (wIdx4 6) :=
-  DyadicSkewReach.step (DyadicLieSpan.of_gen (Or.inr (Or.inl ⟨rfl, rfl⟩)))
-private theorem reach4_7_12 : DyadicSkewReach Gen4 (wIdx4 7) (wIdx4 12) :=
-  DyadicSkewReach.step (DyadicLieSpan.of_gen (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))
-private theorem reach4_3_12 : DyadicSkewReach Gen4 (wIdx4 3) (wIdx4 12) :=
-  DyadicSkewReach.step (DyadicLieSpan.of_gen (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))))
-private theorem reach4_1_7 : DyadicSkewReach Gen4 (wIdx4 1) (wIdx4 7) :=
-  DyadicSkewReach.step (DyadicLieSpan.of_gen (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))))
-private theorem reach4_1_12 : DyadicSkewReach Gen4 (wIdx4 1) (wIdx4 12) :=
-  DyadicSkewReach.step (DyadicLieSpan.of_gen (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩))))))
-
-end CliffordOdd.TestReach4_6I2C
-
+end CliffordOdd.MatrixSl14
