@@ -1424,12 +1424,13 @@ private theorem reach4_5_12 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 12) := by
     dyadic_sym_transport (a := wIdx4 4) (b := wIdx4 6) (c := wIdx4 12)
       (by decide) (by decide) (by decide) h4_6 (dyadic_reach_symm reach4_12_6)
   refine ⟨1, ?_⟩
-  have hc := DyadicLieSpan.smul (-1) (DyadicLieSpan.comm Q4_0_in_span h4_12)
-  have hval : matSmul (-1) (matComm Q4_0 (elemSym (wIdx4 4) (wIdx4 12))) =
+  have hc := DyadicLieSpan.comm Q4_0_in_span h4_12
+  have hval : matComm Q4_0 (elemSym (wIdx4 4) (wIdx4 12)) =
       matSmul (Int.ofNat (2 ^ 1)) (elemSkew (wIdx4 5) (wIdx4 12)) := by
     funext i j; revert i j; decide
   rw [hval] at hc
   exact hc
+
 
 private theorem elemSym4_4_6_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 4) (wIdx4 6)) :=
   sym4_pole_step 3 (wIdx4 12) (wIdx4 6) (wIdx4 4) reach4_12_6
