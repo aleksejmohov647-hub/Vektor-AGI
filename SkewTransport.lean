@@ -1374,6 +1374,14 @@ theorem dyadic_reach_of_sym_L_pole_same {n : Nat} (F : Cochain2 n) (a : Fin n)
 
 -- === [TRANSPORT-BLOCK 6I-2B START: Мост {1, 7} и выход на вершины 13 и 11 базы n = 4] ===
 
+-- 0. Ребро 3 ~ 5 из elemSym 12 5 по оси a = 1 (v = 12 -> ω = 15, u = 5 -> u' = 3, F ≡ 1):
+private theorem reach4_3_5 : DyadicSkewReach Gen4 (wIdx4 3) (wIdx4 5) := by
+  have h5_12 : DyadicLieSpan Gen4 (elemSym (wIdx4 5) (wIdx4 12)) := by
+    rw [elemSym_symm]; exact elemSym4_12_5_in_span
+  exact dyadic_reach_of_sym_L_pole_same (@cubicCochain 4 (by decide)) 1
+    (wIdx4 5) (wIdx4 12) (wIdx4 3) 1 (Or.inl rfl)
+    h5_12 (by decide) (by decide) (by decide) (by decide)
+
 -- 1. Выход на вершину 13 (y = 14) из elemSym 5 6 по оси a = 3 (v = 6 -> ω = 15, u = 5 -> u' = 13, F ≡ 1):
 private theorem reach4_13_6 : DyadicSkewReach Gen4 (wIdx4 13) (wIdx4 6) :=
   dyadic_reach_of_sym_L_pole_same (@cubicCochain 4 (by decide)) 3
@@ -1404,14 +1412,19 @@ private theorem elemSym4_5_1_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 5) (wI
 
 -- 4. МОСТ между большим кластером и малой компонентой {1, 7} (ребро 5 ~ 7):
 private theorem reach4_5_7 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 7) := by
-  have h1_9 : DyadicLieSpan Gen4 (elemSym (wIdx4 1) (wIdx4 9)) := by
-    rw [elemSym_symm]; exact elemSym4_9_1_in_span
-  have cl := dyadic_triangle_closure_of_two_sym_and_reach (by decide) (by decide) (by decide)
-    h1_9 elemSym4_9_7_in_span (dyadic_reach_symm reach4_1_7)
-  exact dyadic_reach_of_two_sym (by decide) (by decide) (by decide)
-    elemSym4_5_1_in_span cl.2.2
+  -- Из elemSym 9 7 по оси a = 3 (v = 7 -> 0, u = 9 -> u' = 1) получаем ребро 1 ~ 7 (уже есть),
+  -- а из elemSym 9 1 по оси a = 1 (v = 1 -> 0, u = 9 -> u' = 7) получаем ребро 7 ~ 1;
+  -- чтобы получить elemSym 1 7, переносим elemSym 9 7 по ребру 9 ~ 1 (из elemSym 9 1 и 1 ~ 7?):
+  -- Из elemSym 5 1, elemSym 1 3 и ребра 3 ~ 5 по треугольному замыканию получаем ребро 5 ~ 1:
+  have h5_3 : DyadicLieSpan Gen4 (elemSym (wIdx4 5) (wIdx4 3)) := by
+    rw [elemSym_symm]; exact elemSym4_3_5_in_span
+  have h3_1 : DyadicLieSpan Gen4 (elemSym (wIdx4 3) (wIdx4 1)) := by
+    rw [elemSym_symm]; exact elemSym4_1_3_in_span
+  have h5_1_reach : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 1) :=
+    dyadic_reach_of_two_sym (by decide) (by decide) (by decide) h5_3 h3_1
+  -- Склеиваем ребро 5 ~ 1 и ребро 1 ~ 7 по транзитивности!
+  exact dyadic_reach_trans gen4_nonempty h5_1_reach reach4_1_7
 
 -- === [TRANSPORT-BLOCK 6I-2B END] ===
 
 end CliffordOdd.SkewTransport
-
