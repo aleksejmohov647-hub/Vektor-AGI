@@ -1,4 +1,4 @@
--- === [TRANSPORT-BLOCK 1 START: Исправленное ядро графа вращений so(W_n) с масштабированием] ===
+-- === [TRANSPORT-BLOCK 1 START: Ядро графа вращений so(W_n) и билинейность скобки Ли] ===
 
 /-!
 # SkewTransport: Конструктивный вывод транспортного слоя `so(2^n - 2)` из сжатых инверсий
@@ -78,28 +78,33 @@ private theorem foldl_sub_elem (m : Nat) (f g : Fin m → Int) :
       rw [ih (Nat.le_of_succ_le hl)]; omega
   exact gen m (Nat.le_refl m)
 
-/-- Вспомогательная лемма умножения матричных единиц `elemE a b * elemE c d`. -/
-private theorem matMul_elemE_entry {m : Nat} (a b c d i j : Fin m) :
-    matMul (elemE a b) (elemE c d) i j =
-      if b = c ∧ i = a ∧ j = d then 1 else 0 := by
+private theorem elemE_term_mul_zero {m : Nat} (a b c d i k j : Fin m)
+    (h : ¬(i = a ∧ k = b ∧ k = c ∧ j = d)) :
+    (if i = a ∧ k = b then (1 : Int) else 0) * (if k = c ∧ j = d then 1 else 0) = 0 := by
+  by_cases h1 : i = a ∧ k = b
+  · rw [ite_eq_left h1]
+    have h2 : ¬(k = c ∧ j = d) := fun h2 => h ⟨h1.1, h1.2, h2.1, h2.2⟩
+    rw [ite_eq_right h2, Int.mul_zero]
+  · rw [ite_eq_right h1, Int.zero_mul]
+
+/-- Умножение матричных единиц `elemE a b * elemE c d` при `b ≠ c` даёт нулевую матрицу. -/
+private theorem matMul_elemE_ne {m : Nat} (a b c d i j : Fin m) (hbc : b ≠ c) :
+    matMul (elemE a b) (elemE c d) i j = 0 := by
   dsimp only [matMul, elemE]
-  by_cases hbc : b = c
-  · by_cases hia : i = a
-    · rw [foldl_single_val m _ b (fun k hkb => by
-            rw [ite_eq_right (fun h => hkb h.2), Int.zero_mul])]
-      by_cases hjd : j = d
-      · rw [ite_eq_left ⟨hia, rfl⟩, ite_eq_left ⟨hbc, hjd⟩,
-            ite_eq_left ⟨hbc, hia, hjd⟩, Int.one_mul]
-      · rw [ite_eq_right (fun h => hjd h.2), Int.mul_zero,
-            ite_eq_right (fun h => hjd h.2.2)]
-    · rw [foldl_zero_val m _ (fun k => by
-            rw [ite_eq_right (fun h => hia h.1), Int.zero_mul])]
-      rw [ite_eq_right (fun h => hia h.2.1)]
-  · rw [foldl_zero_val m _ (fun k => by
-          by_cases hkb : k = b
-          · rw [ite_eq_right (fun h => hbc (hkb.symm.trans h.1)), Int.mul_zero]
-          · rw [ite_eq_right (fun h => hkb h.2), Int.zero_mul])]
-    rw [ite_eq_right (fun h => hbc h.1)]
+  apply foldl_zero_val; intro k
+  exact elemE_term_mul_zero a b c d i k j (fun h => hbc (h.2.1.symm.trans h.2.2.1))
+
+/-- Умножение матричных единиц `elemE a b * elemE b d` даёт `elemE a d`. -/
+private theorem matMul_elemE_eq {m : Nat} (a b d i j : Fin m) :
+    matMul (elemE a b) (elemE b d) i j = elemE a d i j := by
+  dsimp only [matMul, elemE]
+  by_cases had : i = a ∧ j = d
+  · rw [ite_eq_left had]
+    rw [foldl_single_val m _ b (fun k hkb => elemE_term_mul_zero a b b d i k j (fun h => hkb h.2.1))]
+    rw [ite_eq_left ⟨had.1, rfl⟩, ite_eq_left ⟨rfl, had.2⟩, Int.one_mul]
+  · rw [ite_eq_right had]
+    apply foldl_zero_val; intro k
+    exact elemE_term_mul_zero a b b d i k j (fun h => had ⟨h.1, h.2.2.2⟩)
 
 private theorem matMul_sub_bilin {m : Nat} (A B C D : Mat m) (i j : Fin m) :
     matMul (matSub A B) (matSub C D) i j =
@@ -121,23 +126,15 @@ theorem comm_elemSkew_chain {m : Nat} (a b c : Fin m)
     matComm (elemSkew a b) (elemSkew b c) = elemSkew a c := by
   have hba := hab.symm; have hca := hac.symm; have hcb := hbc.symm
   funext i j
-  dsimp only [matComm, elemSkew]
+  change matMul (matSub (elemE a b) (elemE b a)) (matSub (elemE b c) (elemE c b)) i j -
+         matMul (matSub (elemE b c) (elemE c b)) (matSub (elemE a b) (elemE b a)) i j =
+         elemE a c i j - elemE c a i j
   rw [matMul_sub_bilin, matMul_sub_bilin,
-      matMul_elemE_entry, matMul_elemE_entry, matMul_elemE_entry, matMul_elemE_entry,
-      matMul_elemE_entry, matMul_elemE_entry, matMul_elemE_entry, matMul_elemE_entry]
-  dsimp only [matSub, elemE]
-  rw [ite_eq_right (fun h => hba h.1), ite_eq_right (fun h => hbc h.1),
-      ite_eq_right (fun h => hac h.1), ite_eq_right (fun h => hcb h.1),
-      ite_eq_right (fun h => hca h.1), ite_eq_right (fun h => hab h.1)]
-  by_cases h1 : b = b ∧ i = a ∧ j = c
-  · rw [ite_eq_left h1, ite_eq_left h1.2]
-    by_cases h2 : b = b ∧ i = c ∧ j = a
-    · exfalso; exact hac (h1.2.1.symm.trans h2.2.1)
-    · rw [ite_eq_right h2, ite_eq_right (fun h => h2 ⟨rfl, h⟩)]; omega
-  · rw [ite_eq_right h1, ite_eq_right (fun h => h1 ⟨rfl, h⟩)]
-    by_cases h2 : b = b ∧ i = c ∧ j = a
-    · rw [ite_eq_left h2, ite_eq_left h2.2]; omega
-    · rw [ite_eq_right h2, ite_eq_right (fun h => h2 ⟨rfl, h⟩)]; omega
+      matMul_elemE_eq a b c, matMul_elemE_ne a b c b i j hbc,
+      matMul_elemE_ne b a b c i j hab, matMul_elemE_ne b a c b i j hac,
+      matMul_elemE_ne b c a b i j hca, matMul_elemE_ne b c b a i j hcb,
+      matMul_elemE_ne c b a b i j hba, matMul_elemE_eq c b a]
+  omega
 
 /-- Билинейность скобки Ли по скалярным множителям (для склейки рёбер с весами `2` и `4`). -/
 theorem matComm_smul_both {m : Nat} (c₁ c₂ : Int) (A B : Mat m) :
@@ -165,3 +162,7 @@ theorem matComm_smul_both {m : Nat} (c₁ c₂ : Int) (A B : Mat m) :
       Int.mul_comm c₂ c₁, Int.mul_sub]
 
 -- === [TRANSPORT-BLOCK 1 END] ===
+
+end CliffordOdd.SkewTransport
+#print axioms CliffordOdd.SkewTransport.comm_elemSkew_chain
+
