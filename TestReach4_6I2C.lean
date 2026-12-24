@@ -312,9 +312,10 @@ theorem dSym_transport {a b c : Idx14} (hab : a ≠ b) (hac : a ≠ c) (hbc : b 
     (hsym : InDyadicSpan (dElemSym a b)) (hreach : DReach14 b c) : InDyadicSpan (dElemSym a c) := by
   refine InDyadicSpan.eqv (InDyadicSpan.comm hsym hreach) ?_
   intro i j; dsimp [dBracket, dElemSym, dElemSkew, dOfInt, bracket, elemSym14, elemSkew14]
+  change 1 * (matMul _ _ i j - matMul _ _ i j) = 1 * (elemE14 a c i j + elemE14 c a i j)
   rw [matMul_add_sub_14, matMul_sub_add_14, mul_elemE14 a b b c, mul_elemE14 a b c b, mul_elemE14 b a b c, mul_elemE14 b a c b,
       mul_elemE14 b c a b, mul_elemE14 b c b a, mul_elemE14 c b a b, mul_elemE14 c b b a]
-  dsimp only [matAdd, matSub]; rw [ite_eq_left rfl, ite_eq_right hbc, ite_eq_right hab, ite_eq_right hac,
+  rw [ite_eq_left rfl, ite_eq_right hbc, ite_eq_right hab, ite_eq_right hac,
       ite_eq_right (Ne.symm hac), ite_eq_right (Ne.symm hbc), ite_eq_right (Ne.symm hab), ite_eq_left rfl]; omega
 
 theorem dSym_transport_left {a b c : Idx14} (hab : a ≠ b) (hcb : c ≠ b) (hac : a ≠ c)
@@ -325,9 +326,10 @@ theorem dReach_of_two_sym {a b c : Idx14} (hab : a ≠ b) (hac : a ≠ c) (hbc :
     (h1 : InDyadicSpan (dElemSym a b)) (h2 : InDyadicSpan (dElemSym b c)) : DReach14 a c := by
   refine InDyadicSpan.eqv (InDyadicSpan.comm h1 h2) ?_
   intro i j; dsimp [dBracket, dElemSym, dElemSkew, dOfInt, bracket, elemSym14, elemSkew14]
+  change 1 * (matMul _ _ i j - matMul _ _ i j) = 1 * (elemE14 a c i j - elemE14 c a i j)
   rw [matMul_add_add_14, matMul_add_add_14, mul_elemE14 a b b c, mul_elemE14 a b c b, mul_elemE14 b a b c, mul_elemE14 b a c b,
       mul_elemE14 b c a b, mul_elemE14 b c b a, mul_elemE14 c b a b, mul_elemE14 c b b a]
-  dsimp only [matAdd, matSub]; rw [ite_eq_left rfl, ite_eq_right hbc, ite_eq_right hab, ite_eq_right hac,
+  rw [ite_eq_left rfl, ite_eq_right hbc, ite_eq_right hab, ite_eq_right hac,
       ite_eq_right (Ne.symm hac), ite_eq_right (Ne.symm hbc), ite_eq_right (Ne.symm hab), ite_eq_left rfl]; omega
 
 theorem dSym_pole_step (a : Fin 4) (u v u' : Idx14) (hreach : DReach14 u v)
@@ -339,5 +341,3 @@ theorem dReach_sym_pole_step (a : Fin 4) (u v u' : Idx14) (hsym : InDyadicSpan (
     DReach14 u' v := InDyadicSpan.eqv (InDyadicSpan.comm (InDyadicSpan.genL a) hsym) heq
 
 end CliffordOdd.Reach4Dyadic
-
-
