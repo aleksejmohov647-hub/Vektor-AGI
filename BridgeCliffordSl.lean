@@ -889,4 +889,53 @@ private theorem foldl_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n)
 
 -- === [BRIDGE-BLOCK 5.2B-1 END] ===
 
+-- === [BRIDGE-BLOCK 5.2B-1 END] ===
+
+-- === [BRIDGE-BLOCK 5.2B-2 START: Редукция matMul и matComm слоя 0..6 из n ≥ 4 в n = 4] ===
+
+/-- Редукция матричного умножения на слое `0..6` из произвольного `n ≥ 4` в `n = 4`. -/
+theorem matMul_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n) (A B : WorkMat n) (A4 B4 : WorkMat 4)
+    (hA0 : ∀ p q : WorkIdx n, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → A p q = 0)
+    (hA40 : ∀ p q : WorkIdx 4, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → A4 p q = 0)
+    (hAeq : ∀ (p q : WorkIdx n) (hp : p.val < 7) (hq : q.val < 7),
+      A p q = A4 ⟨p.val, by dsimp [workDim]; omega⟩ ⟨q.val, by dsimp [workDim]; omega⟩)
+    (hBeq : ∀ (p q : WorkIdx n) (hp : p.val < 7) (hq : q.val < 7),
+      B p q = B4 ⟨p.val, by dsimp [workDim]; omega⟩ ⟨q.val, by dsimp [workDim]; omega⟩)
+    (i j : WorkIdx n) (hi : i.val < 7) (hj : j.val < 7) :
+    matMul A B i j = matMul A4 B4 ⟨i.val, by dsimp [workDim]; omega⟩ ⟨j.val, by dsimp [workDim]; omega⟩ := by
+  have h16 : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+  dsimp only [matMul]
+  refine foldl_lt7_eq_n4 n hn
+    (fun k => A i k * B k j)
+    (fun k => A4 ⟨i.val, by dsimp [workDim]; omega⟩ k * B4 k ⟨j.val, by dsimp [workDim]; omega⟩)
+    ?_ ?_ ?_
+  · intro k hk
+    dsimp only
+    rw [hAeq i ⟨k, by dsimp [workDim]; omega⟩ hi hk, hBeq ⟨k, by dsimp [workDim]; omega⟩ j hk hj]
+  · intro k hk
+    dsimp only
+    rw [hA0 i k (shiftRight3_neq_of_lt7_ge7 i.val k.val hi hk), Int.zero_mul]
+  · intro k hk
+    dsimp only
+    rw [hA40 ⟨i.val, by dsimp [workDim]; omega⟩ k (shiftRight3_neq_of_lt7_ge7 i.val k.val hi hk), Int.zero_mul]
+
+/-- Редукция матричного коммутатора на слое `0..6` из произвольного `n ≥ 4` в `n = 4`. -/
+theorem matComm_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n) (A B : WorkMat n) (A4 B4 : WorkMat 4)
+    (hA0 : ∀ p q : WorkIdx n, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → A p q = 0)
+    (hB0 : ∀ p q : WorkIdx n, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → B p q = 0)
+    (hA40 : ∀ p q : WorkIdx 4, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → A4 p q = 0)
+    (hB40 : ∀ p q : WorkIdx 4, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → B4 p q = 0)
+    (hAeq : ∀ (p q : WorkIdx n) (hp : p.val < 7) (hq : q.val < 7),
+      A p q = A4 ⟨p.val, by dsimp [workDim]; omega⟩ ⟨q.val, by dsimp [workDim]; omega⟩)
+    (hBeq : ∀ (p q : WorkIdx n) (hp : p.val < 7) (hq : q.val < 7),
+      B p q = B4 ⟨p.val, by dsimp [workDim]; omega⟩ ⟨q.val, by dsimp [workDim]; omega⟩)
+    (i j : WorkIdx n) (hi : i.val < 7) (hj : j.val < 7) :
+    matComm A B i j = matComm A4 B4 ⟨i.val, by dsimp [workDim]; omega⟩ ⟨j.val, by dsimp [workDim]; omega⟩ := by
+  dsimp only [matComm, matSub]
+  rw [matMul_lt7_eq_n4 n hn A B A4 B4 hA0 hA40 hAeq hBeq i j hi hj,
+      matMul_lt7_eq_n4 n hn B A B4 A4 hB0 hB40 hBeq hAeq i j hi hj]
+
+-- === [BRIDGE-BLOCK 5.2B-2 END] ===
+
 end CliffordOdd.BridgeCliffordSl
+
