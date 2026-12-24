@@ -1133,6 +1133,7 @@ theorem dyadic_sym_of_reach_pole_one {n : Nat} (F : Cochain2 n) (a : Fin n)
 
 -- === [TRANSPORT-BLOCK 6H END] ===
 
+
 -- === [TRANSPORT-BLOCK 6I-1 START: Двухшаговый транспорт и главный мост связности n = 4] ===
 
 /-- Если в `DyadicLieSpan Gen` есть два смежных симметрических ребра `elemSym a b` и `elemSym b c`
@@ -1174,7 +1175,7 @@ theorem dyadic_reach_pole_triangle_one {n : Nat} (F : Cochain2 n) (a : Fin n)
     rw [comm_elemSym_elemSkew u' v u huv' huu'.symm huv.symm] at hc
     rw [elemSym_symm]
     exact hc
-  exact dyadic_reach_of_two_sym huv huu' huv'.symm hsym_uv hsym_u'v
+  exact dyadic_reach_of_two_sym huv huu' huv'.symm hsym_uv (by rw [elemSym_symm]; exact hsym_u'v)
 
 /-- Вспомогательный шаг треугольника для базы `n = 4` с проверкой битов через `decide`. -/
 private theorem tri4_step (a : Fin 4) (u v u' : WorkIdx 4)
@@ -1216,9 +1217,5 @@ private theorem reach4_1_6 : DyadicSkewReach Gen4 (wIdx4 1) (wIdx4 6) :=
       (dyadic_reach_trans gen4_nonempty reach4_3_12 reach4_12_6))
 
 -- === [TRANSPORT-BLOCK 6I-1 END] ===
-
 end CliffordOdd.SkewTransport
-
-
-
 
