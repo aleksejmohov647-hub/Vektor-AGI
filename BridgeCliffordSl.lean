@@ -817,28 +817,39 @@ private theorem shiftRight3_neq_of_lt7_ge7 (a b : Nat) (ha : a < 7) (hb : ¬(b <
 
 -- === [BRIDGE-BLOCK 5.2A END] ===
 
--- === [BRIDGE-BLOCK 5.2B START: Обрезка свёртки на 7 и редукция matMul / matComm в n = 4] ===
+-- === [BRIDGE-BLOCK 5.2B START: Обрезка свёртки на 7 через natSum и редукция matMul / matComm в n = 4] ===
 
-private theorem foldl_trunc7 (m : Nat) (hm7 : 7 ≤ m) (f : Fin m → Int)
-    (hz : ∀ k : Fin m, ¬(k.val < 7) → f k = 0) :
-    Fin.foldl m (fun acc k => acc + f k) 0 =
-    Fin.foldl 7 (fun acc k => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hm7⟩) 0 := by
-  have aux : ∀ (lim : Nat) (hl : lim ≤ m), 7 ≤ lim →
-      Fin.foldl lim (fun acc k => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 =
-      Fin.foldl 7 (fun acc k => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hm7⟩) 0 := by
-    intro lim; induction lim with
-    | zero => intro _ h7; omega
+private def natSum : Nat → (Nat → Int) → Int
+  | 0, _ => 0
+  | d + 1, g => natSum d g + g d
+
+private theorem foldl_eq_natSum (lim : Nat) (g : Nat → Int) :
+    Fin.foldl lim (fun acc (k : Fin lim) => acc + g k.val) 0 = natSum lim g := by
+  induction lim with
+  | zero => rfl
+  | succ d ih =>
+    rw [Fin.foldl_succ_last]
+    dsimp only [Fin.val_castSucc, Fin.val_last, natSum]
+    rw [ih]
+
+private theorem natSum_trunc7 (m : Nat) (hm7 : 7 ≤ m) (g : Nat → Int)
+    (hz : ∀ k : Nat, k < m → ¬(k < 7) → g k = 0) :
+    natSum m g = natSum 7 g := by
+  have aux : ∀ (r : Nat) (hr : 7 + r ≤ m), natSum (7 + r) g = natSum 7 g := by
+    intro r; induction r with
+    | zero => intro _; rfl
     | succ d ih =>
-      intro hl h7
-      rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
-      have hd_not_lt7 : ¬((⟨d, hl⟩ : Fin m).val < 7) := by
-        intro hlt; dsimp only at hlt; omega
-      rw [hz ⟨d, hl⟩ hd_not_lt7, Int.add_zero]
-      by_cases hd7 : d = 7
-      · subst hd7; rfl
-      · have hd_ge7 : 7 ≤ d := by omega
-        exact ih (Nat.le_of_succ_le hl) hd_ge7
-  exact aux m (Nat.le_refl m) hm7
+      intro hr
+      have hassoc : 7 + (d + 1) = (7 + d) + 1 := Nat.add_assoc 7 d 1
+      rw [hassoc]
+      dsimp only [natSum]
+      have hnot : ¬(7 + d < 7) := by omega
+      rw [hz (7 + d) (by omega) hnot, Int.add_zero]
+      exact ih (by omega)
+  have hmr : 7 + (m - 7) = m := Nat.add_sub_of_le hm7
+  have h0 := aux (m - 7) (by omega)
+  rw [hmr] at h0
+  exact h0
 
 private theorem foldl_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n)
     (f_n : WorkIdx n → Int) (f_4 : WorkIdx 4 → Int)
@@ -852,21 +863,27 @@ private theorem foldl_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n)
   have h16 : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
   have hn_7 : 7 ≤ workDim n := by dsimp [workDim]; omega
   have h4_7 : 7 ≤ workDim 4 := by dsimp [workDim]; decide
-  rw [foldl_trunc7 (workDim n) hn_7 f_n h_zero_n,
-      foldl_trunc7 (workDim 4) h4_7 f_4 h_zero_4]
-  have gen : ∀ (lim : Nat) (hl7 : lim ≤ 7),
-      Fin.foldl lim (fun acc k =>
-        acc + f_n ⟨k.val, Nat.lt_of_lt_of_le (Nat.lt_of_lt_of_le k.isLt hl7) hn_7⟩) 0 =
-      Fin.foldl lim (fun acc k =>
-        acc + f_4 ⟨k.val, Nat.lt_of_lt_of_le (Nat.lt_of_lt_of_le k.isLt hl7) h4_7⟩) 0 := by
-    intro lim; induction lim with
-    | zero => intro _; rfl
-    | succ d ih =>
-      intro hl7
-      rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
-      dsimp only [Fin.val_castSucc, Fin.val_last]
-      rw [ih (Nat.le_of_succ_le hl7), h_eq d (by omega)]
-  exact gen 7 (Nat.le_refl 7)
+  let gn : Nat → Int := fun k => if hk : k < workDim n then f_n ⟨k, hk⟩ else 0
+  let g4 : Nat → Int := fun k => if hk : k < workDim 4 then f_4 ⟨k, hk⟩ else 0
+  have hfn_eq : (fun acc (k : Fin (workDim n)) => acc + f_n k) =
+      (fun acc (k : Fin (workDim n)) => acc + gn k.val) := by
+    funext acc k; dsimp only [gn]; rw [dif_pos k.isLt]
+  have hf4_eq : (fun acc (k : Fin (workDim 4)) => acc + f_4 k) =
+      (fun acc (k : Fin (workDim 4)) => acc + g4 k.val) := by
+    funext acc k; dsimp only [g4]; rw [dif_pos k.isLt]
+  rw [hfn_eq, hf4_eq, foldl_eq_natSum, foldl_eq_natSum]
+  rw [natSum_trunc7 (workDim n) hn_7 gn (fun k hk1 hk2 => by
+        dsimp only [gn]; rw [dif_pos hk1]; exact h_zero_n ⟨k, hk1⟩ hk2),
+      natSum_trunc7 (workDim 4) h4_7 g4 (fun k hk1 hk2 => by
+        dsimp only [g4]; rw [dif_pos hk1]; exact h_zero_4 ⟨k, hk1⟩ hk2)]
+  have hpt : ∀ (k : Nat) (hk : k < 7), gn k = g4 k := by
+    intro k hk
+    dsimp only [gn, g4]
+    rw [dif_pos (Nat.lt_of_lt_of_le hk hn_7), dif_pos (Nat.lt_of_lt_of_le hk h4_7)]
+    exact h_eq k hk
+  dsimp only [natSum]
+  rw [hpt 0 (by decide), hpt 1 (by decide), hpt 2 (by decide),
+      hpt 3 (by decide), hpt 4 (by decide), hpt 5 (by decide), hpt 6 (by decide)]
 
 /-- Редукция матричного умножения на слое `0..6` из произвольного `n ≥ 4` в `n = 4`. -/
 theorem matMul_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n) (A B : WorkMat n) (A4 B4 : WorkMat 4)
