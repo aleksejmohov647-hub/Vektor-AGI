@@ -1332,14 +1332,14 @@ theorem comm_compressedL_elemSym_pole_opp {n : Nat} (F : Cochain2 n) (a : Fin n)
     have h4 : ¬(i = v ∧ j = u') := fun h => huv' (h.1.symm.trans h1.1).symm
     have h4' : ¬(i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1) := fun h => h4 (heq4.mp h)
     rw [ite_eq_left h1', ite_eq_right h4', ite_eq_left h1, ite_eq_right h4, hF_u]
-    omega
+    simp only [Int.add_zero, Int.sub_zero, Int.mul_one]
   · have h1' : ¬(j = v ∧ ((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1) := fun h => h1 (heq1.mp h)
     rw [ite_eq_right h1', ite_eq_right h1]
     by_cases h4 : i = v ∧ j = u'
     · have h4' : i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1 := heq4.mpr h4
       have hcube : cubeIdxOfWork j = cubeIdxOfWork u' := congrArg cubeIdxOfWork h4.2
       rw [ite_eq_left h4', ite_eq_left h4, hcube, hF_u']
-      omega
+      simp only [Int.zero_add, Int.zero_sub, Int.neg_neg, Int.mul_neg, Int.mul_one]
     · have h4' : ¬(i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1) := fun h => h4 (heq4.mp h)
       rw [ite_eq_right h4', ite_eq_right h4]
       omega
