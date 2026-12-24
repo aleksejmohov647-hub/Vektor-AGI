@@ -509,10 +509,30 @@ theorem cartan_full_expansion {m : Nat} {Gen : Mat m → Prop}
   rw [h2e] at hsum
   exact DyadicLieSpan.div2 hsum
 
--- === [TRANSPORT-BLOCK 5C END] ===
+-- === [TRANSPORT-BLOCK 6A START: Извлечение симметрического генератора базы n = 4] ===
+
+/-- Вспомогательный индекс рабочей решётки `WorkIdx 4` (`Fin 14`). -/
+abbrev wIdx4 (k : Nat) (hk : k < workDim 4 := by decide) : WorkIdx 4 := ⟨k, hk⟩
+
+/-- Элемент `elemSym 12 5` принадлежит диадическому замыканию `DyadicLieSpan Gen4`. -/
+theorem elemSym4_12_5_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 12) (wIdx4 5)) := by
+  dsimp only [wIdx4]
+  have h1 : DyadicLieSpan Gen4
+      (matAdd (elemSkew ⟨1, by dsimp only [workDim]; omega⟩ ⟨7, by dsimp only [workDim]; omega⟩)
+             (elemSkew ⟨12, by dsimp only [workDim]; omega⟩ ⟨6, by dsimp only [workDim]; omega⟩)) := by
+    rw [← crossComm4_123_val]
+    exact crossComm4_in_span 1 2 3
+  have hc := DyadicLieSpan.comm Q4_0_in_span h1
+  rw [q4_sym_step2] at hc
+  exact DyadicLieSpan.div2 hc
+
+/-- Непустота множества генераторов `Gen4` (нужна для рефлексивности `dyadic_reach_refl`). -/
+theorem gen4_nonempty : ∃ G : Mat (workDim 4), Gen4 G :=
+  ⟨L4 0, CompressedGen.left 0⟩
+
+-- === [TRANSPORT-BLOCK 6A END] ===
 
 end CliffordOdd.SkewTransport
-
 
 
 
