@@ -910,13 +910,10 @@ theorem matMul_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n) (A B : WorkMat n) (A4 B4 : Wor
     (fun k => A4 ⟨i.val, by dsimp [workDim]; omega⟩ k * B4 k ⟨j.val, by dsimp [workDim]; omega⟩)
     ?_ ?_ ?_
   · intro k hk
-    dsimp only
     rw [hAeq i ⟨k, by dsimp [workDim]; omega⟩ hi hk, hBeq ⟨k, by dsimp [workDim]; omega⟩ j hk hj]
   · intro k hk
-    dsimp only
     rw [hA0 i k (shiftRight3_neq_of_lt7_ge7 i.val k.val hi hk), Int.zero_mul]
   · intro k hk
-    dsimp only
     rw [hA40 ⟨i.val, by dsimp [workDim]; omega⟩ k (shiftRight3_neq_of_lt7_ge7 i.val k.val hi hk), Int.zero_mul]
 
 /-- Редукция матричного коммутатора на слое `0..6` из произвольного `n ≥ 4` в `n = 4`. -/
@@ -938,4 +935,3 @@ theorem matComm_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n) (A B : WorkMat n) (A4 B4 : Wo
 -- === [BRIDGE-BLOCK 5.2B-2 END] ===
 
 end CliffordOdd.BridgeCliffordSl
-
