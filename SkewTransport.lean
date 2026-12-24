@@ -891,7 +891,113 @@ theorem compressedQ_apply {n : Nat} (F : Cochain2 n) (a : Fin n) (i j : WorkIdx 
 
 -- === [TRANSPORT-BLOCK 6G-1 END] ===
 
+-- === [TRANSPORT-BLOCK 6G-2 START: Поэлементный обратный мост elemSym -> elemSkew и шаг достижимости] ===
+
+/-- **Поэлементный обратный мост на полюсе (`elemSym -> elemSkew`):**
+    Если вершина `v` при сдвиге на `2^a` уходит в поглощающий полюс `{0, 2^n - 1}`,
+    а на паре `(u, u')` разность `F(2^a, ·) - F(·, 2^a)` равна `c`,
+    то `[compressedQ F a, elemSym u v] i j = (c • elemSkew u' v) i j`. -/
+theorem comm_compressedQ_elemSym_pole_entry {n : Nat} (F : Cochain2 n) (a : Fin n)
+    (u v u' : WorkIdx n) (c : Int)
+    (hu_step : ((1 <<< a.val) ^^^ (u.val + 1)) = u'.val + 1)
+    (hv_pole : ∀ w : WorkIdx n, ((1 <<< a.val) ^^^ (w.val + 1)) ≠ v.val + 1)
+    (hQ_u : F (basisVec n a) (cubeIdxOfWork u) - F (cubeIdxOfWork u) (basisVec n a) = c)
+    (hQ_u' : F (basisVec n a) (cubeIdxOfWork u') - F (cubeIdxOfWork u') (basisVec n a) = c)
+    (i j : WorkIdx n) :
+    matComm (compressedQ F a) (elemSym u v) i j = matSmul c (elemSkew u' v) i j := by
+  have huv' : u' ≠ v := fun h => hv_pole u (by rw [hu_step, h])
+  have hu'_step : ((1 <<< a.val) ^^^ (u'.val + 1)) = u.val + 1 := by
+    rw [← hu_step, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+  have hvp_i : ((1 <<< a.val) ^^^ (v.val + 1)) ≠ i.val + 1 := by
+    intro h
+    have hinv : ((1 <<< a.val) ^^^ (i.val + 1)) = v.val + 1 := by
+      rw [← h, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+    exact hv_pole i hinv
+  rw [matComm_elemSym_apply,
+      compressedQ_apply, compressedQ_apply, compressedQ_apply, compressedQ_apply]
+  rw [ite_eq_right hvp_i, ite_eq_right (hv_pole j)]
+  have hstep1_of : i = u' → ((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1 := by
+    intro hiu'; rw [hu_step, hiu']
+  have hstep1_to : ((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1 → i = u' := by
+    intro hstep; refine Fin.ext ?_; rw [hu_step] at hstep; omega
+  have hstep4_of : j = u' → ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1 := by
+    intro hju'; rw [hju', hu'_step]
+  have hstep4_to : ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1 → j = u' := by
+    intro hstep; refine Fin.ext ?_
+    have hinv : ((1 <<< a.val) ^^^ (u.val + 1)) = j.val + 1 := by
+      rw [← hstep, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+    rw [hu_step] at hinv; omega
+  dsimp only [matSmul, elemSkew, matSub, elemE]
+  by_cases hjv : j = v
+  · by_cases hiu' : i = u'
+    · have hnot_iv : i ≠ v := fun h => huv' (hiu'.symm.trans h)
+      rw [ite_eq_left hjv, ite_eq_left (hstep1_of hiu'), ite_eq_right hnot_iv,
+          ite_eq_left ⟨hiu', hjv⟩, ite_eq_right (fun h => hnot_iv h.1), hQ_u]
+      omega
+    · have hnot1 : ¬(((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1) := fun h => hiu' (hstep1_to h)
+      have hnot_ju' : j ≠ u' := fun h => huv' (hjv.symm.trans h).symm
+      rw [ite_eq_left hjv, ite_eq_right hnot1,
+          ite_eq_right (fun h => hiu' h.1), ite_eq_right (fun h => hnot_ju' h.2)]
+      by_cases hiv_eq : i = v
+      · rw [ite_eq_left hiv_eq]
+        omega
+      · rw [ite_eq_right hiv_eq]
+        omega
+  · by_cases hiv_eq : i = v
+    · by_cases hju' : j = u'
+      · have hcube : cubeIdxOfWork j = cubeIdxOfWork u' := congrArg cubeIdxOfWork hju'
+        rw [ite_eq_right hjv, ite_eq_left hiv_eq, ite_eq_left (hstep4_of hju'),
+            ite_eq_right (fun h => hjv h.2), ite_eq_left ⟨hiv_eq, hju'⟩, hcube, hQ_u']
+        omega
+      · have hnot4 : ¬(((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1) := fun h => hju' (hstep4_to h)
+        rw [ite_eq_right hjv, ite_eq_left hiv_eq, ite_eq_right hnot4,
+            ite_eq_right (fun h => hjv h.2), ite_eq_right (fun h => hju' h.2)]
+        omega
+    · rw [ite_eq_right hjv, ite_eq_right hiv_eq,
+          ite_eq_right (fun h => hjv h.2), ite_eq_right (fun h => hiv_eq h.1)]
+      omega
+
+/-- Готовый шаг конвертации `elemSym u v -> DyadicSkewReach u' v` при коэффициенте `c ∈ {2, -2}`:
+    сбрасывает симметрический блок обратно в граф вращений через асимметрию `compressedQ F a`. -/
+theorem dyadic_reach_of_sym_pole_step_two {n : Nat} (F : Cochain2 n) (a : Fin n)
+    (u v u' : WorkIdx n) (c : Int) (hc : c = 2 ∨ c = -2)
+    (hsym : DyadicLieSpan (CompressedGen F) (elemSym u v))
+    (hu_step : ((1 <<< a.val) ^^^ (u.val + 1)) = u'.val + 1)
+    (hv_pole : ∀ w : WorkIdx n, ((1 <<< a.val) ^^^ (w.val + 1)) ≠ v.val + 1)
+    (hQ_u : F (basisVec n a) (cubeIdxOfWork u) - F (cubeIdxOfWork u) (basisVec n a) = c)
+    (hQ_u' : F (basisVec n a) (cubeIdxOfWork u') - F (cubeIdxOfWork u') (basisVec n a) = c) :
+    DyadicSkewReach (CompressedGen F) u' v := by
+  refine ⟨0, ?_⟩
+  have hq : DyadicLieSpan (CompressedGen F) (compressedQ F a) := by
+    have heq : compressedQ F a =
+        matAdd (compressedL F a) (matSmul (-1) (compressedR F a)) := by
+      funext p q; dsimp only [compressedQ, matSub, matAdd, matSmul]; omega
+    rw [heq]
+    exact DyadicLieSpan.add
+      (DyadicLieSpan.of_gen (CompressedGen.left a))
+      (DyadicLieSpan.smul (-1) (DyadicLieSpan.of_gen (CompressedGen.right a)))
+  have hcomm := DyadicLieSpan.comm hq hsym
+  have heq_comm : matComm (compressedQ F a) (elemSym u v) = matSmul c (elemSkew u' v) := by
+    funext p q
+    exact comm_compressedQ_elemSym_pole_entry F a u v u' c hu_step hv_pole hQ_u hQ_u' p q
+  rw [heq_comm] at hcomm
+  have hunit : DyadicLieSpan (CompressedGen F) (elemSkew u' v) := by
+    rcases hc with rfl | rfl
+    · exact DyadicLieSpan.div2 hcomm
+    · have hpos : matSmul (-1) (matSmul (-2) (elemSkew u' v)) = matSmul 2 (elemSkew u' v) := by
+        funext p q; dsimp only [matSmul]; omega
+      have h2 := DyadicLieSpan.smul (-1) hcomm
+      rw [hpos] at h2
+      exact DyadicLieSpan.div2 h2
+  have hzero : matSmul (Int.ofNat (2 ^ 0)) (elemSkew u' v) = elemSkew u' v := by
+    funext p q; dsimp only [matSmul]; change (1 : Int) * _ = _; omega
+  rw [hzero]
+  exact hunit
+
+-- === [TRANSPORT-BLOCK 6G-2 END] ===
+
 end CliffordOdd.SkewTransport
+
 
 
  
