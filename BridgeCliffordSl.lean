@@ -1048,9 +1048,74 @@ private theorem witnessC2_mat7_3_2 : matComm7 (matComm7 L0_7 R2_7) L1_7 3 2 = 3 
 
 -- === [BRIDGE-BLOCK 5.2C END] ===
 
--- === [BRIDGE-BLOCK 5.2D-1 END] ===
+-- === [BRIDGE-BLOCK 5.2D-1 START: Тождество коммутатора [M, E_{a,b} - E_{b,a}] для локализации дефекта] ===
 
--- === [BRIDGE-BLOCK 5.2D-1 END] ===
+private theorem foldl_ite_val (m : Nat) (a : Fin m) (c : Int) :
+    Fin.foldl m (fun acc (k : Fin m) => acc + (if k = a then c else 0)) 0 = c := by
+  have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + (if (⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ : Fin m) = a then c else 0)) 0 =
+      (if a.val < lim then c else 0) := by
+    intro lim; induction lim with
+    | zero => intro _; rfl
+    | succ d ih =>
+      intro hl
+      rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl)]
+      by_cases hda : d = a.val
+      · have heq : (⟨d, hl⟩ : Fin m) = a := Fin.ext hda
+        rw [ite_eq_left heq, ite_eq_right (by omega), Int.zero_add, ite_eq_left (by omega)]
+      · have hneq : (⟨d, hl⟩ : Fin m) ≠ a := fun h => hda (congrArg Fin.val h)
+        rw [ite_eq_right hneq, Int.add_zero]
+        by_cases halt : a.val < d
+        · rw [ite_eq_left halt, ite_eq_left (by omega)]
+        · rw [ite_eq_right halt, ite_eq_right (by omega)]
+  have h0 := gen m (Nat.le_refl m)
+  rw [ite_eq_left a.isLt] at h0
+  exact h0
+
+private theorem matComm_skew_val {n : Nat} (M : WorkMat n) (a b p q : WorkIdx n) :
+    matComm M (matSub (elemE a b) (elemE b a)) p q =
+      (if q = b then M p a else 0) - (if q = a then M p b else 0) -
+      ((if p = a then M b q else 0) - (if p = b then M a q else 0)) := by
+  dsimp only [matComm, matSub, matMul, elemE]
+  have h1 : Fin.foldl (workDim n) (fun acc k =>
+      acc + M p k * ((if k = a ∧ q = b then 1 else 0) - (if k = b ∧ q = a then 1 else 0))) 0 =
+      (if q = b then M p a else 0) - (if q = a then M p b else 0) := by
+    have hsplit : (fun acc k => acc + M p k * ((if k = a ∧ q = b then 1 else 0) - (if k = b ∧ q = a then 1 else 0))) =
+        (fun acc k => acc + ((if k = a then (if q = b then M p a else 0) else 0) -
+          (if k = b then (if q = a then M p b else 0) else 0))) := by
+      funext acc k; by_cases hka : k = a <;> by_cases hkb : k = b <;> by_cases hqb : q = b <;> by_cases hqa : q = a <;>
+        subst_vars <;> simp [Int.mul_sub, Int.sub_mul]
+    rw [hsplit]
+    have hlin : ∀ (m : Nat) (f g : Fin m → Int),
+        Fin.foldl m (fun acc k => acc + (f k - g k)) 0 =
+        Fin.foldl m (fun acc k => acc + f k) 0 - Fin.foldl m (fun acc k => acc + g k) 0 := by
+      intro m f g; induction m with
+      | zero => rfl
+      | succ d ih =>
+        rw [Fin.foldl_succ_last, Fin.foldl_succ_last, Fin.foldl_succ_last]; dsimp only
+        rw [ih]; omega
+    rw [hlin, foldl_ite_val, foldl_ite_val]
+  have h2 : Fin.foldl (workDim n) (fun acc k =>
+      acc + ((if p = a ∧ k = b then 1 else 0) - (if p = b ∧ k = a then 1 else 0)) * M k q) 0 =
+      (if p = a then M b q else 0) - (if p = b then M a q else 0) := by
+    have hsplit : (fun acc k => acc + ((if p = a ∧ k = b then 1 else 0) - (if p = b ∧ k = a then 1 else 0)) * M k q) =
+        (fun acc k => acc + ((if k = b then (if p = a then M b q else 0) else 0) -
+          (if k = a then (if p = b then M a q else 0) else 0))) := by
+      funext acc k; by_cases hka : k = a <;> by_cases hkb : k = b <;> by_cases hpa : p = a <;> by_cases hpb : p = b <;>
+        subst_vars <;> simp [Int.mul_sub, Int.sub_mul]
+    rw [hsplit]
+    have hlin : ∀ (m : Nat) (f g : Fin m → Int),
+        Fin.foldl m (fun acc k => acc + (f k - g k)) 0 =
+        Fin.foldl m (fun acc k => acc + f k) 0 - Fin.foldl m (fun acc k => acc + g k) 0 := by
+      intro m f g; induction m with
+      | zero => rfl
+      | succ d ih =>
+        rw [Fin.foldl_succ_last, Fin.foldl_succ_last, Fin.foldl_succ_last]; dsimp only
+        rw [ih]; omega
+    rw [hlin, foldl_ite_val, foldl_ite_val]
+  rw [h1, h2]
 
 -- === [BRIDGE-BLOCK 5.2D-1 END] ===
 
