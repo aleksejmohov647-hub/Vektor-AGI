@@ -1201,107 +1201,126 @@ private theorem reach4_3_6 : DyadicSkewReach Gen4 (wIdx4 3) (wIdx4 6) :=
   dyadic_reach_of_two_sym (by decide) (by decide) (by decide)
     elemSym4_3_5_in_span elemSym4_5_6_in_span
 
--- === [TRANSPORT-BLOCK 6I-2A START: Замыкание кластера {0, 2, 3, 4, 5, 6, 12} базы n = 4] ===
+-- === [TRANSPORT-BLOCK 6I-0 START: Универсальные леммы треугольника и символьного полюсного выхода] ===
 
--- 5. Полюсный сдвиг по оси a = 3 (v = 6 -> ω = 15, u = 12 -> u' = 4) даёт elemSym 4 6:
-private theorem elemSym4_4_6_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 4) (wIdx4 6)) :=
-  sym4_pole_step 3 (wIdx4 12) (wIdx4 6) (wIdx4 4) reach4_12_6
+theorem dyadic_sym_transport_left {m : Nat} {Gen : Mat m → Prop}
+    {a b c : Fin m} (hab : a ≠ b) (hcb : c ≠ b) (hac : a ≠ c)
+    (hsym : DyadicLieSpan Gen (elemSym a b))
+    (hreach : DyadicSkewReach Gen a c) :
+    DyadicLieSpan Gen (elemSym c b) := by
+  have hba : DyadicLieSpan Gen (elemSym b a) := by
+    rw [elemSym_symm]; exact hsym
+  have hbc : DyadicLieSpan Gen (elemSym b c) :=
+    dyadic_sym_transport hab.symm hcb.symm hac hba hreach
+  rw [elemSym_symm]; exact hbc
 
--- 6. Перенос elemSym 4 6 по ребру 6 ~ 3 даёт elemSym 4 3 и elemSym 3 4:
-private theorem elemSym4_4_3_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 4) (wIdx4 3)) :=
-  dyadic_sym_transport (by decide) (by decide) (by decide)
-    elemSym4_4_6_in_span (dyadic_reach_symm reach4_3_6)
+theorem dyadic_triangle_closure_of_two_sym_and_reach {m : Nat} {Gen : Mat m → Prop}
+    {a b c : Fin m} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
+    (hsym_ab : DyadicLieSpan Gen (elemSym a b))
+    (hsym_bc : DyadicLieSpan Gen (elemSym b c))
+    (hreach_bc : DyadicSkewReach Gen b c) :
+    DyadicSkewReach Gen a c ∧
+    DyadicSkewReach Gen a b ∧
+    DyadicLieSpan Gen (elemSym a c) := by
+  have hreach_ac : DyadicSkewReach Gen a c :=
+    dyadic_reach_of_two_sym hab hac hbc hsym_ab hsym_bc
+  have hsym_ac : DyadicLieSpan Gen (elemSym a c) :=
+    dyadic_sym_transport hab hac hbc hsym_ab hreach_bc
+  have hreach_ab : DyadicSkewReach Gen a b :=
+    dyadic_reach_of_two_sym hac hab hbc.symm hsym_ac
+      (by rw [elemSym_symm]; exact hsym_bc)
+  exact ⟨hreach_ac, hreach_ab, hsym_ac⟩
 
-private theorem elemSym4_3_4_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 3) (wIdx4 4)) := by
-  rw [elemSym_symm]; exact elemSym4_4_3_in_span
-
--- 7. Склейка elemSym 4 3 и elemSym 3 5 даёт ребро 4 ~ 5:
-private theorem reach4_4_5 : DyadicSkewReach Gen4 (wIdx4 4) (wIdx4 5) :=
-  dyadic_reach_of_two_sym (by decide) (by decide) (by decide)
-    elemSym4_4_3_in_span elemSym4_3_5_in_span
-
--- 8. Выход из симметрического сектора в ребро 4 ~ 6 через измеритель асимметрии Q4_0:
-private theorem reach4_4_6 : DyadicSkewReach Gen4 (wIdx4 4) (wIdx4 6) := by
-  refine ⟨1, ?_⟩
-  have h4_12 : DyadicLieSpan Gen4 (elemSym (wIdx4 4) (wIdx4 12)) :=
-    dyadic_sym_transport (by decide) (by decide) (by decide)
-      elemSym4_4_6_in_span (dyadic_reach_symm reach4_12_6)
-  have h6_12 : DyadicLieSpan Gen4 (elemSym (wIdx4 6) (wIdx4 12)) :=
-    dyadic_sym_transport (by decide) (by decide) (by decide)
-      (by rw [elemSym_symm]; exact elemSym4_5_6_in_span)
-      (dyadic_reach_of_two_sym (by decide) (by decide) (by decide)
-        elemSym4_5_6_in_span
-        (dyadic_sym_transport (by decide) (by decide) (by decide)
-          (by rw [elemSym_symm]; exact elemSym4_5_6_in_span)
-          (dyadic_reach_symm reach4_12_6)))
-  have h5_12 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 12) :=
-    dyadic_reach_of_two_sym (by decide) (by decide) (by decide)
-      elemSym4_5_6_in_span h6_12
-  have h45 : DyadicLieSpan Gen4 (elemSym (wIdx4 4) (wIdx4 5)) :=
-    dyadic_sym_transport (by decide) (by decide) (by decide)
-      h4_12 (dyadic_reach_symm h5_12)
-  have hc := DyadicLieSpan.comm Q4_0_in_span h45
-  have hval : matComm Q4_0 (elemSym (wIdx4 4) (wIdx4 5)) =
-      matSmul (Int.ofNat (2 ^ 1)) (elemSkew (wIdx4 4) (wIdx4 6)) := by
-    funext i j; revert i j; decide
-  rw [hval] at hc
-  exact hc
-
--- 9. Исправленная лемма reach4_3_5:
-private theorem reach4_3_5 : DyadicSkewReach Gen4 (wIdx4 3) (wIdx4 5) := by
-  refine ⟨1, ?_⟩
-  have h36 : DyadicLieSpan Gen4 (elemSym (wIdx4 3) (wIdx4 6)) :=
-    dyadic_sym_transport (by decide) (by decide) (by decide)
-      elemSym4_3_4_in_span reach4_4_6
-  have hc3 := DyadicLieSpan.comm Q4_0_in_span h36
-  have hval3 : matComm Q4_0 (elemSym (wIdx4 3) (wIdx4 6)) =
-      matSmul (Int.ofNat (2 ^ 1)) (elemSkew (wIdx4 3) (wIdx4 5)) := by
-    funext i j; revert i j; decide
-  rw [hval3] at hc3
-  exact hc3
-
--- 10. Полюсный выход на 0 (x = 1) через [L4 2, elemSym 4 3] = elemSkew 0 3:
-private theorem reach4_0_3 : DyadicSkewReach Gen4 (wIdx4 0) (wIdx4 3) := by
+theorem dyadic_reach_of_sym_L_pole_one {n : Nat} (F : Cochain2 n) (a : Fin n)
+    (u v u' : WorkIdx n) (s : Int) (hs : s = 1 ∨ s = -1)
+    (hsym : DyadicLieSpan (CompressedGen F) (elemSym u v))
+    (hu_step : ((1 <<< a.val) ^^^ (u.val + 1)) = u'.val + 1)
+    (hv_pole : ∀ w : WorkIdx n, ((1 <<< a.val) ^^^ (w.val + 1)) ≠ v.val + 1)
+    (hF_u : F (basisVec n a) (cubeIdxOfWork u) = s)
+    (hF_u' : F (basisVec n a) (cubeIdxOfWork u') = -s) :
+    DyadicSkewReach (CompressedGen F) u' v := by
   refine ⟨0, ?_⟩
-  have hc := DyadicLieSpan.comm (L4_in_span 2) elemSym4_4_3_in_span
-  have hval : matComm (L4 2) (elemSym (wIdx4 4) (wIdx4 3)) =
-      elemSkew (wIdx4 0) (wIdx4 3) := by
-    funext i j; revert i j; decide
+  have hc := DyadicLieSpan.comm (DyadicLieSpan.of_gen (CompressedGen.left a)) hsym
+  have hval : matComm (compressedL F a) (elemSym u v) = matSmul s (elemSkew u' v) := by
+    have huv' : u' ≠ v := fun h => hv_pole u (by rw [hu_step, h])
+    have hu'_step : ((1 <<< a.val) ^^^ (u'.val + 1)) = u.val + 1 := by
+      rw [← hu_step, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+    have hvp_i : ∀ i : WorkIdx n, ((1 <<< a.val) ^^^ (v.val + 1)) ≠ i.val + 1 := by
+      intro i h
+      have hinv : ((1 <<< a.val) ^^^ (i.val + 1)) = v.val + 1 := by
+        rw [← h, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+      exact hv_pole i hinv
+    funext i j
+    rw [matComm_elemSym_apply]
+    have hL_iv : compressedL F a i v = 0 := by
+      dsimp only [compressedL]
+      rw [ite_eq_right (by rw [beq_eq_false_iff_ne.mpr (hvp_i i)]; exact Bool.false_ne_true)]
+    have hL_vj : compressedL F a v j = 0 := by
+      dsimp only [compressedL]
+      rw [ite_eq_right (by rw [beq_eq_false_iff_ne.mpr (hv_pole j)]; exact Bool.false_ne_true)]
+    rw [hL_iv, hL_vj]
+    have hterm_ju : (if j = u then (0 : Int) else 0) = 0 := by by_cases h : j = u <;> simp [h]
+    have hterm_iu : (if i = u then (0 : Int) else 0) = 0 := by by_cases h : i = u <;> simp [h]
+    rw [hterm_ju, hterm_iu]
+    dsimp only [matSmul, elemSkew, matSub, elemE, compressedL, basisVec, cubeIdxOfWork]
+    by_cases hjv : j = v
+    · by_cases hiu' : i = u'
+      · have hiv : i ≠ v := fun h => huv' (hiu'.symm.trans h)
+        have hstep : (((1 <<< a.val) ^^^ (u.val + 1)) == i.val + 1) = true :=
+          beq_iff_eq.mpr (by rw [hu_step, hiu'])
+        rw [ite_eq_left hjv, ite_eq_left (by rw [hstep]), hF_u,
+            ite_eq_right hiv, ite_eq_left ⟨hiu', hjv⟩, ite_eq_right (fun h => hiv h.1)]
+        omega
+      · have hnot1 : (((1 <<< a.val) ^^^ (u.val + 1)) == i.val + 1) = false :=
+          beq_eq_false_iff_ne.mpr (fun h => hiu' (Fin.ext (by rw [hu_step] at h; omega)))
+        have hju' : j ≠ u' := fun h => huv' (hjv.symm.trans h).symm
+        have hl1 : (if j = v then (if (((1 <<< a.val) ^^^ (u.val + 1)) == i.val + 1) = true then _ else 0) else 0) = 0 := by
+          rw [ite_eq_left hjv, ite_eq_right (by rw [hnot1]; exact Bool.false_ne_true)]
+        have hl4 : (if i = v then (if (((1 <<< a.val) ^^^ (j.val + 1)) == u.val + 1) = true then _ else 0) else 0) = 0 := by
+          by_cases hiv : i = v
+          · have hnot4 : (((1 <<< a.val) ^^^ (j.val + 1)) == u.val + 1) = false :=
+              beq_eq_false_iff_ne.mpr (fun h => hju' (Fin.ext (by
+                have hinv : ((1 <<< a.val) ^^^ (u.val + 1)) = j.val + 1 := by
+                  rw [← h, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+                rw [hu_step] at hinv; omega)))
+            rw [ite_eq_left hiv, ite_eq_right (by rw [hnot4]; exact Bool.false_ne_true)]
+          · exact ite_eq_right hiv
+        rw [hl1, hl4, ite_eq_right (fun h => hiu' h.1), ite_eq_right (fun h => hju' h.2)]
+        omega
+    · by_cases hiv : i = v
+      · by_cases hju' : j = u'
+        · have hstep : (((1 <<< a.val) ^^^ (j.val + 1)) == u.val + 1) = true :=
+            beq_iff_eq.mpr (by rw [hju', hu'_step])
+          have hcube : (⟨j.val + 1, by have hj := j.isLt; dsimp only [workDim] at hj; omega⟩ : CubeIdx n) =
+              ⟨u'.val + 1, by have hu' := u'.isLt; dsimp only [workDim] at hu'; omega⟩ :=
+            Fin.ext (by rw [hju'])
+          rw [ite_eq_right hjv, ite_eq_left hiv, ite_eq_left (by rw [hstep]), hcube, hF_u',
+              ite_eq_right (fun h => hjv h.2), ite_eq_left ⟨hiv, hju'⟩]
+          omega
+        · have hnot4 : (((1 <<< a.val) ^^^ (j.val + 1)) == u.val + 1) = false :=
+            beq_eq_false_iff_ne.mpr (fun h => hju' (Fin.ext (by
+              have hinv : ((1 <<< a.val) ^^^ (u.val + 1)) = j.val + 1 := by
+                rw [← h, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+              rw [hu_step] at hinv; omega)))
+          rw [ite_eq_right hjv, ite_eq_left hiv, ite_eq_right (by rw [hnot4]; exact Bool.false_ne_true),
+              ite_eq_right (fun h => hjv h.2), ite_eq_right (fun h => hju' h.2)]
+          omega
+      · rw [ite_eq_right hjv, ite_eq_right hiv,
+            ite_eq_right (fun h => hjv h.2), ite_eq_right (fun h => hiv h.1)]
+        omega
   rw [hval] at hc
-  have hzero : matSmul (Int.ofNat (2 ^ 0)) (elemSkew (wIdx4 0) (wIdx4 3)) =
-      elemSkew (wIdx4 0) (wIdx4 3) := by
-    funext i j; dsimp only [matSmul]; change (1 : Int) * _ = _; omega
+  have hunit : DyadicLieSpan (CompressedGen F) (elemSkew u' v) := by
+    rcases hs with rfl | rfl
+    · have hpos : matSmul 1 (elemSkew u' v) = elemSkew u' v := by
+        funext p q; dsimp only [matSmul]; omega
+      rw [hpos] at hc; exact hc
+    · have hneg : matSmul (-1) (matSmul (-1) (elemSkew u' v)) = elemSkew u' v := by
+        funext p q; dsimp only [matSmul]; omega
+      have h2 := DyadicLieSpan.smul (-1) hc
+      rw [hneg] at h2; exact h2
+  have hzero : matSmul (Int.ofNat (2 ^ 0)) (elemSkew u' v) = elemSkew u' v := by
+    funext p q; dsimp only [matSmul]; change (1 : Int) * _ = _; omega
   rw [hzero]
-  exact hc
+  exact hunit
 
--- 11. Полюсный выход на 2 (x = 3) через [L4 2, elemSym 6 3] = elemSkew 2 3:
-private theorem reach4_2_3 : DyadicSkewReach Gen4 (wIdx4 2) (wIdx4 3) := by
-  refine ⟨0, ?_⟩
-  have h63 : DyadicLieSpan Gen4 (elemSym (wIdx4 6) (wIdx4 3)) := by
-    have h36 := dyadic_sym_transport (by decide) (by decide) (by decide)
-      elemSym4_3_4_in_span reach4_4_6
-    rw [elemSym_symm]; exact h36
-  have hc := DyadicLieSpan.comm (L4_in_span 2) h63
-  have hval : matComm (L4 2) (elemSym (wIdx4 6) (wIdx4 3)) =
-      elemSkew (wIdx4 2) (wIdx4 3) := by
-    funext i j; revert i j; decide
-  rw [hval] at hc
-  have hzero : matSmul (Int.ofNat (2 ^ 0)) (elemSkew (wIdx4 2) (wIdx4 3)) =
-      elemSkew (wIdx4 2) (wIdx4 3) := by
-    funext i j; dsimp only [matSmul]; change (1 : Int) * _ = _; omega
-  rw [hzero]
-  exact hc
-
--- 12. Итоговые транзитивные мосты кластера:
-private theorem reach4_0_12 : DyadicSkewReach Gen4 (wIdx4 0) (wIdx4 12) :=
-  dyadic_reach_trans gen4_nonempty reach4_0_3 reach4_3_12
-
-private theorem reach4_2_12 : DyadicSkewReach Gen4 (wIdx4 2) (wIdx4 12) :=
-  dyadic_reach_trans gen4_nonempty reach4_2_3 reach4_3_12
-
-private theorem reach4_4_12 : DyadicSkewReach Gen4 (wIdx4 4) (wIdx4 12) :=
-  dyadic_reach_trans gen4_nonempty reach4_4_6 (dyadic_reach_symm reach4_12_6)
-
--- === [TRANSPORT-BLOCK 6I-2A END] ===
-
-end CliffordOdd.SkewTransport
+-- === [TRANSPORT-BLOCK 6I-0 END] ===
