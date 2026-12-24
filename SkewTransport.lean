@@ -634,8 +634,6 @@ theorem dyadic_reach_of_comm_unit {m : Nat} {Gen : Mat m → Prop}
   rw [hzero]
   exact hunit
 
--- === [TRANSPORT-BLOCK 6C END] ===
-
 -- === [TRANSPORT-BLOCK 6D START: Символьный закон действия compressedL для произвольного n] ===
 
 /-- Вложение индекса рабочей решётки `WorkIdx n` во внутренность куба `CubeIdx n` (`u ↦ u + 1`). -/
@@ -658,9 +656,9 @@ theorem matMul_compressedL_elemE {n : Nat} (F : Cochain2 n) (a : Fin n)
     rw [ite_eq_left ⟨rfl, hjv⟩, Int.mul_one]
     by_cases hcond : ((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1
     · have hbeq : (((1 <<< a.val) ^^^ (u.val + 1)) == i.val + 1) = true := beq_iff_eq.mpr hcond
-      rw [if_pos hbeq, ite_eq_left ⟨hjv, hcond⟩]
+      rw [ite_eq_left hbeq, ite_eq_left ⟨hjv, hcond⟩]
     · have hbeq : (((1 <<< a.val) ^^^ (u.val + 1)) == i.val + 1) = false := beq_eq_false_iff_ne.mpr hcond
-      rw [if_neg (by rw [hbeq]; exact Bool.false_ne_true), ite_eq_right (fun h => hcond h.2)]
+      rw [ite_eq_right (by rw [hbeq]; exact Bool.false_ne_true), ite_eq_right (fun h => hcond h.2)]
   · rw [ite_eq_right (fun h => hjv h.1)]
     apply foldl_zero_val; intro k
     have hne : ¬(k = u ∧ j = v) := fun h => hjv h.2
@@ -681,9 +679,9 @@ theorem matMul_elemE_compressedL {n : Nat} (F : Cochain2 n) (a : Fin n)
     rw [ite_eq_left ⟨hiu, rfl⟩, Int.one_mul]
     by_cases hcond : ((1 <<< a.val) ^^^ (j.val + 1)) = v.val + 1
     · have hbeq : (((1 <<< a.val) ^^^ (j.val + 1)) == v.val + 1) = true := beq_iff_eq.mpr hcond
-      rw [if_pos hbeq, ite_eq_left ⟨hiu, hcond⟩]
+      rw [ite_eq_left hbeq, ite_eq_left ⟨hiu, hcond⟩]
     · have hbeq : (((1 <<< a.val) ^^^ (j.val + 1)) == v.val + 1) = false := beq_eq_false_iff_ne.mpr hcond
-      rw [if_neg (by rw [hbeq]; exact Bool.false_ne_true), ite_eq_right (fun h => hcond h.2)]
+      rw [ite_eq_right (by rw [hbeq]; exact Bool.false_ne_true), ite_eq_right (fun h => hcond h.2)]
   · rw [ite_eq_right (fun h => hiu h.1)]
     apply foldl_zero_val; intro k
     have hne : ¬(i = u ∧ k = v) := fun h => hiu h.1
@@ -692,8 +690,5 @@ theorem matMul_elemE_compressedL {n : Nat} (F : Cochain2 n) (a : Fin n)
 -- === [TRANSPORT-BLOCK 6D END] ===
 
 end CliffordOdd.SkewTransport
-
-
-
 
 
