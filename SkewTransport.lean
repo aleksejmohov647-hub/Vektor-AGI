@@ -177,28 +177,28 @@ inductive DyadicLieSpan {m : Nat} (Gen : Mat m → Prop) : Mat m → Prop where
 
 /-- Редукция произвольной степени двойки `2^k • A` к `A` в `DyadicLieSpan`. -/
 theorem dyadic_cancel_pow2 {m : Nat} {Gen : Mat m → Prop} (k : Nat) {A : Mat m}
-    (h : DyadicLieSpan Gen (matSmul ((2 ^ k : Nat) : Int) A)) :
+    (h : DyadicLieSpan Gen (matSmul (Int.ofNat (2 ^ k)) A)) :
     DyadicLieSpan Gen A := by
   induction k with
   | zero =>
-    have h1 : matSmul ((2 ^ 0 : Nat) : Int) A = A := by
-      funext i j; dsimp only [matSmul]; omega
+    have h1 : matSmul (Int.ofNat (2 ^ 0)) A = A := by
+      funext i j; dsimp only [matSmul]; change (1 : Int) * A i j = A i j; omega
     rw [h1] at h; exact h
   | succ d ih =>
     apply ih
     apply DyadicLieSpan.div2
-    have h2 : matSmul 2 (matSmul ((2 ^ d : Nat) : Int) A) =
-        matSmul ((2 ^ (d + 1) : Nat) : Int) A := by
+    have h2 : matSmul 2 (matSmul (Int.ofNat (2 ^ d)) A) =
+        matSmul (Int.ofNat (2 ^ (d + 1))) A := by
       funext i j; dsimp only [matSmul]
-      rw [Nat.pow_succ, Nat.cast_mul]
-      change 2 * (((2 ^ d : Nat) : Int) * A i j) = (((2 ^ d : Nat) : Int) * (2 : Int)) * A i j
-      rw [Int.mul_comm ((2 ^ d : Nat) : Int) 2, Int.mul_assoc]
+      rw [Nat.pow_succ, Int.ofNat_mul]
+      change (2 : Int) * (Int.ofNat (2 ^ d) * A i j) = (Int.ofNat (2 ^ d) * (2 : Int)) * A i j
+      rw [Int.mul_comm (Int.ofNat (2 ^ d)) 2, Int.mul_assoc]
     rw [h2]; exact h
 
 /-- Отношение диадической достижимости вершин `u` и `v` элементарным поворотом
-    внутри `DyadicLieSpan Gen` (существует степень двойки `2^k` такая, что `2^k • elemSkew u v` лежит в спане). -/
+    внутри `DyadicLieSpan Gen`. -/
 def DyadicSkewReach {m : Nat} (Gen : Mat m → Prop) (u v : Fin m) : Prop :=
-  ∃ k : Nat, DyadicLieSpan Gen (matSmul ((2 ^ k : Nat) : Int) (elemSkew u v))
+  ∃ k : Nat, DyadicLieSpan Gen (matSmul (Int.ofNat (2 ^ k)) (elemSkew u v))
 
 /-- Из диадической достижимости немедленно следует наличие единичного поворота `elemSkew u v`. -/
 theorem dyadic_reach_implies_unit {m : Nat} {Gen : Mat m → Prop} {u v : Fin m}
@@ -212,8 +212,9 @@ theorem dyadic_reach_refl {m : Nat} {Gen : Mat m → Prop}
     DyadicSkewReach Gen u u := by
   refine ⟨0, ?_⟩
   obtain ⟨G, hG⟩ := hne
-  have h0 : matSmul ((2 ^ 0 : Nat) : Int) (elemSkew u u) = matAdd G (matSmul (-1) G) := by
-    funext i j; dsimp only [matSmul, elemSkew, matAdd, matSub]; omega
+  have h0 : matSmul (Int.ofNat (2 ^ 0)) (elemSkew u u) = matAdd G (matSmul (-1) G) := by
+    funext i j; dsimp only [matSmul, elemSkew, matAdd, matSub]
+    change (1 : Int) * (elemE u u i j - elemE u u i j) = G i j + (-1) * G i j; omega
   rw [h0]
   exact DyadicLieSpan.add (DyadicLieSpan.of_gen hG) (DyadicLieSpan.smul (-1) (DyadicLieSpan.of_gen hG))
 
@@ -222,9 +223,10 @@ theorem dyadic_reach_symm {m : Nat} {Gen : Mat m → Prop} {u v : Fin m}
     (h : DyadicSkewReach Gen u v) : DyadicSkewReach Gen v u := by
   obtain ⟨k, hk⟩ := h
   refine ⟨k, ?_⟩
-  have hflip : matSmul (-1) (matSmul ((2 ^ k : Nat) : Int) (elemSkew u v)) =
-      matSmul ((2 ^ k : Nat) : Int) (elemSkew v u) := by
-    funext i j; dsimp only [matSmul, elemSkew, matSub]; omega
+  have hflip : matSmul (-1) (matSmul (Int.ofNat (2 ^ k)) (elemSkew u v)) =
+      matSmul (Int.ofNat (2 ^ k)) (elemSkew v u) := by
+    funext i j; dsimp only [matSmul, elemSkew, matSub]
+    rw [Int.mul_sub, Int.mul_sub, Int.mul_sub]; omega
   rw [← hflip]
   exact DyadicLieSpan.smul (-1) hk
 
@@ -245,10 +247,10 @@ theorem dyadic_reach_trans {m : Nat} {Gen : Mat m → Prop}
   refine ⟨k1 + k2, ?_⟩
   have hc := DyadicLieSpan.comm hk1 hk2
   rw [matComm_smul_both, comm_elemSkew_chain u v w heq_uv heq_uw heq_vw] at hc
-  have hpow : matSmul (((2 ^ k1 : Nat) : Int) * ((2 ^ k2 : Nat) : Int)) (elemSkew u w) =
-      matSmul ((2 ^ (k1 + k2) : Nat) : Int) (elemSkew u w) := by
+  have hpow : matSmul (Int.ofNat (2 ^ k1) * Int.ofNat (2 ^ k2)) (elemSkew u w) =
+      matSmul (Int.ofNat (2 ^ (k1 + k2))) (elemSkew u w) := by
     funext i j; dsimp only [matSmul]
-    rw [Nat.pow_add, Nat.cast_mul]
+    rw [Nat.pow_add, Int.ofNat_mul]
   rw [hpow] at hc
   exact hc
 
