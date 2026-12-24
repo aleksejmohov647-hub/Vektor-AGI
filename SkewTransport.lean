@@ -376,4 +376,67 @@ private theorem q4_sym_step2 :
 
 -- === [TRANSPORT-BLOCK 3-4 END] ===
 
+-- === [TRANSPORT-BLOCK 5A START: Склейка сектора Картана elemSym и вращений elemSkew] ===
+
+theorem foldl_add_elem (m : Nat) (f g : Fin m → Int) :
+    Fin.foldl m (fun acc k => acc + (f k + g k)) 0 =
+      Fin.foldl m (fun acc k => acc + f k) 0 + Fin.foldl m (fun acc k => acc + g k) 0 := by
+  have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + (f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ + g ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩)) 0 =
+      Fin.foldl lim (fun acc (k : Fin lim) => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 +
+      Fin.foldl lim (fun acc (k : Fin lim) => acc + g ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 := by
+    intro lim; induction lim with
+    | zero => intro _; rfl
+    | succ d ih =>
+      intro hl; rw [Fin.foldl_succ_last, Fin.foldl_succ_last, Fin.foldl_succ_last]
+      dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl)]; omega
+  exact gen m (Nat.le_refl m)
+
+theorem matMul_add_sub_bilin {m : Nat} (A B C D : Mat m) (i j : Fin m) :
+    matMul (matAdd A B) (matSub C D) i j =
+      (matMul A C i j - matMul A D i j) + (matMul B C i j - matMul B D i j) := by
+  dsimp only [matMul, matAdd, matSub]
+  have h1 : (fun acc k => acc + (A i k + B i k) * (C k j - D k j)) =
+      (fun acc k => acc + ((A i k * C k j - A i k * D k j) + (B i k * C k j - B i k * D k j))) := by
+    funext acc k
+    have hr : (A i k + B i k) * (C k j - D k j) =
+        (A i k * C k j - A i k * D k j) + (B i k * C k j - B i k * D k j) := by
+      rw [Int.add_mul, Int.mul_sub, Int.mul_sub]
+    rw [hr]
+  rw [h1, foldl_add_elem, foldl_sub_elem, foldl_sub_elem]
+
+theorem matMul_sub_add_bilin {m : Nat} (A B C D : Mat m) (i j : Fin m) :
+    matMul (matSub A B) (matAdd C D) i j =
+      (matMul A C i j + matMul A D i j) - (matMul B C i j + matMul B D i j) := by
+  dsimp only [matMul, matAdd, matSub]
+  have h1 : (fun acc k => acc + (A i k - B i k) * (C k j + D k j)) =
+      (fun acc k => acc + ((A i k * C k j + A i k * D k j) - (B i k * C k j + B i k * D k j))) := by
+    funext acc k
+    have hr : (A i k - B i k) * (C k j + D k j) =
+        (A i k * C k j + A i k * D k j) - (B i k * C k j + B i k * D k j) := by
+      rw [Int.sub_mul, Int.mul_add, Int.mul_add]
+    rw [hr]
+  rw [h1, foldl_sub_elem, foldl_add_elem, foldl_add_elem]
+
+/-- Склейка симметрического и кососимметрического рёбер:
+    `[elemSym a b, elemSkew b c] = elemSym a c` для попарно различных `a, b, c`. -/
+theorem comm_elemSym_elemSkew {m : Nat} (a b c : Fin m)
+    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
+    matComm (elemSym a b) (elemSkew b c) = elemSym a c := by
+  have hba := hab.symm; have hca := hac.symm; have hcb := hbc.symm
+  funext i j
+  change matMul (matAdd (elemE a b) (elemE b a)) (matSub (elemE b c) (elemE c b)) i j -
+         matMul (matSub (elemE b c) (elemE c b)) (matAdd (elemE a b) (elemE b a)) i j =
+         elemE a c i j + elemE c a i j
+  rw [matMul_add_sub_bilin, matMul_sub_add_bilin,
+      matMul_elemE_eq a b c i j, matMul_elemE_ne a b c b i j hbc,
+      matMul_elemE_ne b a b c i j hab, matMul_elemE_ne b a c b i j hac,
+      matMul_elemE_ne b c a b i j hca, matMul_elemE_ne b c b a i j hcb,
+      matMul_elemE_ne c b a b i j hba, matMul_elemE_eq c b a i j]
+  omega
+
+-- === [TRANSPORT-BLOCK 5A END] ===
+
 end CliffordOdd.SkewTransport
