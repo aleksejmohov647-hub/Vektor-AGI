@@ -190,7 +190,7 @@ theorem dyadic_cancel_pow2 {m : Nat} {Gen : Mat m → Prop} (k : Nat) {A : Mat m
     have h2 : matSmul 2 (matSmul (Int.ofNat (2 ^ d)) A) =
         matSmul (Int.ofNat (2 ^ (d + 1))) A := by
       funext i j; dsimp only [matSmul]
-      rw [Nat.pow_succ, Int.ofNat_mul]
+      rw [Nat.pow_succ]
       change (2 : Int) * (Int.ofNat (2 ^ d) * A i j) = (Int.ofNat (2 ^ d) * (2 : Int)) * A i j
       rw [Int.mul_comm (Int.ofNat (2 ^ d)) 2, Int.mul_assoc]
     rw [h2]; exact h
@@ -250,7 +250,7 @@ theorem dyadic_reach_trans {m : Nat} {Gen : Mat m → Prop}
   have hpow : matSmul (Int.ofNat (2 ^ k1) * Int.ofNat (2 ^ k2)) (elemSkew u w) =
       matSmul (Int.ofNat (2 ^ (k1 + k2))) (elemSkew u w) := by
     funext i j; dsimp only [matSmul]
-    rw [Nat.pow_add, Int.ofNat_mul]
+    rw [Nat.pow_add]; rfl
   rw [hpow] at hc
   exact hc
 
@@ -258,3 +258,4 @@ theorem dyadic_reach_trans {m : Nat} {Gen : Mat m → Prop}
 
 end CliffordOdd.SkewTransport
 #print axioms CliffordOdd.SkewTransport.dyadic_reach_trans
+
