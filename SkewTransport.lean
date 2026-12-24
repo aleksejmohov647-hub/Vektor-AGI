@@ -460,7 +460,6 @@ theorem comm_elemSym_elemSkew_diag {m : Nat} (u v : Fin m) (huv : u ≠ v) :
 
 -- === [TRANSPORT-BLOCK 5B END] ===
 
-
 -- === [TRANSPORT-BLOCK 5C START: Полное замыкание сектора Картана, тора и матричных единиц] ===
 
 theorem elemSym_symm {m : Nat} (u v : Fin m) : elemSym u v = elemSym v u := by
@@ -481,12 +480,12 @@ theorem cartan_full_expansion {m : Nat} {Gen : Mat m → Prop}
     by_cases hwv₀ : w = v₀
     · rw [hwv₀]; exact hsym₀
     · have hc := DyadicLieSpan.comm hsym₀ (dyadic_reach_implies_unit (hconn v₀ w))
-      rw [comm_elemSym_elemSkew u₀ v₀ w hne₀ hwu₀.symm hwv₀.symm] at hc
+      rw [comm_elemSym_elemSkew u₀ v₀ w hne₀ (Ne.symm hwu₀) (Ne.symm hwv₀)] at hc
       exact hc
   have hsym_all : ∀ u v : Fin m, u ≠ v → DyadicLieSpan Gen (elemSym u v) := by
     intro u v huv
     by_cases huu₀ : u = u₀
-    · rw [huu₀]; exact hstep1 v huv.symm
+    · rw [huu₀] at huv ⊢; exact hstep1 v (Ne.symm huv)
     · have h1 : DyadicLieSpan Gen (elemSym u u₀) := by
         rw [elemSym_symm]; exact hstep1 u huu₀
       by_cases hvu₀ : v = u₀
@@ -513,6 +512,7 @@ theorem cartan_full_expansion {m : Nat} {Gen : Mat m → Prop}
 -- === [TRANSPORT-BLOCK 5C END] ===
 
 end CliffordOdd.SkewTransport
+
 
 
 
