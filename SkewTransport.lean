@@ -1263,14 +1263,14 @@ theorem dyadic_triangle_closure_of_two_sym_and_reach_ab {m : Nat} {Gen : Mat m �
 -- === [TRANSPORT-BLOCK 6I-0A END] ===
 -- === [TRANSPORT-BLOCK 6I-0B START: Символьный полюсный выход из сектора Картана в граф вращений] ===
 
-/-- Перенос симметрического блока вдоль полюса при смене знака коцепи `s` (`F(2^a, u+1) = s`, `F(2^a, u'+1) = -s`):
+/-- Перенос симметрического блока вдоль полюса при одинаковом знаке коцепи `s` (`F(2^a, u+1) = s`, `F(2^a, u'+1) = s`):
     `[compressedL F a, elemSym u v] = s • elemSkew u' v`. -/
-theorem comm_compressedL_elemSym_pole_opp {n : Nat} (F : Cochain2 n) (a : Fin n)
+theorem comm_compressedL_elemSym_pole_same {n : Nat} (F : Cochain2 n) (a : Fin n)
     (u v u' : WorkIdx n) (s : Int)
     (hu_step : ((1 <<< a.val) ^^^ (u.val + 1)) = u'.val + 1)
     (hv_pole : ∀ w : WorkIdx n, ((1 <<< a.val) ^^^ (w.val + 1)) ≠ v.val + 1)
     (hF_u : F (basisVec n a) (cubeIdxOfWork u) = s)
-    (hF_u' : F (basisVec n a) (cubeIdxOfWork u') = -s) :
+    (hF_u' : F (basisVec n a) (cubeIdxOfWork u') = s) :
     matComm (compressedL F a) (elemSym u v) = matSmul s (elemSkew u' v) := by
   have huv' : u' ≠ v := fun h => hv_pole u (by rw [hu_step, h])
   have hu'_step : ((1 <<< a.val) ^^^ (u'.val + 1)) = u.val + 1 := by
@@ -1339,25 +1339,25 @@ theorem comm_compressedL_elemSym_pole_opp {n : Nat} (F : Cochain2 n) (a : Fin n)
     · have h4' : i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1 := heq4.mpr h4
       have hcube : cubeIdxOfWork j = cubeIdxOfWork u' := congrArg cubeIdxOfWork h4.2
       rw [ite_eq_left h4', ite_eq_left h4, hcube, hF_u']
-      simp only [Int.zero_add, Int.zero_sub, Int.neg_neg, Int.mul_neg, Int.mul_one]
+      simp only [Int.zero_add, Int.zero_sub, Int.mul_neg, Int.mul_one]
     · have h4' : ¬(i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1) := fun h => h4 (heq4.mp h)
       rw [ite_eq_right h4', ite_eq_right h4]
       omega
 
 /-- **Символьный полюсный выход из сектора Картана (`elemSym u v -> DyadicSkewReach u' v`):**
     если в `DyadicLieSpan` есть симметрический блок `elemSym u v`, вершина `v` уходит в полюс по оси `a`,
-    а коцепь на `(u, u')` меняет знак (`s` и `-s` при `s ∈ {1, -1}`), то возникает ребро `u' ~ v`. -/
-theorem dyadic_reach_of_sym_L_pole_one {n : Nat} (F : Cochain2 n) (a : Fin n)
+    а коцепь на `(u, u')` сохраняет знак (`s` и `s` при `s ∈ {1, -1}`), то возникает ребро `u' ~ v`. -/
+theorem dyadic_reach_of_sym_L_pole_same {n : Nat} (F : Cochain2 n) (a : Fin n)
     (u v u' : WorkIdx n) (s : Int) (hs : s = 1 ∨ s = -1)
     (hsym : DyadicLieSpan (CompressedGen F) (elemSym u v))
     (hu_step : ((1 <<< a.val) ^^^ (u.val + 1)) = u'.val + 1)
     (hv_pole : ∀ w : WorkIdx n, ((1 <<< a.val) ^^^ (w.val + 1)) ≠ v.val + 1)
     (hF_u : F (basisVec n a) (cubeIdxOfWork u) = s)
-    (hF_u' : F (basisVec n a) (cubeIdxOfWork u') = -s) :
+    (hF_u' : F (basisVec n a) (cubeIdxOfWork u') = s) :
     DyadicSkewReach (CompressedGen F) u' v := by
   refine ⟨0, ?_⟩
   have hc := DyadicLieSpan.comm (DyadicLieSpan.of_gen (CompressedGen.left a)) hsym
-  rw [comm_compressedL_elemSym_pole_opp F a u v u' s hu_step hv_pole hF_u hF_u'] at hc
+  rw [comm_compressedL_elemSym_pole_same F a u v u' s hu_step hv_pole hF_u hF_u'] at hc
   have hunit : DyadicLieSpan (CompressedGen F) (elemSkew u' v) := by
     rcases hs with rfl | rfl
     · have hpos : matSmul 1 (elemSkew u' v) = elemSkew u' v := by
