@@ -20,7 +20,7 @@ theorem two_pow_pos (k : Nat) : 0 < (2 : Int) ^ k := by
   have hcast : ((2 : Int) ^ k) = (((2 : Nat) ^ k : Nat) : Int) := by
     induction k with
     | zero => rfl
-    | succ k ih => rw [Nat.pow_succ, Int.ofNat_mul]; exact congrArg (· * 2) ih
+    | succ k ih => rw [Nat.pow_succ]; exact congrArg (· * 2) ih
   omega
 
 theorem int_mul_left_cancel {c a b : Int} (hc : 0 < c) (h : c * a = c * b) : a = b := by
@@ -58,4 +58,3 @@ def dSub (X Y : DyadicMat14) : DyadicMat14 :=
 def dBracket (X Y : DyadicMat14) : DyadicMat14 := ⟨bracket X.val Y.val, X.pow2 + Y.pow2⟩
 
 end CliffordOdd.MatrixSl14
-
