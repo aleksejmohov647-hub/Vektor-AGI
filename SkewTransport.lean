@@ -255,6 +255,7 @@ theorem dyadic_reach_trans {m : Nat} {Gen : Mat m → Prop}
   exact hc
 
 -- === [TRANSPORT-BLOCK 2 END] ===
+
 -- === [TRANSPORT-BLOCK 3-4 START: Сжатые операторы Клиффорда и база n = 4] ===
 
 abbrev CubeIdx (n : Nat) := Fin (2 ^ n)
@@ -278,7 +279,8 @@ def compressedL {n : Nat} (F : Cochain2 n) (a : Fin n) : Mat (workDim n) :=
     let y := j.val + 1
     let ea := 1 <<< a.val
     if (ea ^^^ y) == x then
-      F ⟨ea, one_shiftLeft_lt_two_pow a.isLt⟩ ⟨y, by omega⟩
+      F ⟨ea, one_shiftLeft_lt_two_pow a.isLt⟩
+        ⟨y, by have hj := j.isLt; dsimp only [workDim] at hj; omega⟩
     else 0
 
 /-- Сжатый оператор правого сдвига `R_b^{(F)}` на пространстве `W_n` с поглощением на полюсах `{0, ω}`. -/
@@ -288,7 +290,8 @@ def compressedR {n : Nat} (F : Cochain2 n) (b : Fin n) : Mat (workDim n) :=
     let y := j.val + 1
     let eb := 1 <<< b.val
     if (y ^^^ eb) == x then
-      F ⟨y, by omega⟩ ⟨eb, one_shiftLeft_lt_two_pow b.isLt⟩
+      F ⟨y, by have hj := j.isLt; dsimp only [workDim] at hj; omega⟩
+        ⟨eb, one_shiftLeft_lt_two_pow b.isLt⟩
     else 0
 
 /-- Множество базовых генераторов сжатой скрученной алгебры Клиффорда `{L_a^{(F)}, R_b^{(F)}}`. -/
@@ -314,7 +317,7 @@ theorem dyadic_reach_of_cert {m : Nat} {Gen : Mat m → Prop} (k : Nat) (u v : F
     (heq : ∀ i j : Fin m, M i j = Int.ofNat (2 ^ k) * elemSkew u v i j) :
     DyadicSkewReach Gen u v := by
   refine ⟨k, ?_⟩
-  rw [eq_matSmul_elemSkew_of_forall (Int.ofNat (2 ^ k)) u v M heq]
+  rw [← eq_matSmul_elemSkew_of_forall (Int.ofNat (2 ^ k)) u v M heq]
   exact hM
 
 def L4 (a : Fin 4) : Mat (workDim 4) :=
@@ -336,8 +339,11 @@ def Q4_0 : Mat (workDim 4) :=
   matSub (L4 0) (R4 0)
 
 theorem Q4_0_in_span :
-    DyadicLieSpan (CompressedGen (cubicCochain (by omega))) Q4_0 :=
-  DyadicLieSpan.add (L4_in_span 0) (DyadicLieSpan.smul (-1) (R4_in_span 0))
+    DyadicLieSpan (CompressedGen (cubicCochain (by omega))) Q4_0 := by
+  have hq : Q4_0 = matAdd (L4 0) (matSmul (-1) (R4 0)) := by
+    funext i j; dsimp only [Q4_0, matSub, matAdd, matSmul]; omega
+  rw [hq]
+  exact DyadicLieSpan.add (L4_in_span 0) (DyadicLieSpan.smul (-1) (R4_in_span 0))
 
 /-- Двойной коммутатор `[[L4 a, L4 b], [L4 b, L4 c]]` — пересечение двух граничных пар рёбер. -/
 def crossComm4 (a b c : Fin 4) : Mat (workDim 4) :=
@@ -352,8 +358,12 @@ theorem crossComm4_in_span (a b c : Fin 4) :
 /-- **Теорема изоляции одиночного поворота на W₄ (`0 ~ 13` с весом `2 = 2¹`):**
     `[L₃, [Q₀, crossComm4 1 2 3]] = +2 • elemSkew 0 13`. -/
 theorem edge4_0_13_isolated :
-    DyadicSkewReach (CompressedGen (cubicCochain (by omega))) ⟨0, by omega⟩ ⟨13, by omega⟩ := by
-  refine dyadic_reach_of_cert 1 ⟨0, by omega⟩ ⟨13, by omega⟩
+    DyadicSkewReach (CompressedGen (cubicCochain (by omega)))
+      ⟨0, by dsimp only [workDim]; omega⟩
+      ⟨13, by dsimp only [workDim]; omega⟩ := by
+  refine dyadic_reach_of_cert 1
+    ⟨0, by dsimp only [workDim]; omega⟩
+    ⟨13, by dsimp only [workDim]; omega⟩
     (matComm (L4 3) (matComm Q4_0 (crossComm4 1 2 3)))
     (DyadicLieSpan.comm (L4_in_span 3)
       (DyadicLieSpan.comm Q4_0_in_span (crossComm4_in_span 1 2 3)))
