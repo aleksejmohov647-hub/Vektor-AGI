@@ -120,4 +120,71 @@ theorem trace_dSub {X Y : DyadicMat14} (hx : trace14 X.val = 0) (hy : trace14 Y.
   rw [hsplit, sum14Aux_sub]; change trace14 (matSmul _ X.val) - trace14 (matSmul _ Y.val) = 0
   rw [trace14_smul, trace14_smul, hx, hy, Int.mul_zero, Int.mul_zero, Int.sub_self]
 
-end CliffordOdd.MatrixSl14
+-- Файл: TestReach4_6I2C.lean [Модуль 2.1: Генераторы n=4, InDyadicSpan, бесследовость и первые вращения]
+namespace CliffordOdd.Reach4Dyadic
+
+open CliffordOdd.MatrixSl14
+
+def elemE14 (u v : Idx14) : Mat14 := fun i j => if i = u ∧ j = v then 1 else 0
+def elemSkew14 (u v : Idx14) : Mat14 := matSub (elemE14 u v) (elemE14 v u)
+def elemSym14 (u v : Idx14) : Mat14 := matAdd (elemE14 u v) (elemE14 v u)
+def dElemE (u v : Idx14) : DyadicMat14 := dOfInt (elemE14 u v)
+def dElemSkew (u v : Idx14) : DyadicMat14 := dOfInt (elemSkew14 u v)
+def dElemSym (u v : Idx14) : DyadicMat14 := dOfInt (elemSym14 u v)
+
+def cubic4 (x y : Fin 16) : Int :=
+  if ((x.val &&& 1) &&& ((y.val >>> 1) &&& 1) &&& ((y.val >>> 2) &&& 1)) == 1 then -1 else 1
+
+private theorem shift_lt_16 (a : Fin 4) : 1 <<< a.val < 16 := by
+  have ha := a.isLt; rw [Nat.shiftLeft_eq, Nat.one_mul]; exact Nat.pow_lt_pow_right (by decide) ha
+
+def L4Mat (a : Fin 4) : Mat14 := fun i j =>
+  if ((1 <<< a.val) ^^^ (j.val + 1)) == i.val + 1 then cubic4 ⟨1 <<< a.val, shift_lt_16 a⟩ ⟨j.val + 1, by omega⟩ else 0
+
+def R4Mat (b : Fin 4) : Mat14 := fun i j =>
+  if ((j.val + 1) ^^^ (1 <<< b.val)) == i.val + 1 then cubic4 ⟨j.val + 1, by omega⟩ ⟨1 <<< b.val, shift_lt_16 b⟩ else 0
+
+def dL4 (a : Fin 4) : DyadicMat14 := dOfInt (L4Mat a)
+def dR4 (b : Fin 4) : DyadicMat14 := dOfInt (R4Mat b)
+def dQ4_0 : DyadicMat14 := dSub (dL4 0) (dR4 0)
+
+inductive InDyadicSpan : DyadicMat14 → Prop where
+  | genL (a : Fin 4) : InDyadicSpan (dL4 a)
+  | genR (b : Fin 4) : InDyadicSpan (dR4 b)
+  | eqv {X Y : DyadicMat14} : InDyadicSpan X → dEq X Y → InDyadicSpan Y
+  | half {X : DyadicMat14} : InDyadicSpan X → InDyadicSpan (dHalf X)
+  | add {X Y : DyadicMat14} : InDyadicSpan X → InDyadicSpan Y → InDyadicSpan (dAdd X Y)
+  | sub {X Y : DyadicMat14} : InDyadicSpan X → InDyadicSpan Y → InDyadicSpan (dSub X Y)
+  | comm {X Y : DyadicMat14} : InDyadicSpan X → InDyadicSpan Y → InDyadicSpan (dBracket X Y)
+
+theorem inDyadicSpan_trace_zero {X : DyadicMat14} (h : InDyadicSpan X) : trace14 X.val = 0 := by
+  induction h with
+  | genL a => revert a; decide
+  | genR b => revert b; decide
+  | eqv _ heq ih => exact trace_dEq_invariant heq ih
+  | half _ ih => exact trace_dHalf ih
+  | add _ _ ihX ihY => exact trace_dAdd ihX ihY
+  | sub _ _ ihX ihY => exact trace_dSub ihX ihY
+  | comm _ _ => exact trace_dBracket _ _
+
+def DReach14 (u v : Idx14) : Prop := InDyadicSpan (dElemSkew u v)
+theorem dQ4_0_in_span : InDyadicSpan dQ4_0 := InDyadicSpan.sub (InDyadicSpan.genL 0) (InDyadicSpan.genR 0)
+
+theorem witness_crossComm_123 : InDyadicSpan (dOfInt (matAdd (elemSkew14 1 7) (elemSkew14 12 6))) := by
+  have hc := InDyadicSpan.comm (InDyadicSpan.comm (InDyadicSpan.genL 1) (InDyadicSpan.genL 2)) (InDyadicSpan.comm (InDyadicSpan.genL 2) (InDyadicSpan.genL 3))
+  refine InDyadicSpan.eqv hc ?_; intro i j; revert i j; decide
+
+theorem sym14_12_5_in_span : InDyadicSpan (dElemSym 12 5) := by
+  refine InDyadicSpan.eqv (InDyadicSpan.half (InDyadicSpan.comm dQ4_0_in_span witness_crossComm_123)) ?_; intro i j; revert i j; decide
+
+theorem sym14_5_6_in_span : InDyadicSpan (dElemSym 5 6) := by
+  refine InDyadicSpan.eqv (InDyadicSpan.comm sym14_12_5_in_span witness_crossComm_123) ?_; intro i j; revert i j; decide
+
+theorem reach14_12_6 : DReach14 12 6 := by
+  refine InDyadicSpan.eqv (InDyadicSpan.comm sym14_12_5_in_span sym14_5_6_in_span) ?_; intro i j; revert i j; decide
+
+theorem reach14_1_7 : DReach14 1 7 := by
+  refine InDyadicSpan.eqv (InDyadicSpan.sub witness_crossComm_123 reach14_12_6) ?_; intro i j; revert i j; decide
+
+end CliffordOdd.Reach4Dyadic
+
