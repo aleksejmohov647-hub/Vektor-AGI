@@ -1223,22 +1223,23 @@ private theorem reach4_4_5 : DyadicSkewReach Gen4 (wIdx4 4) (wIdx4 5) :=
 -- 8. Выход из симметрического сектора в ребро 4 ~ 6 через измеритель асимметрии Q4_0:
 private theorem reach4_4_6 : DyadicSkewReach Gen4 (wIdx4 4) (wIdx4 6) := by
   refine ⟨1, ?_⟩
-  have h34 : DyadicSkewReach Gen4 (wIdx4 3) (wIdx4 4) :=
+  have h4_12 : DyadicLieSpan Gen4 (elemSym (wIdx4 4) (wIdx4 12)) :=
+    dyadic_sym_transport (by decide) (by decide) (by decide)
+      elemSym4_4_6_in_span (dyadic_reach_symm reach4_12_6)
+  have h6_12 : DyadicLieSpan Gen4 (elemSym (wIdx4 6) (wIdx4 12)) :=
+    dyadic_sym_transport (by decide) (by decide) (by decide)
+      (by rw [elemSym_symm]; exact elemSym4_5_6_in_span)
+      (dyadic_reach_of_two_sym (by decide) (by decide) (by decide)
+        elemSym4_5_6_in_span
+        (dyadic_sym_transport (by decide) (by decide) (by decide)
+          (by rw [elemSym_symm]; exact elemSym4_5_6_in_span)
+          (dyadic_reach_symm reach4_12_6)))
+  have h5_12 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 12) :=
     dyadic_reach_of_two_sym (by decide) (by decide) (by decide)
-      elemSym4_3_5_in_span (dyadic_reach_symm reach4_4_5 |> fun _ => by
-        have h54 : DyadicLieSpan Gen4 (elemSym (wIdx4 5) (wIdx4 4)) := by
-          have h56_4 : DyadicLieSpan Gen4 (elemSym (wIdx4 5) (wIdx4 6)) := elemSym4_5_6_in_span
-          have h34_sym : DyadicLieSpan Gen4 (elemSym (wIdx4 3) (wIdx4 4)) := elemSym4_3_4_in_span
-          have h53 : DyadicLieSpan Gen4 (elemSym (wIdx4 5) (wIdx4 3)) := by
-            rw [elemSym_symm]; exact elemSym4_3_5_in_span
-          exact dyadic_sym_transport (by decide) (by decide) (by decide) h53
-            (dyadic_reach_of_two_sym (by decide) (by decide) (by decide)
-              elemSym4_3_5_in_span
-              (dyadic_sym_transport (by decide) (by decide) (by decide) h53 reach4_4_5))
-        rw [elemSym_symm]; exact h54)
+      elemSym4_5_6_in_span h6_12
   have h45 : DyadicLieSpan Gen4 (elemSym (wIdx4 4) (wIdx4 5)) :=
     dyadic_sym_transport (by decide) (by decide) (by decide)
-      elemSym4_4_3_in_span (dyadic_reach_trans gen4_nonempty h34 reach4_4_5)
+      h4_12 (dyadic_reach_symm h5_12)
   have hc := DyadicLieSpan.comm Q4_0_in_span h45
   have hval : matComm Q4_0 (elemSym (wIdx4 4) (wIdx4 5)) =
       matSmul (Int.ofNat (2 ^ 1)) (elemSkew (wIdx4 4) (wIdx4 6)) := by
