@@ -934,4 +934,115 @@ theorem matComm_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n) (A B : WorkMat n) (A4 B4 : Wo
 
 -- === [BRIDGE-BLOCK 5.2B-2 END] ===
 
+-- === [BRIDGE-BLOCK 5.2B-2 END] ===
+
+-- === [BRIDGE-BLOCK 5.2C START: Сжатие WorkMat 4 → Mat7 и пошаговый свидетель witnessC2_mat7] ===
+
+private abbrev Mat7 := Fin 7 → Fin 7 → Int
+
+private def sum7 (g : Nat → Int) : Int :=
+  g 0 + g 1 + g 2 + g 3 + g 4 + g 5 + g 6
+
+private theorem natSum_7_eq_sum7 (g : Nat → Int) : natSum 7 g = sum7 g := by
+  dsimp only [natSum, sum7]; omega
+
+private def matMul7 (A B : Mat7) (i j : Fin 7) : Int :=
+  A i 0 * B 0 j + A i 1 * B 1 j + A i 2 * B 2 j + A i 3 * B 3 j +
+  A i 4 * B 4 j + A i 5 * B 5 j + A i 6 * B 6 j
+
+private def matComm7 (A B : Mat7) (i j : Fin 7) : Int :=
+  matMul7 A B i j - matMul7 B A i j
+
+private theorem matMul_n4_lt7_eq_matMul7 (A4 B4 : WorkMat 4)
+    (hA40 : ∀ p q : WorkIdx 4, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → A4 p q = 0)
+    (i j : Fin 7) :
+    matMul A4 B4 ⟨i.val, by dsimp [workDim]; omega⟩ ⟨j.val, by dsimp [workDim]; omega⟩ =
+      matMul7 (fun p q : Fin 7 => A4 ⟨p.val, by dsimp [workDim]; omega⟩ ⟨q.val, by dsimp [workDim]; omega⟩)
+              (fun p q : Fin 7 => B4 ⟨p.val, by dsimp [workDim]; omega⟩ ⟨q.val, by dsimp [workDim]; omega⟩) i j := by
+  have h4_7 : 7 ≤ workDim 4 := by dsimp [workDim]; decide
+  dsimp only [matMul]
+  let g14 : Nat → Int := fun k =>
+    if hk : k < workDim 4 then
+      A4 ⟨i.val, by dsimp [workDim]; omega⟩ ⟨k, hk⟩ * B4 ⟨k, hk⟩ ⟨j.val, by dsimp [workDim]; omega⟩
+    else 0
+  have h1 : (fun acc (k : Fin (workDim 4)) =>
+      acc + A4 ⟨i.val, by dsimp [workDim]; omega⟩ k * B4 k ⟨j.val, by dsimp [workDim]; omega⟩) =
+      (fun acc (k : Fin (workDim 4)) => acc + g14 k.val) := by
+    funext acc k; dsimp only [g14]; rw [dite_eq_left k.isLt]
+  rw [h1, foldl_eq_natSum]
+  rw [natSum_trunc7 (workDim 4) h4_7 g14 (fun k hk1 hk2 => by
+        dsimp only [g14]; rw [dite_eq_left hk1]
+        rw [hA40 ⟨i.val, by dsimp [workDim]; omega⟩ ⟨k, hk1⟩ (shiftRight3_neq_of_lt7_ge7 i.val k i.isLt hk2), Int.zero_mul])]
+  rw [natSum_7_eq_sum7]
+  have hpt : ∀ (k : Nat) (hk : k < 7), g14 k =
+      A4 ⟨i.val, by dsimp [workDim]; omega⟩ ⟨k, by dsimp [workDim]; omega⟩ *
+      B4 ⟨k, by dsimp [workDim]; omega⟩ ⟨j.val, by dsimp [workDim]; omega⟩ := by
+    intro k hk; dsimp only [g14]; rw [dite_eq_left (Nat.lt_of_lt_of_le hk h4_7)]
+  dsimp only [sum7, matMul7]
+  rw [hpt 0 (by decide), hpt 1 (by decide), hpt 2 (by decide),
+      hpt 3 (by decide), hpt 4 (by decide), hpt 5 (by decide), hpt 6 (by decide)]
+  rfl
+
+private theorem matComm_n4_lt7_eq_matComm7 (A4 B4 : WorkMat 4)
+    (hA40 : ∀ p q : WorkIdx 4, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → A4 p q = 0)
+    (hB40 : ∀ p q : WorkIdx 4, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → B4 p q = 0)
+    (i j : Fin 7) :
+    matComm A4 B4 ⟨i.val, by dsimp [workDim]; omega⟩ ⟨j.val, by dsimp [workDim]; omega⟩ =
+      matComm7 (fun p q : Fin 7 => A4 ⟨p.val, by dsimp [workDim]; omega⟩ ⟨q.val, by dsimp [workDim]; omega⟩)
+               (fun p q : Fin 7 => B4 ⟨p.val, by dsimp [workDim]; omega⟩ ⟨q.val, by dsimp [workDim]; omega⟩) i j := by
+  dsimp only [matComm, matSub, matComm7]
+  rw [matMul_n4_lt7_eq_matMul7 A4 B4 hA40 i j, matMul_n4_lt7_eq_matMul7 B4 A4 hB40 i j]
+
+private def L0_7 : Mat7 := fun p q =>
+  compressedL (cubicCochain (0 : Fin 4) 1 2) 0 ⟨p.val, by dsimp [workDim]; omega⟩ ⟨q.val, by dsimp [workDim]; omega⟩
+private def L1_7 : Mat7 := fun p q =>
+  compressedL (cubicCochain (0 : Fin 4) 1 2) 1 ⟨p.val, by dsimp [workDim]; omega⟩ ⟨q.val, by dsimp [workDim]; omega⟩
+private def R2_7 : Mat7 := fun p q =>
+  compressedR (cubicCochain (0 : Fin 4) 1 2) 2 ⟨p.val, by dsimp [workDim]; omega⟩ ⟨q.val, by dsimp [workDim]; omega⟩
+
+private theorem witnessC2_mat7_2_3 : matComm7 (matComm7 L0_7 R2_7) L1_7 2 3 = 3 := by
+  dsimp only [matComm7, matMul7]
+  have h1 : matComm7 L0_7 R2_7 2 5 = 2 := by decide
+  have h2 : matComm7 L0_7 R2_7 0 3 = -1 := by decide
+  have hl0 : L1_7 2 0 = 1 := by decide
+  have hl1 : L1_7 2 1 = 0 := by decide
+  have hl2 : L1_7 2 2 = 0 := by decide
+  have hl3 : L1_7 2 3 = 0 := by decide
+  have hl4 : L1_7 2 4 = 0 := by decide
+  have hl5 : L1_7 2 5 = 0 := by decide
+  have hl6 : L1_7 2 6 = 0 := by decide
+  have hr0 : L1_7 0 3 = 0 := by decide
+  have hr1 : L1_7 1 3 = 0 := by decide
+  have hr2 : L1_7 2 3 = 0 := by decide
+  have hr3 : L1_7 3 3 = 0 := by decide
+  have hr4 : L1_7 4 3 = 0 := by decide
+  have hr5 : L1_7 5 3 = 1 := by decide
+  have hr6 : L1_7 6 3 = 0 := by decide
+  rw [h1, h2, hl0, hl1, hl2, hl3, hl4, hl5, hl6, hr0, hr1, hr2, hr3, hr4, hr5, hr6]
+  decide
+
+private theorem witnessC2_mat7_3_2 : matComm7 (matComm7 L0_7 R2_7) L1_7 3 2 = 3 := by
+  dsimp only [matComm7, matMul7]
+  have h1 : matComm7 L0_7 R2_7 3 0 = 2 := by decide
+  have h2 : matComm7 L0_7 R2_7 5 2 = -1 := by decide
+  have hl0 : L1_7 3 0 = 0 := by decide
+  have hl1 : L1_7 3 1 = 0 := by decide
+  have hl2 : L1_7 3 2 = 0 := by decide
+  have hl3 : L1_7 3 3 = 0 := by decide
+  have hl4 : L1_7 3 4 = 0 := by decide
+  have hl5 : L1_7 3 5 = 1 := by decide
+  have hl6 : L1_7 3 6 = 0 := by decide
+  have hr0 : L1_7 0 2 = 1 := by decide
+  have hr1 : L1_7 1 2 = 0 := by decide
+  have hr2 : L1_7 2 2 = 0 := by decide
+  have hr3 : L1_7 3 2 = 0 := by decide
+  have hr4 : L1_7 4 2 = 0 := by decide
+  have hr5 : L1_7 5 2 = 0 := by decide
+  have hr6 : L1_7 6 2 = 0 := by decide
+  rw [h1, h2, hl0, hl1, hl2, hl3, hl4, hl5, hl6, hr0, hr1, hr2, hr3, hr4, hr5, hr6]
+  decide
+
+-- === [BRIDGE-BLOCK 5.2C END] ===
+
 end CliffordOdd.BridgeCliffordSl
+
