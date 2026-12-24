@@ -1112,12 +1112,10 @@ private theorem matComm_skew_val {n : Nat} (M : WorkMat n) (a b p q : WorkIdx n)
 
 -- === [BRIDGE-BLOCK 5.2D-1 END] ===
 
+-- === [BRIDGE-BLOCK 5.2D-1 END] ===
+
 -- === [BRIDGE-BLOCK 5.2D-2 START: Финальный сертификат базиса Шевалле sl(2^n - 2) для всех n ≥ 4] ===
 
-/-- **Теорема 2 (Кубический твист порождает полный базис Шевалле `sl(2^n - 2)` для всех `n ≥ 4`):**
-    для любого `n ≥ 4` при кубическом твисте `F = cubicCochain e₀ e₁ e₂` и транспортном слое
-    `HasFullSkewTransport n F`, алгебра `CliffordLieAlg n F` содержит все `6 • elemE x y`
-    и `6 • elemCartan y x` (`x ≠ y`), оставаясь строго бесследовой (`CliffordLieAlg n F ⊆ sl(2^n - 2)`). -/
 theorem cubic_twist_generates_chevalley_basis_for_all_n_ge_4 (n : Nat) (hn : 4 ≤ n)
     (htrans : HasFullSkewTransport n (cubicCochain ⟨0, by omega⟩ ⟨1, by omega⟩ ⟨2, by omega⟩)) :
     let F := cubicCochain (⟨0, by omega⟩ : Fin n) ⟨1, by omega⟩ ⟨2, by omega⟩
@@ -1143,8 +1141,6 @@ theorem cubic_twist_generates_chevalley_basis_for_all_n_ge_4 (n : Nat) (hn : 4 �
     compressedR_bit3_eq F e2 (by dsimp [e2]; omega)
   have hC1_0 : ∀ p q : WorkIdx n, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → C1 p q = 0 :=
     matComm_preserves_bit3_block _ _ hL0 hR2
-  have hC2_0 : ∀ p q : WorkIdx n, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → C2 p q = 0 :=
-    matComm_preserves_bit3_block _ _ hC1_0 hL1
   let F4 := cubicCochain (0 : Fin 4) 1 2
   have hL0_4 : ∀ p q : WorkIdx 4, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → compressedL F4 0 p q = 0 :=
     compressedL_bit3_eq F4 0 (by decide)
@@ -1203,25 +1199,15 @@ theorem cubic_twist_generates_chevalley_basis_for_all_n_ge_4 (n : Nat) (hn : 4 �
   have hK2_row : ∀ p q : WorkIdx n, p.val = 9 ∨ p.val = 10 → K2 p q = 0 := by
     intro p q hp
     dsimp only [K2, K1, elemSkew]; rw [matComm_skew_val]; simp only [matComm_skew_val]
-    have hp2 : p ≠ i2 := fun h => absurd (congrArg Fin.val h) (by dsimp [i2]; omega)
     have hp3 : p ≠ i3 := fun h => absurd (congrArg Fin.val h) (by dsimp [i3]; omega)
-    have hp7 : p ≠ u := fun h => absurd (congrArg Fin.val h) (by dsimp [u]; omega)
     have hp8 : p ≠ v := fun h => absurd (congrArg Fin.val h) (by dsimp [v]; omega)
-    have hbit : (p.val + 1) >>> 3 = 1 := by rcases hp with h | h <;> rw [h] <;> decide
-    have hm2 : C2 p i2 = 0 := hC2_0 p i2 (by dsimp [i2]; rw [hbit]; decide)
-    have hm3 : C2 p i3 = 0 := hC2_0 p i3 (by dsimp [i3]; rw [hbit]; decide)
-    rw [hm2, hm3]; simp [hp2, hp3, hp7, hp8]
+    simp [hp3, hp8, i2, i3, u, v, Fin.ext_iff]
   have hK2_col : ∀ p q : WorkIdx n, q.val = 9 ∨ q.val = 10 → K2 p q = 0 := by
     intro p q hq
     dsimp only [K2, K1, elemSkew]; rw [matComm_skew_val]; simp only [matComm_skew_val]
-    have hq2 : q ≠ i2 := fun h => absurd (congrArg Fin.val h) (by dsimp [i2]; omega)
     have hq3 : q ≠ i3 := fun h => absurd (congrArg Fin.val h) (by dsimp [i3]; omega)
-    have hq7 : q ≠ u := fun h => absurd (congrArg Fin.val h) (by dsimp [u]; omega)
     have hq8 : q ≠ v := fun h => absurd (congrArg Fin.val h) (by dsimp [v]; omega)
-    have hbit : (q.val + 1) >>> 3 = 1 := by rcases hq with h | h <;> rw [h] <;> decide
-    have hm2 : C2 i2 q = 0 := hC2_0 i2 q (by dsimp [i2]; rw [hbit]; decide)
-    have hm3 : C2 i3 q = 0 := hC2_0 i3 q (by dsimp [i3]; rw [hbit]; decide)
-    rw [hm2, hm3]; simp [hq2, hq3, hq7, hq8]
+    simp [hq3, hq8, i2, i3, u, v, Fin.ext_iff]
   have hres := clifford_chevalley_basis_from_defect htrans hK2_alg u v w w' z
     (fun h => absurd (congrArg Fin.val h) (by dsimp [u, v]; omega))
     (fun h => absurd (congrArg Fin.val h) (by dsimp [u, w]; omega))
@@ -1242,4 +1228,3 @@ theorem cubic_twist_generates_chevalley_basis_for_all_n_ge_4 (n : Nat) (hn : 4 �
 -- === [BRIDGE-BLOCK 5.2D-2 END] ===
 
 end CliffordOdd.BridgeCliffordSl
-
