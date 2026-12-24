@@ -1110,127 +1110,105 @@ private theorem matComm_skew_val {n : Nat} (M : WorkMat n) (a b p q : WorkIdx n)
 
 -- === [BRIDGE-BLOCK 5.2D-1 END] ===
 
--- === [BRIDGE-BLOCK 5.2D-1 END] ===
+-- === [TRANSPORT-BLOCK 6E START: Символьный перенос граничного ребра на полюсе для любого n] ===
 
--- === [BRIDGE-BLOCK 5.2D-1 END] ===
+/-- Если вершина `v` при сдвиге на `2^a` уходит в поглощающий полюс `{0, 2^n - 1}`
+    (ни для какой рабочей вершины `w` не выполнено `(1 <<< a) ^^^ (w + 1) = v + 1`),
+    а вершина `u` переходит в `u'` с одинаковым значением коцепи `s`,
+    то `[compressedL F a, elemSkew u v] = s • elemSkew u' v`. -/
+theorem comm_compressedL_elemSkew_pole {n : Nat} (F : Cochain2 n) (a : Fin n)
+    (u v u' : WorkIdx n) (s : Int)
+    (hu_step : ((1 <<< a.val) ^^^ (u.val + 1)) = u'.val + 1)
+    (hv_pole : ∀ w : WorkIdx n, ((1 <<< a.val) ^^^ (w.val + 1)) ≠ v.val + 1)
+    (hF_u : F (basisVec n a) (cubeIdxOfWork u) = s)
+    (hF_u' : F (basisVec n a) (cubeIdxOfWork u') = s) :
+    matComm (compressedL F a) (elemSkew u v) = matSmul s (elemSkew u' v) := by
+  have huv' : u' ≠ v := fun h => hv_pole u (by rw [hu_step, h])
+  have hu'_step : ((1 <<< a.val) ^^^ (u'.val + 1)) = u.val + 1 := by
+    rw [← hu_step, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+  funext i j
+  change matMul (compressedL F a) (matSub (elemE u v) (elemE v u)) i j -
+         matMul (matSub (elemE u v) (elemE v u)) (compressedL F a) i j =
+         s * (elemE u' v i j - elemE v u' i j)
+  have hlinL : ∀ (X Y : Mat (workDim n)),
+      matMul (compressedL F a) (matSub X Y) i j =
+        matMul (compressedL F a) X i j - matMul (compressedL F a) Y i j := by
+    intro X Y; dsimp only [matMul, matSub]
+    have hs : (fun acc k => acc + compressedL F a i k * (X k j - Y k j)) =
+        (fun acc k => acc + (compressedL F a i k * X k j - compressedL F a i k * Y k j)) := by
+      funext acc k; rw [Int.mul_sub]
+    rw [hs, foldl_sub_elem]
+  have hlinR : ∀ (X Y : Mat (workDim n)),
+      matMul (matSub X Y) (compressedL F a) i j =
+        matMul X (compressedL F a) i j - matMul Y (compressedL F a) i j := by
+    intro X Y; dsimp only [matMul, matSub]
+    have hs : (fun acc k => acc + (X i k - Y i k) * compressedL F a k j) =
+        (fun acc k => acc + (X i k * compressedL F a k j - Y i k * compressedL F a k j)) := by
+      funext acc k; rw [Int.sub_mul]
+    rw [hs, foldl_sub_elem]
+  rw [hlinL, hlinR,
+      matMul_compressedL_elemE F a u v i j,
+      matMul_compressedL_elemE F a v u i j,
+      matMul_elemE_compressedL F a u v i j,
+      matMul_elemE_compressedL F a v u i j]
+  have hzero2 : ¬(j = u ∧ ((1 <<< a.val) ^^^ (v.val + 1)) = i.val + 1) := by
+    intro h
+    have hinv : ((1 <<< a.val) ^^^ (i.val + 1)) = v.val + 1 := by
+      rw [← h.2, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+    exact hv_pole i hinv
+  have hzero3 : ¬(i = u ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = v.val + 1) :=
+    fun h => hv_pole j h.2
+  rw [ite_eq_right hzero2, ite_eq_right hzero3]
+  have heq1 : (j = v ∧ ((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1) ↔ (i = u' ∧ j = v) := by
+    constructor
+    · rintro ⟨hjv, hstep⟩
+      refine ⟨Fin.ext ?_, hjv⟩
+      rw [hu_step] at hstep; omega
+    · rintro ⟨hiu', hjv⟩
+      refine ⟨hjv, ?_⟩
+      rw [hu_step, hiu']
+  have heq4 : (i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1) ↔ (i = v ∧ j = u') := by
+    constructor
+    · rintro ⟨hiv, hstep⟩
+      refine ⟨hiv, Fin.ext ?_⟩
+      have hinv : ((1 <<< a.val) ^^^ (u.val + 1)) = j.val + 1 := by
+        rw [← hstep, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+      rw [hu_step] at hinv; omega
+    · rintro ⟨hiv, hju'⟩
+      refine ⟨hiv, ?_⟩
+      rw [hju', hu'_step]
+  dsimp only [elemE]
+  by_cases h1 : i = u' ∧ j = v
+  · have h1' : j = v ∧ ((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1 := heq1.mpr h1
+    have h4 : ¬(i = v ∧ j = u') := fun h => huv' (h.1.symm.trans h1.1).symm
+    have h4' : ¬(i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1) := fun h => h4 (heq4.mp h)
+    rw [ite_eq_left h1', ite_eq_right h4', ite_eq_left h1, ite_eq_right h4, hF_u, Int.mul_sub]
+    omega
+  · have h1' : ¬(j = v ∧ ((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1) := fun h => h1 (heq1.mp h)
+    rw [ite_eq_right h1', ite_eq_right h1]
+    by_cases h4 : i = v ∧ j = u'
+    · have h4' : i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1 := heq4.mpr h4
+      rw [ite_eq_left h4', ite_eq_left h4]
+      obtain ⟨_, hj⟩ := h4
+      subst hj
+      rw [hF_u', Int.mul_sub]
+      omega
+    · have h4' : ¬(i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1) := fun h => h4 (heq4.mp h)
+      rw [ite_eq_right h4', ite_eq_right h4, Int.mul_sub]
+      omega
 
--- === [BRIDGE-BLOCK 5.2D-1 END] ===
+/-- Готовый шаг распространения достижимости вдоль полюсной грани для любого `n`. -/
+theorem dyadic_reach_pole_step {n : Nat} (F : Cochain2 n) (a : Fin n)
+    (u v u' : WorkIdx n) (s : Int) (hs : s = 1 ∨ s = -1)
+    (hreach : DyadicSkewReach (CompressedGen F) u v)
+    (hu_step : ((1 <<< a.val) ^^^ (u.val + 1)) = u'.val + 1)
+    (hv_pole : ∀ w : WorkIdx n, ((1 <<< a.val) ^^^ (w.val + 1)) ≠ v.val + 1)
+    (hF_u : F (basisVec n a) (cubeIdxOfWork u) = s)
+    (hF_u' : F (basisVec n a) (cubeIdxOfWork u') = s) :
+    DyadicSkewReach (CompressedGen F) u' v :=
+  dyadic_reach_of_comm_unit (compressedL F a) (DyadicLieSpan.of_gen (CompressedGen.left a))
+    u v u' v s hs hreach (comm_compressedL_elemSkew_pole F a u v u' s hu_step hv_pole hF_u hF_u')
 
--- === [BRIDGE-BLOCK 5.2D-2 START: Финальный сертификат базиса Шевалле sl(2^n - 2) для всех n ≥ 4] ===
+-- === [TRANSPORT-BLOCK 6E END] ===
 
-theorem cubic_twist_generates_chevalley_basis_for_all_n_ge_4 (n : Nat) (hn : 4 ≤ n)
-    (htrans : HasFullSkewTransport n (cubicCochain ⟨0, by omega⟩ ⟨1, by omega⟩ ⟨2, by omega⟩)) :
-    let F := cubicCochain (⟨0, by omega⟩ : Fin n) ⟨1, by omega⟩ ⟨2, by omega⟩
-    (∀ x y : WorkIdx n, x ≠ y → CliffordLieAlg n F (matSmul 6 (elemE x y))) ∧
-    (∀ x y : WorkIdx n, x ≠ y → CliffordLieAlg n F (matSmul 6 (elemCartan y x))) ∧
-    (∀ X : WorkMat n, CliffordLieAlg n F X → matTrace X = 0) := by
-  intro F
-  let e0 : Fin n := ⟨0, by omega⟩
-  let e1 : Fin n := ⟨1, by omega⟩
-  let e2 : Fin n := ⟨2, by omega⟩
-  let C1 := matComm (compressedL F e0) (compressedR F e2)
-  let C2 := matComm C1 (compressedL F e1)
-  have hC2_alg : CliffordLieAlg n F C2 :=
-    CliffordLieAlg.comm
-      (CliffordLieAlg.comm (CliffordLieAlg.of_gen (CliffordGen.left e0))
-                           (CliffordLieAlg.of_gen (CliffordGen.right e2)))
-      (CliffordLieAlg.of_gen (CliffordGen.left e1))
-  have hL0 : ∀ p q : WorkIdx n, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → compressedL F e0 p q = 0 :=
-    compressedL_bit3_eq F e0 (by dsimp [e0]; omega)
-  have hL1 : ∀ p q : WorkIdx n, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → compressedL F e1 p q = 0 :=
-    compressedL_bit3_eq F e1 (by dsimp [e1]; omega)
-  have hR2 : ∀ p q : WorkIdx n, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → compressedR F e2 p q = 0 :=
-    compressedR_bit3_eq F e2 (by dsimp [e2]; omega)
-  have hC1_0 : ∀ p q : WorkIdx n, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → C1 p q = 0 :=
-    matComm_preserves_bit3_block _ _ hL0 hR2
-  let F4 := cubicCochain (0 : Fin 4) 1 2
-  have hL0_4 : ∀ p q : WorkIdx 4, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → compressedL F4 0 p q = 0 :=
-    compressedL_bit3_eq F4 0 (by decide)
-  have hL1_4 : ∀ p q : WorkIdx 4, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → compressedL F4 1 p q = 0 :=
-    compressedL_bit3_eq F4 1 (by decide)
-  have hR2_4 : ∀ p q : WorkIdx 4, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 → compressedR F4 2 p q = 0 :=
-    compressedR_bit3_eq F4 2 (by decide)
-  have hC1_40 : ∀ p q : WorkIdx 4, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 →
-      matComm (compressedL F4 0) (compressedR F4 2) p q = 0 :=
-    matComm_preserves_bit3_block _ _ hL0_4 hR2_4
-  have hC1_eq : ∀ (p q : WorkIdx n) (hp : p.val < 7) (hq : q.val < 7),
-      C1 p q = matComm (compressedL F4 0) (compressedR F4 2)
-        ⟨p.val, by dsimp [workDim]; omega⟩ ⟨q.val, by dsimp [workDim]; omega⟩ := fun p q hp hq =>
-    matComm_lt7_eq_n4 n hn _ _ _ _ hL0 hR2 hL0_4 hR2_4
-      (fun a b ha hb => compressedL_lt7_eq_n4 n hn e0 (by dsimp [e0]; omega) a b ha hb)
-      (fun a b ha hb => compressedR_lt7_eq_n4 n hn e2 (by dsimp [e2]; omega) a b ha hb) p q hp hq
-  have hpow : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
-  have hdim14 : 14 ≤ workDim n := by dsimp [workDim]; omega
-  let i2 : WorkIdx n := ⟨2, by omega⟩
-  let i3 : WorkIdx n := ⟨3, by omega⟩
-  let u : WorkIdx n := ⟨7, by omega⟩
-  let v : WorkIdx n := ⟨8, by omega⟩
-  let w : WorkIdx n := ⟨9, by omega⟩
-  let w' : WorkIdx n := ⟨10, by omega⟩
-  let z : WorkIdx n := ⟨11, by omega⟩
-  have hC2_23 : C2 i2 i3 = 3 := by
-    dsimp only [C2]
-    rw [matComm_lt7_eq_n4 n hn _ _ _ _ hC1_0 hL1 hC1_40 hL1_4 hC1_eq
-          (fun a b ha hb => compressedL_lt7_eq_n4 n hn e1 (by dsimp [e1]; omega) a b ha hb)
-          i2 i3 (by dsimp [i2]; omega) (by dsimp [i3]; omega)]
-    rw [matComm_n4_lt7_eq_matComm7 _ _ hC1_40 hL1_4 ⟨2, by decide⟩ ⟨3, by decide⟩]
-    have hinner : (fun a b : Fin 7 => matComm (compressedL F4 0) (compressedR F4 2)
-        ⟨a.val, by dsimp [workDim]; omega⟩ ⟨b.val, by dsimp [workDim]; omega⟩) = matComm7 L0_7 R2_7 := by
-      funext a b; exact matComm_n4_lt7_eq_matComm7 _ _ hL0_4 hR2_4 a b
-    rw [hinner]; exact witnessC2_mat7_2_3
-  have hC2_32 : C2 i3 i2 = 3 := by
-    dsimp only [C2]
-    rw [matComm_lt7_eq_n4 n hn _ _ _ _ hC1_0 hL1 hC1_40 hL1_4 hC1_eq
-          (fun a b ha hb => compressedL_lt7_eq_n4 n hn e1 (by dsimp [e1]; omega) a b ha hb)
-          i3 i2 (by dsimp [i3]; omega) (by dsimp [i2]; omega)]
-    rw [matComm_n4_lt7_eq_matComm7 _ _ hC1_40 hL1_4 ⟨3, by decide⟩ ⟨2, by decide⟩]
-    have hinner : (fun a b : Fin 7 => matComm (compressedL F4 0) (compressedR F4 2)
-        ⟨a.val, by dsimp [workDim]; omega⟩ ⟨b.val, by dsimp [workDim]; omega⟩) = matComm7 L0_7 R2_7 := by
-      funext a b; exact matComm_n4_lt7_eq_matComm7 _ _ hL0_4 hR2_4 a b
-    rw [hinner]; exact witnessC2_mat7_3_2
-  let K1 := matComm C2 (elemSkew i2 u)
-  let K2 := matComm K1 (elemSkew i3 v)
-  have hK2_alg : CliffordLieAlg n F K2 :=
-    CliffordLieAlg.comm (CliffordLieAlg.comm hC2_alg (htrans i2 u)) (htrans i3 v)
-  have hK2_uv : K2 u v = 3 := by
-    dsimp only [K2, K1, elemSkew]; rw [matComm_skew_val]; simp only [matComm_skew_val]
-    simp [i2, i3, u, v, Fin.ext_iff, hC2_23]
-  have hK2_vu : K2 v u = 3 := by
-    dsimp only [K2, K1, elemSkew]; rw [matComm_skew_val]; simp only [matComm_skew_val]
-    simp [i2, i3, u, v, Fin.ext_iff, hC2_32]
-  have hK2_row : ∀ p q : WorkIdx n, p.val = 9 ∨ p.val = 10 → K2 p q = 0 := by
-    intro p q hp
-    dsimp only [K2, K1, elemSkew]; rw [matComm_skew_val]; simp only [matComm_skew_val]
-    have hp2 : p ≠ i2 := fun h => absurd (congrArg Fin.val h) (by dsimp [i2]; omega)
-    have hp3 : p ≠ i3 := fun h => absurd (congrArg Fin.val h) (by dsimp [i3]; omega)
-    have hp7 : p ≠ u := fun h => absurd (congrArg Fin.val h) (by dsimp [u]; omega)
-    have hp8 : p ≠ v := fun h => absurd (congrArg Fin.val h) (by dsimp [v]; omega)
-    simp [hp2, hp3, hp7, hp8, i2, i3, u, v, Fin.ext_iff]
-  have hK2_col : ∀ p q : WorkIdx n, q.val = 9 ∨ q.val = 10 → K2 p q = 0 := by
-    intro p q hq
-    dsimp only [K2, K1, elemSkew]; rw [matComm_skew_val]; simp only [matComm_skew_val]
-    have hq2 : q ≠ i2 := fun h => absurd (congrArg Fin.val h) (by dsimp [i2]; omega)
-    have hq3 : q ≠ i3 := fun h => absurd (congrArg Fin.val h) (by dsimp [i3]; omega)
-    have hq7 : q ≠ u := fun h => absurd (congrArg Fin.val h) (by dsimp [u]; omega)
-    have hq8 : q ≠ v := fun h => absurd (congrArg Fin.val h) (by dsimp [v]; omega)
-    simp [hq2, hq3, hq7, hq8, i2, i3, u, v, Fin.ext_iff]
-  have hres := clifford_chevalley_basis_from_defect htrans hK2_alg u v w w' z
-    (fun h => absurd (congrArg Fin.val h) (by dsimp [u, v]; omega))
-    (fun h => absurd (congrArg Fin.val h) (by dsimp [u, w]; omega))
-    (fun h => absurd (congrArg Fin.val h) (by dsimp [u, w']; omega))
-    (fun h => absurd (congrArg Fin.val h) (by dsimp [v, w]; omega))
-    (fun h => absurd (congrArg Fin.val h) (by dsimp [v, w']; omega))
-    (fun h => absurd (congrArg Fin.val h) (by dsimp [w, w']; omega))
-    (fun h => absurd (congrArg Fin.val h) (by dsimp [w, z]; omega))
-    (fun h => absurd (congrArg Fin.val h) (by dsimp [w', z]; omega))
-    (by rw [hK2_uv, hK2_vu]) (by rw [hK2_uv]; omega)
-    (fun k => hK2_row w k (Or.inl rfl))
-    (fun k => hK2_col k w (Or.inl rfl))
-    (fun k => hK2_row w' k (Or.inr rfl))
-    (fun k => hK2_col k w' (Or.inr rfl))
-  rw [hK2_uv] at hres
-  exact ⟨hres.1, hres.2.1, hres.2.2.2⟩
-
--- === [BRIDGE-BLOCK 5.2D-2 END] ===
-
-end CliffordOdd.BridgeCliffordSl
+end CliffordOdd.SkewTransport
