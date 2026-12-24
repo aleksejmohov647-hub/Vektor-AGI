@@ -163,6 +163,96 @@ theorem matComm_smul_both {m : Nat} (c₁ c₂ : Int) (A B : Mat m) :
 
 -- === [TRANSPORT-BLOCK 1 END] ===
 
-end CliffordOdd.SkewTransport
-#print axioms CliffordOdd.SkewTransport.comm_elemSkew_chain
+-- === [TRANSPORT-BLOCK 2 START: Диадическое замыкание Z[1/2] и транзитивность графа вращений] ===
 
+/-- Индуктивное замыкание алгебры Ли над диадическим кольцом `ℤ[1/2]`:
+    помимо скобки Ли `comm`, сложения `add` и умножения на скаляр `smul`,
+    разрешено сокращение на 2 (`div2`), соответствующее обратимости двойки в `ℤ[1/2]`. -/
+inductive DyadicLieSpan {m : Nat} (Gen : Mat m → Prop) : Mat m → Prop where
+  | of_gen {A : Mat m} : Gen A → DyadicLieSpan Gen A
+  | add {A B : Mat m} : DyadicLieSpan Gen A → DyadicLieSpan Gen B → DyadicLieSpan Gen (matAdd A B)
+  | smul (c : Int) {A : Mat m} : DyadicLieSpan Gen A → DyadicLieSpan Gen (matSmul c A)
+  | comm {A B : Mat m} : DyadicLieSpan Gen A → DyadicLieSpan Gen B → DyadicLieSpan Gen (matComm A B)
+  | div2 {A : Mat m} : DyadicLieSpan Gen (matSmul 2 A) → DyadicLieSpan Gen A
+
+/-- Редукция произвольной степени двойки `2^k • A` к `A` в `DyadicLieSpan`. -/
+theorem dyadic_cancel_pow2 {m : Nat} {Gen : Mat m → Prop} (k : Nat) {A : Mat m}
+    (h : DyadicLieSpan Gen (matSmul ((2 ^ k : Nat) : Int) A)) :
+    DyadicLieSpan Gen A := by
+  induction k with
+  | zero =>
+    have h1 : matSmul ((2 ^ 0 : Nat) : Int) A = A := by
+      funext i j; dsimp only [matSmul]; omega
+    rw [h1] at h; exact h
+  | succ d ih =>
+    apply ih
+    apply DyadicLieSpan.div2
+    have h2 : matSmul 2 (matSmul ((2 ^ d : Nat) : Int) A) =
+        matSmul ((2 ^ (d + 1) : Nat) : Int) A := by
+      funext i j; dsimp only [matSmul]
+      rw [Nat.pow_succ, Nat.cast_mul]
+      change 2 * (((2 ^ d : Nat) : Int) * A i j) = (((2 ^ d : Nat) : Int) * (2 : Int)) * A i j
+      rw [Int.mul_comm ((2 ^ d : Nat) : Int) 2, Int.mul_assoc]
+    rw [h2]; exact h
+
+/-- Отношение диадической достижимости вершин `u` и `v` элементарным поворотом
+    внутри `DyadicLieSpan Gen` (существует степень двойки `2^k` такая, что `2^k • elemSkew u v` лежит в спане). -/
+def DyadicSkewReach {m : Nat} (Gen : Mat m → Prop) (u v : Fin m) : Prop :=
+  ∃ k : Nat, DyadicLieSpan Gen (matSmul ((2 ^ k : Nat) : Int) (elemSkew u v))
+
+/-- Из диадической достижимости немедленно следует наличие единичного поворота `elemSkew u v`. -/
+theorem dyadic_reach_implies_unit {m : Nat} {Gen : Mat m → Prop} {u v : Fin m}
+    (h : DyadicSkewReach Gen u v) : DyadicLieSpan Gen (elemSkew u v) := by
+  obtain ⟨k, hk⟩ := h
+  exact dyadic_cancel_pow2 k hk
+
+/-- Рефлексивность: любая вершина достижима из себя при непустом множестве генераторов. -/
+theorem dyadic_reach_refl {m : Nat} {Gen : Mat m → Prop}
+    (hne : ∃ G : Mat m, Gen G) (u : Fin m) :
+    DyadicSkewReach Gen u u := by
+  refine ⟨0, ?_⟩
+  obtain ⟨G, hG⟩ := hne
+  have h0 : matSmul ((2 ^ 0 : Nat) : Int) (elemSkew u u) = matAdd G (matSmul (-1) G) := by
+    funext i j; dsimp only [matSmul, elemSkew, matAdd, matSub]; omega
+  rw [h0]
+  exact DyadicLieSpan.add (DyadicLieSpan.of_gen hG) (DyadicLieSpan.smul (-1) (DyadicLieSpan.of_gen hG))
+
+/-- Симметричность: если есть ребро `u ~ v`, то есть и обратное ребро `v ~ u`. -/
+theorem dyadic_reach_symm {m : Nat} {Gen : Mat m → Prop} {u v : Fin m}
+    (h : DyadicSkewReach Gen u v) : DyadicSkewReach Gen v u := by
+  obtain ⟨k, hk⟩ := h
+  refine ⟨k, ?_⟩
+  have hflip : matSmul (-1) (matSmul ((2 ^ k : Nat) : Int) (elemSkew u v)) =
+      matSmul ((2 ^ k : Nat) : Int) (elemSkew v u) := by
+    funext i j; dsimp only [matSmul, elemSkew, matSub]; omega
+  rw [← hflip]
+  exact DyadicLieSpan.smul (-1) hk
+
+/-- Транзитивность (склейка любого пути в графе вращений):
+    из `u ~ v` и `v ~ w` следует `u ~ w` без привязки к одной корневой вершине. -/
+theorem dyadic_reach_trans {m : Nat} {Gen : Mat m → Prop}
+    (hne : ∃ G : Mat m, Gen G) {u v w : Fin m}
+    (huv : DyadicSkewReach Gen u v) (hvw : DyadicSkewReach Gen v w) :
+    DyadicSkewReach Gen u w := by
+  by_cases heq_uw : u = w
+  · rw [heq_uw]; exact dyadic_reach_refl hne w
+  by_cases heq_uv : u = v
+  · rw [heq_uv]; exact hvw
+  by_cases heq_vw : v = w
+  · rw [← heq_vw]; exact huv
+  obtain ⟨k1, hk1⟩ := huv
+  obtain ⟨k2, hk2⟩ := hvw
+  refine ⟨k1 + k2, ?_⟩
+  have hc := DyadicLieSpan.comm hk1 hk2
+  rw [matComm_smul_both, comm_elemSkew_chain u v w heq_uv heq_uw heq_vw] at hc
+  have hpow : matSmul (((2 ^ k1 : Nat) : Int) * ((2 ^ k2 : Nat) : Int)) (elemSkew u w) =
+      matSmul ((2 ^ (k1 + k2) : Nat) : Int) (elemSkew u w) := by
+    funext i j; dsimp only [matSmul]
+    rw [Nat.pow_add, Nat.cast_mul]
+  rw [hpow] at hc
+  exact hc
+
+-- === [TRANSPORT-BLOCK 2 END] ===
+
+end CliffordOdd.SkewTransport
+#print axioms CliffordOdd.SkewTransport.dyadic_reach_trans
