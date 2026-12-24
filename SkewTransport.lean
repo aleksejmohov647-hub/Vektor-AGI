@@ -443,14 +443,14 @@ theorem comm_elemSym_elemSkew {m : Nat} (a b c : Fin m)
 def elemDiag {m : Nat} (u v : Fin m) : Mat m := matSub (elemE u u) (elemE v v)
 
 /-- Выход в диагональный тор Картана из одной пары `(u, v)`:
-    `[elemSym u v, elemSkew u v] = 2 • elemDiag u v` при `u ≠ v`. -/
+    `[elemSym u v, elemSkew u v] = -2 • elemDiag u v` при `u ≠ v`. -/
 theorem comm_elemSym_elemSkew_diag {m : Nat} (u v : Fin m) (huv : u ≠ v) :
-    matComm (elemSym u v) (elemSkew u v) = matSmul 2 (elemDiag u v) := by
+    matComm (elemSym u v) (elemSkew u v) = matSmul (-2) (elemDiag u v) := by
   have hvu := huv.symm
   funext i j
   change matMul (matAdd (elemE u v) (elemE v u)) (matSub (elemE u v) (elemE v u)) i j -
          matMul (matSub (elemE u v) (elemE v u)) (matAdd (elemE u v) (elemE v u)) i j =
-         2 * (elemE u u i j - elemE v v i j)
+         (-2) * (elemE u u i j - elemE v v i j)
   rw [matMul_add_sub_bilin, matMul_sub_add_bilin,
       matMul_elemE_eq u v u i j,
       matMul_elemE_ne u v u v i j hvu,
