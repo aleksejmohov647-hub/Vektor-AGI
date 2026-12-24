@@ -256,6 +256,57 @@ theorem dyadic_reach_trans {m : Nat} {Gen : Mat m → Prop}
 
 -- === [TRANSPORT-BLOCK 2 END] ===
 
-end CliffordOdd.SkewTransport
-#print axioms CliffordOdd.SkewTransport.dyadic_reach_trans
+-- === [TRANSPORT-BLOCK 4 START: База n = 4 — выделение одиночного ребра 0 ~ 13 за 4 коммутатора] ===
 
+/-- Генераторы левого и правого сдвига для кубической 2-коцепи `D_{0,1,2}` при `n = 4` (`dim = 14`). -/
+def L4 (a : Fin 4) : Mat (workDim 4) :=
+  compressedL (cubicCochain (by omega)) a
+
+def R4 (b : Fin 4) : Mat (workDim 4) :=
+  compressedR (cubicCochain (by omega)) b
+
+theorem L4_in_span (a : Fin 4) :
+    DyadicLieSpan (CompressedGen (cubicCochain (by omega))) (L4 a) :=
+  DyadicLieSpan.of_gen (CompressedGen.left a)
+
+theorem R4_in_span (b : Fin 4) :
+    DyadicLieSpan (CompressedGen (cubicCochain (by omega))) (R4 b) :=
+  DyadicLieSpan.of_gen (CompressedGen.right b)
+
+/-- Измеритель асимметрии `Q₀ = L₄(0) - R₄(0) ∈ DyadicLieSpan`:
+    локализован строго на секторе `y₁ y₂ = 1`. -/
+def Q4_0 : Mat (workDim 4) :=
+  matSub (L4 0) (R4 0)
+
+theorem Q4_0_in_span :
+    DyadicLieSpan (CompressedGen (cubicCochain (by omega))) Q4_0 :=
+  DyadicLieSpan.add (L4_in_span 0) (DyadicLieSpan.smul (-1) (R4_in_span 0))
+
+/-- Двойной коммутатор `[[L4 a, L4 b], [L4 b, L4 c]]` — пересечение двух граничных пар рёбер. -/
+def crossComm4 (a b c : Fin 4) : Mat (workDim 4) :=
+  matComm (matComm (L4 a) (L4 b)) (matComm (L4 b) (L4 c))
+
+theorem crossComm4_in_span (a b c : Fin 4) :
+    DyadicLieSpan (CompressedGen (cubicCochain (by omega))) (crossComm4 a b c) :=
+  DyadicLieSpan.comm
+    (DyadicLieSpan.comm (L4_in_span a) (L4_in_span b))
+    (DyadicLieSpan.comm (L4_in_span b) (L4_in_span c))
+
+/-- **Теорема изоляции одиночного поворота на W₄ (`0 ~ 13` с весом `2 = 2¹`):**
+    1. `crossComm4 1 2 3` выделяет антиподальную пару рёбер `- elemSkew 5 7 - elemSkew 8 6`;
+    2. `[Q₀, ·]` сдвигает её в `+2 • elemSkew 6 7 - 2 • elemSkew 5 8`;
+    3. `[L₃, ·]` полностью поглощает ребро `6 ↔ 7` на полюсах `{0, 15}` и переводит `5 ↔ 8`
+       в чистый одиночный поворот `+2 • elemSkew 0 13`. -/
+theorem edge4_0_13_isolated :
+    DyadicSkewReach (CompressedGen (cubicCochain (by omega))) ⟨0, by omega⟩ ⟨13, by omega⟩ := by
+  refine dyadic_reach_of_cert 1 ⟨0, by omega⟩ ⟨13, by omega⟩
+    (matComm (L4 3) (matComm Q4_0 (crossComm4 1 2 3)))
+    (DyadicLieSpan.comm (L4_in_span 3)
+      (DyadicLieSpan.comm Q4_0_in_span (crossComm4_in_span 1 2 3)))
+    ?_
+  intro i j; revert i j; decide
+
+-- === [TRANSPORT-BLOCK 4 END] ===
+
+end CliffordOdd.SkewTransport
+#print axioms CliffordOdd.SkewTransport.edge4_0_13_isolated
