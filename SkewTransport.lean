@@ -531,8 +531,6 @@ theorem gen4_nonempty : ∃ G : Mat (workDim 4), Gen4 G :=
   ⟨L4 0, CompressedGen.left 0⟩
 
 
--- === [TRANSPORT-BLOCK 6A END] ===
-
 -- === [TRANSPORT-BLOCK 6B START: Фильтр Картана [p, p] -> k и выделение первых рёбер] ===
 
 theorem matMul_add_add_bilin {m : Nat} (A B C D : Mat m) (i j : Fin m) :
@@ -558,7 +556,7 @@ theorem comm_elemSym_elemSym {m : Nat} (a b c : Fin m)
   change matMul (matAdd (elemE a b) (elemE b a)) (matAdd (elemE b c) (elemE c b)) i j -
          matMul (matAdd (elemE b c) (elemE c b)) (matAdd (elemE a b) (elemE b a)) i j =
          elemE a c i j - elemE c a i j
-  rw [matMul_add_add_bilin,
+  rw [matMul_add_add_bilin, matMul_add_add_bilin,
       matMul_elemE_eq a b c i j, matMul_elemE_ne a b c b i j hbc,
       matMul_elemE_ne b a b c i j hab, matMul_elemE_ne b a c b i j hac,
       matMul_elemE_ne b c a b i j hca, matMul_elemE_ne b c b a i j hcb,
@@ -608,6 +606,7 @@ theorem reach4_1_7 : DyadicSkewReach Gen4 (wIdx4 1) (wIdx4 7) := by
 -- === [TRANSPORT-BLOCK 6B END] ===
 
 end CliffordOdd.SkewTransport
+
 
 
 
