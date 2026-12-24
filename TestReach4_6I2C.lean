@@ -377,19 +377,16 @@ theorem sym14_9_1_in_span : InDyadicSpan (dElemSym 9 1) :=
   dSym_pole_step 1 7 1 9 (dReach14_symm reach14_1_7) (by intro i j; revert i j; decide)
 
 theorem reach14_4_5 : DReach14 4 5 := by
-  have hsum : InDyadicSpan (dOfInt (matAdd (elemSkew14 13 12) (elemSkew14 5 4))) := by
+  have hsum : InDyadicSpan (dOfInt (matAdd (elemSkew14 13 12) (elemSkew14 4 5))) := by
     refine InDyadicSpan.eqv (InDyadicSpan.comm (InDyadicSpan.genL 3) sym14_5_12_in_span) ?_; intro i j; revert i j; decide
-  have h5_4 : DReach14 5 4 := by
-    refine InDyadicSpan.eqv (InDyadicSpan.sub hsum reach14_13_12) ?_; intro i j; revert i j; decide
-  exact dReach14_symm h5_4
+  refine InDyadicSpan.eqv (InDyadicSpan.sub hsum reach14_13_12) ?_; intro i j; revert i j; decide
 
 theorem sym14_4_6_in_span : InDyadicSpan (dElemSym 4 6) :=
   dSym_pole_step 3 12 6 4 reach14_12_6 (by intro i j; revert i j; decide)
 
 theorem reach14_5_12 : DReach14 5 12 := by
   have h4_12 : InDyadicSpan (dElemSym 4 12) := dSym_transport (by decide) (by decide) (by decide) sym14_4_6_in_span (dReach14_symm reach14_12_6)
-  have h4_5 : InDyadicSpan (dElemSym 4 5) := dSym_transport (by decide) (by decide) (by decide) sym14_4_6_in_span (dReach14_symm reach14_4_5)
-  have h5_4 : InDyadicSpan (dElemSym 5 4) := by rw [dElemSym_symm]; exact h4_5
+  have h5_4 : InDyadicSpan (dElemSym 5 4) := dSym_transport (by decide) (by decide) (by decide) sym14_5_6_in_span (dReach14_symm reach14_4_5)
   exact dReach_of_two_sym (by decide) (by decide) (by decide) h5_4 h4_12
 
 theorem sym14_3_12_in_span : InDyadicSpan (dElemSym 3 12) :=
