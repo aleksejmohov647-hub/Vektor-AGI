@@ -362,4 +362,15 @@ private theorem crossComm4_123_val :
 
 -- === [TRANSPORT-BLOCK 3-4 END] ===
 
+/-- Шаг 2: `[L₃, elemSkew 1 7 + elemSkew 12 6] = elemSkew 9 7 + elemSkew 4 6`. -/
+private theorem l3_crossComm4_step2 :
+    matComm (L4 3)
+      (matAdd (elemSkew ⟨1, by dsimp only [workDim]; omega⟩ ⟨7, by dsimp only [workDim]; omega⟩)
+             (elemSkew ⟨12, by dsimp only [workDim]; omega⟩ ⟨6, by dsimp only [workDim]; omega⟩)) =
+      matAdd (elemSkew ⟨9, by dsimp only [workDim]; omega⟩ ⟨7, by dsimp only [workDim]; omega⟩)
+             (elemSkew ⟨4, by dsimp only [workDim]; omega⟩ ⟨6, by dsimp only [workDim]; omega⟩) := by
+  funext i j; revert i j; decide
+
+-- === [TRANSPORT-BLOCK 3-4 END] ===
+
 end CliffordOdd.SkewTransport
