@@ -94,9 +94,6 @@ theorem trace_bracket (A B : Mat14) : trace14 (bracket A B) = 0 := by
     by_cases hi : i < 14
     · simp only [hi, ↓reduceDIte, f, g]
       rw [← sum14Aux_sub]
-      congr 1
-      funext k
-      by_cases hk : k < 14 <;> simp [hk]
     · simp [hi, f, g, sum14Aux]
   have hswap : sum14Aux (fun i => sum14Aux (fun k => f i k) 14) 14 =
       sum14Aux (fun i => sum14Aux (fun k => g i k) 14) 14 := by
