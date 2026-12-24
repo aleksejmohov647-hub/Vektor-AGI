@@ -817,7 +817,6 @@ private theorem shiftRight3_neq_of_lt7_ge7 (a b : Nat) (ha : a < 7) (hb : ¬(b <
 
 -- === [BRIDGE-BLOCK 5.2A END] ===
 
-
 -- === [BRIDGE-BLOCK 5.2B START: Обрезка свёртки на 7 и редукция matMul / matComm в n = 4] ===
 
 private theorem foldl_trunc7 (m : Nat) (hm7 : 7 ≤ m) (f : Fin m → Int)
@@ -832,10 +831,12 @@ private theorem foldl_trunc7 (m : Nat) (hm7 : 7 ≤ m) (f : Fin m → Int)
     | succ d ih =>
       intro hl h7
       rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
-      rw [hz ⟨d, hl⟩ (by omega), Int.add_zero]
+      have hd_not_lt7 : ¬((⟨d, hl⟩ : Fin m).val < 7) := by dsimp only; omega
+      rw [hz ⟨d, hl⟩ hd_not_lt7, Int.add_zero]
       by_cases hd7 : d = 7
       · subst hd7; rfl
-      · exact ih (Nat.le_of_succ_le hl) (by omega)
+      · have hd_ge7 : 7 ≤ d := by omega
+        exact ih (Nat.le_of_succ_le hl) hd_ge7
   exact aux m (Nat.le_refl m) hm7
 
 private theorem foldl_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n)
@@ -848,13 +849,15 @@ private theorem foldl_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n)
     Fin.foldl (workDim n) (fun acc k => acc + f_n k) 0 =
     Fin.foldl (workDim 4) (fun acc k => acc + f_4 k) 0 := by
   have h16 : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
-  rw [foldl_trunc7 (workDim n) (by dsimp [workDim]; omega) f_n h_zero_n,
-      foldl_trunc7 (workDim 4) (by dsimp [workDim]; decide) f_4 h_zero_4]
+  have hn_7 : 7 ≤ workDim n := by dsimp [workDim]; omega
+  have h4_7 : 7 ≤ workDim 4 := by dsimp [workDim]; decide
+  rw [foldl_trunc7 (workDim n) hn_7 f_n h_zero_n,
+      foldl_trunc7 (workDim 4) h4_7 f_4 h_zero_4]
   have gen : ∀ (lim : Nat) (hl7 : lim ≤ 7),
       Fin.foldl lim (fun acc (k : Fin lim) =>
-        acc + f_n ⟨k.val, by dsimp [workDim]; omega⟩) 0 =
+        acc + f_n ⟨k.val, Nat.lt_of_lt_of_le (Nat.lt_of_lt_of_le k.isLt hl7) hn_7⟩) 0 =
       Fin.foldl lim (fun acc (k : Fin lim) =>
-        acc + f_4 ⟨k.val, by dsimp [workDim]; omega⟩) 0 := by
+        acc + f_4 ⟨k.val, Nat.lt_of_lt_of_le (Nat.lt_of_lt_of_le k.isLt hl7) h4_7⟩) 0 := by
     intro lim; induction lim with
     | zero => intro _; rfl
     | succ d ih =>
