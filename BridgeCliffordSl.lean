@@ -820,4 +820,3 @@ private theorem shiftRight3_neq_of_lt7_ge7 (a b : Nat) (ha : a < 7) (hb : ¬(b <
 end CliffordOdd.BridgeCliffordSl
 
 
-end CliffordOdd.BridgeCliffordSl
