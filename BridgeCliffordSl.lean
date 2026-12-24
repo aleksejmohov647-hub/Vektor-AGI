@@ -1001,9 +1001,10 @@ private def R2_7 : Mat7 := fun p q =>
   compressedR (cubicCochain (0 : Fin 4) 1 2) 2 ⟨p.val, by dsimp [workDim]; omega⟩ ⟨q.val, by dsimp [workDim]; omega⟩
 
 private theorem witnessC2_mat7_2_3 : matComm7 (matComm7 L0_7 R2_7) L1_7 2 3 = 3 := by
-  dsimp only [matComm7, matMul7]
-  have h1 : matComm7 L0_7 R2_7 2 5 = 2 := by decide
-  have h2 : matComm7 L0_7 R2_7 0 3 = -1 := by decide
+  let C1_7 : Mat7 := matComm7 L0_7 R2_7
+  change matComm7 C1_7 L1_7 2 3 = 3
+  have h1 : C1_7 2 5 = 2 := by decide
+  have h2 : C1_7 0 3 = -1 := by decide
   have hl0 : L1_7 2 0 = 1 := by decide
   have hl1 : L1_7 2 1 = 0 := by decide
   have hl2 : L1_7 2 2 = 0 := by decide
@@ -1018,13 +1019,16 @@ private theorem witnessC2_mat7_2_3 : matComm7 (matComm7 L0_7 R2_7) L1_7 2 3 = 3 
   have hr4 : L1_7 4 3 = 0 := by decide
   have hr5 : L1_7 5 3 = 1 := by decide
   have hr6 : L1_7 6 3 = 0 := by decide
+  dsimp only [matComm7, matMul7]
   rw [h1, h2, hl0, hl1, hl2, hl3, hl4, hl5, hl6, hr0, hr1, hr2, hr3, hr4, hr5, hr6]
+  simp only [Int.mul_zero, Int.zero_mul, Int.add_zero, Int.zero_add]
   decide
 
 private theorem witnessC2_mat7_3_2 : matComm7 (matComm7 L0_7 R2_7) L1_7 3 2 = 3 := by
-  dsimp only [matComm7, matMul7]
-  have h1 : matComm7 L0_7 R2_7 3 0 = 2 := by decide
-  have h2 : matComm7 L0_7 R2_7 5 2 = -1 := by decide
+  let C1_7 : Mat7 := matComm7 L0_7 R2_7
+  change matComm7 C1_7 L1_7 3 2 = 3
+  have h1 : C1_7 3 0 = 2 := by decide
+  have h2 : C1_7 5 2 = -1 := by decide
   have hl0 : L1_7 3 0 = 0 := by decide
   have hl1 : L1_7 3 1 = 0 := by decide
   have hl2 : L1_7 3 2 = 0 := by decide
@@ -1039,10 +1043,11 @@ private theorem witnessC2_mat7_3_2 : matComm7 (matComm7 L0_7 R2_7) L1_7 3 2 = 3 
   have hr4 : L1_7 4 2 = 0 := by decide
   have hr5 : L1_7 5 2 = 0 := by decide
   have hr6 : L1_7 6 2 = 0 := by decide
+  dsimp only [matComm7, matMul7]
   rw [h1, h2, hl0, hl1, hl2, hl3, hl4, hl5, hl6, hr0, hr1, hr2, hr3, hr4, hr5, hr6]
+  simp only [Int.mul_zero, Int.zero_mul, Int.add_zero, Int.zero_add]
   decide
 
 -- === [BRIDGE-BLOCK 5.2C END] ===
 
 end CliffordOdd.BridgeCliffordSl
-
