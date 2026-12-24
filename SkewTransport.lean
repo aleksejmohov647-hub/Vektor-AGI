@@ -62,20 +62,36 @@ private theorem foldl_single_val (m : Nat) (f : Fin m → Int) (k₀ : Fin m)
   have hres := gen m (Nat.le_refl m)
   rw [dite_eq_left k₀.isLt] at hres; exact hres
 
+private theorem foldl_sub_elem (m : Nat) (f g : Fin m → Int) :
+    Fin.foldl m (fun acc k => acc + (f k - g k)) 0 =
+      Fin.foldl m (fun acc k => acc + f k) 0 - Fin.foldl m (fun acc k => acc + g k) 0 := by
+  have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + (f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ - g ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩)) 0 =
+      Fin.foldl lim (fun acc (k : Fin lim) => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 -
+      Fin.foldl lim (fun acc (k : Fin lim) => acc + g ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 := by
+    intro lim; induction lim with
+    | zero => intro _; rfl
+    | succ d ih =>
+      intro hl; rw [Fin.foldl_succ_last, Fin.foldl_succ_last, Fin.foldl_succ_last]
+      dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl)]; omega
+  exact gen m (Nat.le_refl m)
+
 /-- Вспомогательная лемма умножения матричных единиц `elemE a b * elemE c d`. -/
 private theorem matMul_elemE_entry {m : Nat} (a b c d i j : Fin m) :
     matMul (elemE a b) (elemE c d) i j =
       if b = c ∧ i = a ∧ j = d then 1 else 0 := by
   dsimp only [matMul, elemE]
   by_cases hbc : b = c
-  · rw [← hbc]
-    by_cases hia : i = a
+  · by_cases hia : i = a
     · rw [foldl_single_val m _ b (fun k hkb => by
             rw [ite_eq_right (fun h => hkb h.2), Int.zero_mul])]
       by_cases hjd : j = d
-      · rw [ite_eq_left ⟨hia, rfl⟩, ite_eq_left ⟨rfl, hjd⟩,
-            ite_eq_left ⟨rfl, hia, hjd⟩, Int.one_mul]
-      · rw [ite_eq_right (fun h => hjd h.2), ite_eq_right (fun h => hjd h.2.2), Int.mul_zero]
+      · rw [ite_eq_left ⟨hia, rfl⟩, ite_eq_left ⟨hbc, hjd⟩,
+            ite_eq_left ⟨hbc, hia, hjd⟩, Int.one_mul]
+      · rw [ite_eq_right (fun h => hjd h.2), Int.mul_zero,
+            ite_eq_right (fun h => hjd h.2.2)]
     · rw [foldl_zero_val m _ (fun k => by
             rw [ite_eq_right (fun h => hia h.1), Int.zero_mul])]
       rw [ite_eq_right (fun h => hia h.2.1)]
@@ -89,33 +105,14 @@ private theorem matMul_sub_bilin {m : Nat} (A B C D : Mat m) (i j : Fin m) :
     matMul (matSub A B) (matSub C D) i j =
       matMul A C i j - matMul A D i j - (matMul B C i j - matMul B D i j) := by
   dsimp only [matMul, matSub]
-  have gen : ∀ (lim : Nat) (hl : lim ≤ m),
-      Fin.foldl lim (fun acc (k : Fin lim) =>
-        let idx : Fin m := ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩
-        acc + (A i idx - B i idx) * (C idx j - D idx j)) 0 =
-      Fin.foldl lim (fun acc (k : Fin lim) =>
-        let idx : Fin m := ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩
-        acc + A i idx * C idx j) 0 -
-      Fin.foldl lim (fun acc (k : Fin lim) =>
-        let idx : Fin m := ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩
-        acc + A i idx * D idx j) 0 -
-      (Fin.foldl lim (fun acc (k : Fin lim) =>
-        let idx : Fin m := ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩
-        acc + B i idx * C idx j) 0 -
-       Fin.foldl lim (fun acc (k : Fin lim) =>
-        let idx : Fin m := ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩
-        acc + B i idx * D idx j) 0) := by
-    intro lim; induction lim with
-    | zero => intro _; rfl
-    | succ d ih =>
-      intro hl; rw [Fin.foldl_succ_last, Fin.foldl_succ_last, Fin.foldl_succ_last,
-                    Fin.foldl_succ_last, Fin.foldl_succ_last]
-      dsimp only [Fin.val_castSucc, Fin.val_last]
-      rw [ih (Nat.le_of_succ_le hl)]
-      have hring : ∀ x y z w : Int, (x - y) * (z - w) = x * z - x * w - (y * z - y * w) := by
-        intro x y z w; rw [Int.sub_mul, Int.mul_sub, Int.mul_sub]
-      rw [hring]; omega
-  exact gen m (Nat.le_refl m)
+  have h1 : (fun acc k => acc + (A i k - B i k) * (C k j - D k j)) =
+      (fun acc k => acc + ((A i k * C k j - A i k * D k j) - (B i k * C k j - B i k * D k j))) := by
+    funext acc k
+    have hring : (A i k - B i k) * (C k j - D k j) =
+        (A i k * C k j - A i k * D k j) - (B i k * C k j - B i k * D k j) := by
+      rw [Int.sub_mul, Int.mul_sub, Int.mul_sub]
+    rw [hring]
+  rw [h1, foldl_sub_elem, foldl_sub_elem, foldl_sub_elem]
 
 /-- Строгая склейка рёбер графа вращений без ненадёжного `simp`:
     `[elemSkew a b, elemSkew b c] = elemSkew a c` для попарно различных `a, b, c`. -/
@@ -147,23 +144,24 @@ theorem matComm_smul_both {m : Nat} (c₁ c₂ : Int) (A B : Mat m) :
     matComm (matSmul c₁ A) (matSmul c₂ B) = matSmul (c₁ * c₂) (matComm A B) := by
   funext i j
   dsimp only [matComm, matSub, matMul, matSmul]
-  have hgen : ∀ (X Y : Mat m) (lim : Nat) (hl : lim ≤ m),
+  have hgen : ∀ (k₁ k₂ : Int) (X Y : Mat m) (lim : Nat) (hl : lim ≤ m),
       Fin.foldl lim (fun acc (k : Fin lim) =>
-        let idx : Fin m := ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩
-        acc + (c₁ * X i idx) * (c₂ * Y idx j)) 0 =
-      (c₁ * c₂) * Fin.foldl lim (fun acc (k : Fin lim) =>
-        let idx : Fin m := ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩
-        acc + X i idx * Y idx j) 0 := by
-    intro X Y lim; induction lim with
+        acc + (k₁ * X i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) *
+              (k₂ * Y ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j)) 0 =
+      (k₁ * k₂) * Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + X i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ *
+              Y ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j) 0 := by
+    intro k₁ k₂ X Y lim; induction lim with
     | zero => intro _; exact (Int.mul_zero _).symm
     | succ d ih =>
       intro hl; rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
       dsimp only [Fin.val_castSucc, Fin.val_last]
       rw [ih (Nat.le_of_succ_le hl), Int.mul_add]
-      have hassoc : (c₁ * X i ⟨d, hl⟩) * (c₂ * Y ⟨d, hl⟩ j) =
-          (c₁ * c₂) * (X i ⟨d, hl⟩ * Y ⟨d, hl⟩ j) := by
-        rw [Int.mul_assoc, Int.mul_left_comm (X i ⟨d, hl⟩) c₂, ← Int.mul_assoc]
+      have hassoc : (k₁ * X i ⟨d, hl⟩) * (k₂ * Y ⟨d, hl⟩ j) =
+          (k₁ * k₂) * (X i ⟨d, hl⟩ * Y ⟨d, hl⟩ j) := by
+        rw [Int.mul_assoc, Int.mul_left_comm (X i ⟨d, hl⟩) k₂, ← Int.mul_assoc]
       rw [hassoc]
-  rw [hgen A B m (Nat.le_refl m), hgen B A m (Nat.le_refl m), Int.mul_sub]
+  rw [hgen c₁ c₂ A B m (Nat.le_refl m), hgen c₂ c₁ B A m (Nat.le_refl m),
+      Int.mul_comm c₂ c₁, Int.mul_sub]
 
 -- === [TRANSPORT-BLOCK 1 END] ===
