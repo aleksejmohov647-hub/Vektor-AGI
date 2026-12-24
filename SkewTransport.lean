@@ -1261,3 +1261,115 @@ theorem dyadic_triangle_closure_of_two_sym_and_reach_ab {m : Nat} {Gen : Mat m �
   rw [elemSym_symm]; exact hcl.2.2
 
 -- === [TRANSPORT-BLOCK 6I-0A END] ===
+-- === [TRANSPORT-BLOCK 6I-0B START: Символьный полюсный выход из сектора Картана в граф вращений] ===
+
+/-- Перенос симметрического блока вдоль полюса при смене знака коцепи `s` (`F(2^a, u+1) = s`, `F(2^a, u'+1) = -s`):
+    `[compressedL F a, elemSym u v] = s • elemSkew u' v`. -/
+theorem comm_compressedL_elemSym_pole_opp {n : Nat} (F : Cochain2 n) (a : Fin n)
+    (u v u' : WorkIdx n) (s : Int)
+    (hu_step : ((1 <<< a.val) ^^^ (u.val + 1)) = u'.val + 1)
+    (hv_pole : ∀ w : WorkIdx n, ((1 <<< a.val) ^^^ (w.val + 1)) ≠ v.val + 1)
+    (hF_u : F (basisVec n a) (cubeIdxOfWork u) = s)
+    (hF_u' : F (basisVec n a) (cubeIdxOfWork u') = -s) :
+    matComm (compressedL F a) (elemSym u v) = matSmul s (elemSkew u' v) := by
+  have huv' : u' ≠ v := fun h => hv_pole u (by rw [hu_step, h])
+  have hu'_step : ((1 <<< a.val) ^^^ (u'.val + 1)) = u.val + 1 := by
+    rw [← hu_step, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+  funext i j
+  change matMul (compressedL F a) (matAdd (elemE u v) (elemE v u)) i j -
+         matMul (matAdd (elemE u v) (elemE v u)) (compressedL F a) i j =
+         s * (elemE u' v i j - elemE v u' i j)
+  have hlinL : ∀ (X Y : Mat (workDim n)),
+      matMul (compressedL F a) (matAdd X Y) i j =
+        matMul (compressedL F a) X i j + matMul (compressedL F a) Y i j := by
+    intro X Y; dsimp only [matMul, matAdd]
+    have hs : (fun acc k => acc + compressedL F a i k * (X k j + Y k j)) =
+        (fun acc k => acc + (compressedL F a i k * X k j + compressedL F a i k * Y k j)) := by
+      funext acc k; rw [Int.mul_add]
+    rw [hs, foldl_add_elem]
+  have hlinR : ∀ (X Y : Mat (workDim n)),
+      matMul (matAdd X Y) (compressedL F a) i j =
+        matMul X (compressedL F a) i j + matMul Y (compressedL F a) i j := by
+    intro X Y; dsimp only [matMul, matAdd]
+    have hs : (fun acc k => acc + (X i k + Y i k) * compressedL F a k j) =
+        (fun acc k => acc + (X i k * compressedL F a k j + Y i k * compressedL F a k j)) := by
+      funext acc k; rw [Int.add_mul]
+    rw [hs, foldl_add_elem]
+  rw [hlinL, hlinR,
+      matMul_compressedL_elemE F a u v i j,
+      matMul_compressedL_elemE F a v u i j,
+      matMul_elemE_compressedL F a u v i j,
+      matMul_elemE_compressedL F a v u i j]
+  have hzero2 : ¬(j = u ∧ ((1 <<< a.val) ^^^ (v.val + 1)) = i.val + 1) := by
+    intro h
+    have hinv : ((1 <<< a.val) ^^^ (i.val + 1)) = v.val + 1 := by
+      rw [← h.2, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+    exact hv_pole i hinv
+  have hzero3 : ¬(i = u ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = v.val + 1) :=
+    fun h => hv_pole j h.2
+  rw [ite_eq_right hzero2, ite_eq_right hzero3]
+  have heq1 : (j = v ∧ ((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1) ↔ (i = u' ∧ j = v) := by
+    constructor
+    · rintro ⟨hjv, hstep⟩
+      refine ⟨Fin.ext ?_, hjv⟩
+      rw [hu_step] at hstep; omega
+    · rintro ⟨hiu', hjv⟩
+      refine ⟨hjv, ?_⟩
+      rw [hu_step, hiu']
+  have heq4 : (i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1) ↔ (i = v ∧ j = u') := by
+    constructor
+    · rintro ⟨hiv, hstep⟩
+      refine ⟨hiv, Fin.ext ?_⟩
+      have hinv : ((1 <<< a.val) ^^^ (u.val + 1)) = j.val + 1 := by
+        rw [← hstep, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+      rw [hu_step] at hinv; omega
+    · rintro ⟨hiv, hju'⟩
+      refine ⟨hiv, ?_⟩
+      rw [hju', hu'_step]
+  dsimp only [elemE]
+  by_cases h1 : i = u' ∧ j = v
+  · have h1' : j = v ∧ ((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1 := heq1.mpr h1
+    have h4 : ¬(i = v ∧ j = u') := fun h => huv' (h.1.symm.trans h1.1).symm
+    have h4' : ¬(i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1) := fun h => h4 (heq4.mp h)
+    rw [ite_eq_left h1', ite_eq_right h4', ite_eq_left h1, ite_eq_right h4, hF_u]
+    omega
+  · have h1' : ¬(j = v ∧ ((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1) := fun h => h1 (heq1.mp h)
+    rw [ite_eq_right h1', ite_eq_right h1]
+    by_cases h4 : i = v ∧ j = u'
+    · have h4' : i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1 := heq4.mpr h4
+      have hcube : cubeIdxOfWork j = cubeIdxOfWork u' := congrArg cubeIdxOfWork h4.2
+      rw [ite_eq_left h4', ite_eq_left h4, hcube, hF_u']
+      omega
+    · have h4' : ¬(i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1) := fun h => h4 (heq4.mp h)
+      rw [ite_eq_right h4', ite_eq_right h4]
+      omega
+
+/-- **Символьный полюсный выход из сектора Картана (`elemSym u v -> DyadicSkewReach u' v`):**
+    если в `DyadicLieSpan` есть симметрический блок `elemSym u v`, вершина `v` уходит в полюс по оси `a`,
+    а коцепь на `(u, u')` меняет знак (`s` и `-s` при `s ∈ {1, -1}`), то возникает ребро `u' ~ v`. -/
+theorem dyadic_reach_of_sym_L_pole_one {n : Nat} (F : Cochain2 n) (a : Fin n)
+    (u v u' : WorkIdx n) (s : Int) (hs : s = 1 ∨ s = -1)
+    (hsym : DyadicLieSpan (CompressedGen F) (elemSym u v))
+    (hu_step : ((1 <<< a.val) ^^^ (u.val + 1)) = u'.val + 1)
+    (hv_pole : ∀ w : WorkIdx n, ((1 <<< a.val) ^^^ (w.val + 1)) ≠ v.val + 1)
+    (hF_u : F (basisVec n a) (cubeIdxOfWork u) = s)
+    (hF_u' : F (basisVec n a) (cubeIdxOfWork u') = -s) :
+    DyadicSkewReach (CompressedGen F) u' v := by
+  refine ⟨0, ?_⟩
+  have hc := DyadicLieSpan.comm (DyadicLieSpan.of_gen (CompressedGen.left a)) hsym
+  rw [comm_compressedL_elemSym_pole_opp F a u v u' s hu_step hv_pole hF_u hF_u'] at hc
+  have hunit : DyadicLieSpan (CompressedGen F) (elemSkew u' v) := by
+    rcases hs with rfl | rfl
+    · have hpos : matSmul 1 (elemSkew u' v) = elemSkew u' v := by
+        funext p q; dsimp only [matSmul]; omega
+      rw [hpos] at hc; exact hc
+    · have hneg : matSmul (-1) (matSmul (-1) (elemSkew u' v)) = elemSkew u' v := by
+        funext p q; dsimp only [matSmul]; omega
+      have h2 := DyadicLieSpan.smul (-1) hc
+      rw [hneg] at h2; exact h2
+  have hzero : matSmul (Int.ofNat (2 ^ 0)) (elemSkew u' v) = elemSkew u' v := by
+    funext p q; dsimp only [matSmul]; change (1 : Int) * _ = _; omega
+  rw [hzero]
+  exact hunit
+
+-- === [TRANSPORT-BLOCK 6I-0B END] ===
