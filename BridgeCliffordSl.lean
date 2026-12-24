@@ -869,12 +869,14 @@ theorem matMul_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n) (A B : WorkMat n) (A4 B4 : Wor
       by_cases hd14 : d = workDim 4
       · subst hd14; rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
         have hd7 : ¬(workDim 4 < 7) := by dsimp [workDim]; omega
-        have hneq := shiftRight3_neq_of_lt7_ge7 i.val (workDim 4) hi hd7
+        have hneq : (i.val + 1) >>> 3 ≠ (workDim 4 + 1) >>> 3 :=
+          shiftRight3_neq_of_lt7_ge7 i.val (workDim 4) hi hd7
         rw [hA0 i ⟨workDim 4, hln⟩ hneq, Int.zero_mul, Int.add_zero]
       · dsimp [workDim] at hd14 h14l
         rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
         have hd7 : ¬(d < 7) := by omega
-        have hneq := shiftRight3_neq_of_lt7_ge7 i.val d hi hd7
+        have hneq : (i.val + 1) >>> 3 ≠ (d + 1) >>> 3 :=
+          shiftRight3_neq_of_lt7_ge7 i.val d hi hd7
         rw [hA0 i ⟨d, hln⟩ hneq, Int.zero_mul, Int.add_zero]
         exact ih (by dsimp [workDim]; omega) (Nat.le_of_succ_le hln)
   rw [tail (workDim n) hdn (Nat.le_refl _)]
@@ -883,6 +885,4 @@ theorem matMul_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n) (A B : WorkMat n) (A4 B4 : Wor
 -- === [BRIDGE-BLOCK 5.2B END] ===
 
 end CliffordOdd.BridgeCliffordSl
-
-
 
