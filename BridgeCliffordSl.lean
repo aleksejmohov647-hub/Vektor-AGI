@@ -1052,6 +1052,8 @@ private theorem witnessC2_mat7_3_2 : matComm7 (matComm7 L0_7 R2_7) L1_7 3 2 = 3 
 
 -- === [BRIDGE-BLOCK 5.2D-1 END] ===
 
+-- === [BRIDGE-BLOCK 5.2D-1 END] ===
+
 -- === [BRIDGE-BLOCK 5.2D-2 START: Финальный сертификат базиса Шевалле sl(2^n - 2) для всех n ≥ 4] ===
 
 /-- **Теорема 2 (Кубический твист порождает полный базис Шевалле `sl(2^n - 2)` для всех `n ≥ 4`):**
@@ -1135,14 +1137,14 @@ theorem cubic_twist_generates_chevalley_basis_for_all_n_ge_4 (n : Nat) (hn : 4 �
   have hK2_alg : CliffordLieAlg n F K2 :=
     CliffordLieAlg.comm (CliffordLieAlg.comm hC2_alg (htrans i2 u)) (htrans i3 v)
   have hK2_uv : K2 u v = 3 := by
-    dsimp only [K2, K1]; rw [matComm_elemSkew_val]; simp only [matComm_elemSkew_val]
+    dsimp only [K2, K1, elemSkew]; rw [matComm_skew_val]; simp only [matComm_skew_val]
     simp [i2, i3, u, v, Fin.ext_iff, hC2_23]
   have hK2_vu : K2 v u = 3 := by
-    dsimp only [K2, K1]; rw [matComm_elemSkew_val]; simp only [matComm_elemSkew_val]
+    dsimp only [K2, K1, elemSkew]; rw [matComm_skew_val]; simp only [matComm_skew_val]
     simp [i2, i3, u, v, Fin.ext_iff, hC2_32]
   have hK2_zero : ∀ p q : WorkIdx n, (p.val = 9 ∨ p.val = 10) ∨ (q.val = 9 ∨ q.val = 10) → K2 p q = 0 := by
     intro p q hpq
-    dsimp only [K2, K1]; rw [matComm_elemSkew_val]; simp only [matComm_elemSkew_val]
+    dsimp only [K2, K1, elemSkew]; rw [matComm_skew_val]; simp only [matComm_skew_val]
     rcases hpq with (hp9 | hp10) | (hq9 | hq10)
     · have hp2 : p ≠ i2 := fun h => absurd (congrArg Fin.val h) (by dsimp [i2]; omega)
       have hp3 : p ≠ i3 := fun h => absurd (congrArg Fin.val h) (by dsimp [i3]; omega)
@@ -1194,3 +1196,4 @@ theorem cubic_twist_generates_chevalley_basis_for_all_n_ge_4 (n : Nat) (hn : 4 �
 end CliffordOdd.BridgeCliffordSl
 
 #print axioms CliffordOdd.BridgeCliffordSl.cubic_twist_generates_chevalley_basis_for_all_n_ge_4
+ 
