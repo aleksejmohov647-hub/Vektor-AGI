@@ -796,105 +796,165 @@ theorem dyadic_reach_pole_step {n : Nat} (F : Cochain2 n) (a : Fin n)
 
 -- === [TRANSPORT-BLOCK 6E END] ===
 
--- === [TRANSPORT-BLOCK 6E END] ===
+-- === [TRANSPORT-BLOCK 6G START: Поэлементный обратный мост elemSym -> elemSkew (Zero-Axioms)] ===
 
--- === [TRANSPORT-BLOCK 6F START: Перенос граничного ребра вдоль полюса для нескрученных осей] ===
+/-- Асимметрический генератор `Q_a = compressedL F a - compressedR F a` (измеритель коцепи на оси `a`). -/
+def compressedQ {n : Nat} (F : Cochain2 n) (a : Fin n) : Mat (workDim n) :=
+  matSub (compressedL F a) (compressedR F a)
 
-/-- Перенос граничного ребра вдоль полюса, когда коцепь сохраняет знак `s` на обоих концах
-    (`F(2^a, u+1) = s` и `F(2^a, u'+1) = s`, как для всех нескрученных осей `a ≥ 1`):
-    `[compressedL F a, elemSkew u v] = s • elemSkew u' v`. -/
-theorem comm_compressedL_elemSkew_pole_same {n : Nat} (F : Cochain2 n) (a : Fin n)
-    (u v u' : WorkIdx n) (s : Int)
+private theorem matMul_add_right_noax {m : Nat} (A B C : Mat m) (i j : Fin m) :
+    matMul A (matAdd B C) i j = matMul A B i j + matMul A C i j := by
+  dsimp only [matMul, matAdd]
+  have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ *
+          (B ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j + C ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j)) 0 =
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + (A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ * B ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j +
+               A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ * C ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j)) 0 := by
+    intro lim; induction lim with
+    | zero => intro _; rfl
+    | succ d ih =>
+      intro hl; rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
+      dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl), Int.mul_add]
+  rw [gen m (Nat.le_refl m), foldl_add_elem]
+
+private theorem matMul_add_left_noax {m : Nat} (A B C : Mat m) (i j : Fin m) :
+    matMul (matAdd A B) C i j = matMul A C i j + matMul B C i j := by
+  dsimp only [matMul, matAdd]
+  have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + (A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ + B i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) *
+          C ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j) 0 =
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + (A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ * C ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j +
+               B i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ * C ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j)) 0 := by
+    intro lim; induction lim with
+    | zero => intro _; rfl
+    | succ d ih =>
+      intro hl; rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
+      dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl), Int.add_mul]
+  rw [gen m (Nat.le_refl m), foldl_add_elem]
+
+private theorem matMul_elemE_right_noax {m : Nat} (A : Mat m) (u v i j : Fin m) :
+    matMul A (elemE u v) i j = if j = v then A i u else 0 := by
+  dsimp only [matMul, elemE]
+  by_cases hjv : j = v
+  · rw [ite_eq_left hjv]
+    rw [foldl_single_val m _ u (fun k hku => by
+      have hne : ¬(k = u ∧ j = v) := fun h => hku h.1
+      rw [ite_eq_right hne, Int.mul_zero])]
+    rw [ite_eq_left ⟨rfl, hjv⟩, Int.mul_one]
+  · rw [ite_eq_right hjv]
+    apply foldl_zero_val; intro k
+    have hne : ¬(k = u ∧ j = v) := fun h => hjv h.2
+    rw [ite_eq_right hne, Int.mul_zero]
+
+private theorem matMul_elemE_left_noax {m : Nat} (u v : Fin m) (B : Mat m) (i j : Fin m) :
+    matMul (elemE u v) B i j = if i = u then B v j else 0 := by
+  dsimp only [matMul, elemE]
+  by_cases hiu : i = u
+  · rw [ite_eq_left hiu]
+    rw [foldl_single_val m _ v (fun k hkv => by
+      have hne : ¬(i = u ∧ k = v) := fun h => hkv h.2
+      rw [ite_eq_right hne, Int.zero_mul])]
+    rw [ite_eq_left ⟨hiu, rfl⟩, Int.one_mul]
+  · rw [ite_eq_right hiu]
+    apply foldl_zero_val; intro k
+    have hne : ¬(i = u ∧ k = v) := fun h => hiu h.1
+    rw [ite_eq_right hne, Int.zero_mul]
+
+/-- Поэлементное значение `compressedQ F a i j` (Zero-Axioms). -/
+theorem compressedQ_apply {n : Nat} (F : Cochain2 n) (a : Fin n) (i j : WorkIdx n) :
+    compressedQ F a i j =
+      if ((1 <<< a.val) ^^^ (j.val + 1)) = i.val + 1 then
+        F (basisVec n a) (cubeIdxOfWork j) - F (cubeIdxOfWork j) (basisVec n a)
+      else 0 := by
+  dsimp only [compressedQ, matSub, compressedL, compressedR, basisVec, cubeIdxOfWork]
+  rw [Nat.xor_comm (j.val + 1) (1 <<< a.val)]
+  by_cases hcond : ((1 <<< a.val) ^^^ (j.val + 1)) = i.val + 1
+  · have hbeq : (((1 <<< a.val) ^^^ (j.val + 1)) == i.val + 1) = true := beq_iff_eq.mpr hcond
+    rw [ite_eq_left hbeq, ite_eq_left hbeq, ite_eq_left hcond]
+  · have hbeq : (((1 <<< a.val) ^^^ (j.val + 1)) == i.val + 1) = false := beq_eq_false_iff_ne.mpr hcond
+    rw [ite_eq_right (by rw [hbeq]; exact Bool.false_ne_true),
+        ite_eq_right (by rw [hbeq]; exact Bool.false_ne_true),
+        ite_eq_right hcond, Int.sub_self]
+
+/-- **Поэлементный обратный мост на полюсе (`elemSym -> elemSkew`, 100% Zero-Axioms):**
+    Если вершина `v` при сдвиге на `2^a` уходит в поглощающий полюс `{0, 2^n - 1}`,
+    а на паре `(u, u')` разность `F(2^a, ·) - F(·, 2^a)` сохраняет значение `c`
+    (`hQ_u = c` и `hQ_u' = c`, как для `a = 0` на кубической коцепи при `u_1 = u_2 = 1`, где `c = -2`),
+    то `[compressedQ F a, elemSym u v] i j = (c • elemSkew u' v) i j`. -/
+theorem comm_compressedQ_elemSym_pole_entry {n : Nat} (F : Cochain2 n) (a : Fin n)
+    (u v u' : WorkIdx n) (c : Int)
     (hu_step : ((1 <<< a.val) ^^^ (u.val + 1)) = u'.val + 1)
     (hv_pole : ∀ w : WorkIdx n, ((1 <<< a.val) ^^^ (w.val + 1)) ≠ v.val + 1)
-    (hF_u : F (basisVec n a) (cubeIdxOfWork u) = s)
-    (hF_u' : F (basisVec n a) (cubeIdxOfWork u') = s) :
-    matComm (compressedL F a) (elemSkew u v) = matSmul s (elemSkew u' v) := by
+    (hQ_u : F (basisVec n a) (cubeIdxOfWork u) - F (cubeIdxOfWork u) (basisVec n a) = c)
+    (hQ_u' : F (basisVec n a) (cubeIdxOfWork u') - F (cubeIdxOfWork u') (basisVec n a) = c)
+    (i j : WorkIdx n) :
+    matComm (compressedQ F a) (elemSym u v) i j = matSmul c (elemSkew u' v) i j := by
   have huv' : u' ≠ v := fun h => hv_pole u (by rw [hu_step, h])
   have hu'_step : ((1 <<< a.val) ^^^ (u'.val + 1)) = u.val + 1 := by
     rw [← hu_step, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
-  funext i j
-  change matMul (compressedL F a) (matSub (elemE u v) (elemE v u)) i j -
-         matMul (matSub (elemE u v) (elemE v u)) (compressedL F a) i j =
-         s * (elemE u' v i j - elemE v u' i j)
-  have hlinL : ∀ (X Y : Mat (workDim n)),
-      matMul (compressedL F a) (matSub X Y) i j =
-        matMul (compressedL F a) X i j - matMul (compressedL F a) Y i j := by
-    intro X Y; dsimp only [matMul, matSub]
-    have hs : (fun acc k => acc + compressedL F a i k * (X k j - Y k j)) =
-        (fun acc k => acc + (compressedL F a i k * X k j - compressedL F a i k * Y k j)) := by
-      funext acc k; rw [Int.mul_sub]
-    rw [hs, foldl_sub_elem]
-  have hlinR : ∀ (X Y : Mat (workDim n)),
-      matMul (matSub X Y) (compressedL F a) i j =
-        matMul X (compressedL F a) i j - matMul Y (compressedL F a) i j := by
-    intro X Y; dsimp only [matMul, matSub]
-    have hs : (fun acc k => acc + (X i k - Y i k) * compressedL F a k j) =
-        (fun acc k => acc + (X i k * compressedL F a k j - Y i k * compressedL F a k j)) := by
-      funext acc k; rw [Int.sub_mul]
-    rw [hs, foldl_sub_elem]
-  rw [hlinL, hlinR,
-      matMul_compressedL_elemE F a u v i j,
-      matMul_compressedL_elemE F a v u i j,
-      matMul_elemE_compressedL F a u v i j,
-      matMul_elemE_compressedL F a v u i j]
-  have hzero2 : ¬(j = u ∧ ((1 <<< a.val) ^^^ (v.val + 1)) = i.val + 1) := by
+  have hvp_i : ((1 <<< a.val) ^^^ (v.val + 1)) ≠ i.val + 1 := by
     intro h
     have hinv : ((1 <<< a.val) ^^^ (i.val + 1)) = v.val + 1 := by
-      rw [← h.2, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+      rw [← h, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
     exact hv_pole i hinv
-  have hzero3 : ¬(i = u ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = v.val + 1) :=
-    fun h => hv_pole j h.2
-  rw [ite_eq_right hzero2, ite_eq_right hzero3]
-  have heq1 : (j = v ∧ ((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1) ↔ (i = u' ∧ j = v) := by
-    constructor
-    · rintro ⟨hjv, hstep⟩
-      refine ⟨Fin.ext ?_, hjv⟩
-      rw [hu_step] at hstep; omega
-    · rintro ⟨hiu', hjv⟩
-      refine ⟨hjv, ?_⟩
-      rw [hu_step, hiu']
-  have heq4 : (i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1) ↔ (i = v ∧ j = u') := by
-    constructor
-    · rintro ⟨hiv, hstep⟩
-      refine ⟨hiv, Fin.ext ?_⟩
-      have hinv : ((1 <<< a.val) ^^^ (u.val + 1)) = j.val + 1 := by
-        rw [← hstep, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
-      rw [hu_step] at hinv; omega
-    · rintro ⟨hiv, hju'⟩
-      refine ⟨hiv, ?_⟩
-      rw [hju', hu'_step]
+  dsimp only [matComm, matSub, elemSym, elemSkew, matSmul]
+  rw [matMul_add_right_noax, matMul_add_left_noax]
+  dsimp only [matAdd]
+  rw [matMul_elemE_right_noax, matMul_elemE_right_noax,
+      matMul_elemE_left_noax, matMul_elemE_left_noax,
+      compressedQ_apply, compressedQ_apply, compressedQ_apply, compressedQ_apply]
+  rw [ite_eq_right hvp_i, ite_eq_right (hv_pole j)]
+  have hstep1_of : i = u' → ((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1 := by
+    intro hiu'; rw [hu_step, hiu']
+  have hstep1_to : ((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1 → i = u' := by
+    intro hstep; refine Fin.ext ?_; rw [hu_step] at hstep; omega
+  have hstep4_of : j = u' → ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1 := by
+    intro hju'; rw [hju', hu'_step]
+  have hstep4_to : ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1 → j = u' := by
+    intro hstep; refine Fin.ext ?_
+    have hinv : ((1 <<< a.val) ^^^ (u.val + 1)) = j.val + 1 := by
+      rw [← hstep, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+    rw [hu_step] at hinv; omega
   dsimp only [elemE]
-  by_cases h1 : i = u' ∧ j = v
-  · have h1' : j = v ∧ ((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1 := heq1.mpr h1
-    have h4 : ¬(i = v ∧ j = u') := fun h => huv' (h.1.symm.trans h1.1).symm
-    have h4' : ¬(i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1) := fun h => h4 (heq4.mp h)
-    rw [ite_eq_left h1', ite_eq_right h4', ite_eq_left h1, ite_eq_right h4, hF_u]
-    simp
-  · have h1' : ¬(j = v ∧ ((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1) := fun h => h1 (heq1.mp h)
-    rw [ite_eq_right h1', ite_eq_right h1]
-    by_cases h4 : i = v ∧ j = u'
-    · have h4' : i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1 := heq4.mpr h4
-      have hcube : cubeIdxOfWork j = cubeIdxOfWork u' := congrArg cubeIdxOfWork h4.2
-      rw [ite_eq_left h4', ite_eq_left h4, hcube, hF_u']
-      simp
-    · have h4' : ¬(i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1) := fun h => h4 (heq4.mp h)
-      rw [ite_eq_right h4', ite_eq_right h4]
-      simp
+  by_cases hjv : j = v
+  · rw [ite_eq_left hjv]
+    by_cases hiu' : i = u'
+    · have hiv : i ≠ v := fun h => huv' (hiu'.symm.trans h)
+      have hju' : j ≠ u' := fun h => huv' (hjv.symm.trans h).symm
+      rw [ite_eq_left (hstep1_of hiu'), ite_eq_right hiv,
+          ite_eq_left ⟨hiu', hjv⟩, ite_eq_right (fun h => hiv h.1), hQ_u]
+      omega
+    · have hnot1 : ¬(((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1) := fun h => hiu' (hstep1_to h)
+      rw [ite_eq_right hnot1, ite_eq_right (fun h => hiu' h.1)]
+      by_cases hiv : i = v
+      · have hju' : j ≠ u' := fun h => huv' (hjv.symm.trans h).symm
+        rw [ite_eq_left hiv, ite_eq_right (fun h => hju' h.2), ite_eq_right (fun h => hju' h.2)]
+        omega
+      · rw [ite_eq_right hiv, ite_eq_right (fun h => hiv h.1)]
+        omega
+  · rw [ite_eq_right hjv, ite_eq_right (fun h => hjv h.2)]
+    by_cases hiv : i = v
+    · rw [ite_eq_left hiv]
+      by_cases hju' : j = u'
+      · have hcube : cubeIdxOfWork j = cubeIdxOfWork u' := congrArg cubeIdxOfWork hju'
+        rw [ite_eq_left (hstep4_of hju'), ite_eq_left ⟨hiv, hju'⟩, hcube, hQ_u']
+        omega
+      · have hnot4 : ¬(((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1) := fun h => hju' (hstep4_to h)
+        rw [ite_eq_right hnot4, ite_eq_right (fun h => hju' h.2)]
+        omega
+    · rw [ite_eq_right hiv, ite_eq_right (fun h => hiv h.1)]
+      omega
 
-/-- Готовый шаг распространения достижимости вдоль полюсной грани при сохранении знака `s`. -/
-theorem dyadic_reach_pole_step_same {n : Nat} (F : Cochain2 n) (a : Fin n)
-    (u v u' : WorkIdx n) (s : Int) (hs : s = 1 ∨ s = -1)
-    (hreach : DyadicSkewReach (CompressedGen F) u v)
-    (hu_step : ((1 <<< a.val) ^^^ (u.val + 1)) = u'.val + 1)
-    (hv_pole : ∀ w : WorkIdx n, ((1 <<< a.val) ^^^ (w.val + 1)) ≠ v.val + 1)
-    (hF_u : F (basisVec n a) (cubeIdxOfWork u) = s)
-    (hF_u' : F (basisVec n a) (cubeIdxOfWork u') = s) :
-    DyadicSkewReach (CompressedGen F) u' v :=
-  dyadic_reach_of_comm_unit (compressedL F a) (DyadicLieSpan.of_gen (CompressedGen.left a))
-    u v u' v s hs hreach (comm_compressedL_elemSkew_pole_same F a u v u' s hu_step hv_pole hF_u hF_u')
-
--- === [TRANSPORT-BLOCK 6F END] ===
+-- === [TRANSPORT-BLOCK 6G END] ===
 
 end CliffordOdd.SkewTransport
+
+#print axioms CliffordOdd.SkewTransport.comm_compressedQ_elemSym_pole_entry
+
 
