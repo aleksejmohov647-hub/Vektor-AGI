@@ -192,51 +192,52 @@ namespace CliffordOdd.Reach4Dyadic
 open CliffordOdd.MatrixSl14
 
 theorem sum14_zero (f : Idx14 → Int) (hz : ∀ k, f k = 0) : sum14 f = 0 := by
-  have gen : ∀ m ≤ 14, sum14Aux (fun k => if h : k < 14 then f ⟨k, h⟩ else 0) m = 0
-    | 0, _ => rfl
-    | d + 1, hl => by
-        simp only [sum14Aux, Nat.lt_of_succ_le hl, ↓reduceDIte]
-        rw [gen d (Nat.le_of_succ_le hl), hz ⟨d, hl⟩, Int.add_zero]
+  have gen : ∀ m, m ≤ 14 → sum14Aux (fun k => if h : k < 14 then f ⟨k, h⟩ else 0) m = 0 := by
+    intro m; induction m with
+    | zero => intro _; rfl
+    | succ d ih =>
+      intro hl; simp only [sum14Aux, Nat.lt_of_succ_le hl, ↓reduceDIte]
+      rw [ih (Nat.le_of_succ_le hl), hz ⟨d, hl⟩, Int.add_zero]
   exact gen 14 (Nat.le_refl 14)
 
 theorem sum14_single (f : Idx14 → Int) (k₀ : Idx14) (hz : ∀ k, k ≠ k₀ → f k = 0) : sum14 f = f k₀ := by
-  have gen : ∀ m ≤ 14, sum14Aux (fun k => if h : k < 14 then f ⟨k, h⟩ else 0) m = if k₀.val < m then f k₀ else 0
-    | 0, _ => rfl
-    | d + 1, hl => by
-        simp only [sum14Aux, Nat.lt_of_succ_le hl, ↓reduceDIte]
-        rw [gen d (Nat.le_of_succ_le hl)]
-        by_cases hd : d = k₀.val
-        · have hk : (⟨d, hl⟩ : Idx14) = k₀ := Fin.ext hd
-          rw [if_neg (by omega), if_pos (by omega), Int.zero_add, hk]
-        · have hne : (⟨d, hl⟩ : Idx14) ≠ k₀ := fun h => hd (congrArg Fin.val h)
-          rw [hz ⟨d, hl⟩ hne, Int.add_zero]
-          by_cases hp : k₀.val < d
-          · rw [if_pos hp, if_pos (by omega)]
-          · rw [if_neg hp, if_neg (by omega)]
-  have h0 := gen 14 (Nat.le_refl 14); rw [if_pos k₀.isLt] at h0; exact h0
+  have gen : ∀ m, m ≤ 14 → sum14Aux (fun k => if h : k < 14 then f ⟨k, h⟩ else 0) m = if k₀.val < m then f k₀ else 0 := by
+    intro m; induction m with
+    | zero => intro _; rfl
+    | succ d ih =>
+      intro hl; simp only [sum14Aux, Nat.lt_of_succ_le hl, ↓reduceDIte]; rw [ih (Nat.le_of_succ_le hl)]
+      by_cases hd : d = k₀.val
+      · have hk : (⟨d, hl⟩ : Idx14) = k₀ := Fin.ext hd
+        rw [ite_eq_right (by omega), ite_eq_left (by omega), Int.zero_add, hk]
+      · have hne : (⟨d, hl⟩ : Idx14) ≠ k₀ := fun h => hd (congrArg Fin.val h)
+        rw [hz ⟨d, hl⟩ hne, Int.add_zero]
+        by_cases hp : k₀.val < d
+        · rw [ite_eq_left hp, ite_eq_left (by omega)]
+        · rw [ite_eq_right hp, ite_eq_right (by omega)]
+  have h0 := gen 14 (Nat.le_refl 14); rw [ite_eq_left k₀.isLt] at h0; exact h0
 
 theorem mul_elemE14 (a b c d i j : Idx14) :
     matMul (elemE14 a b) (elemE14 c d) i j = if b = c then elemE14 a d i j else 0 := by
   dsimp only [matMul, elemE14]
   by_cases hbc : b = c
-  · rw [if_pos hbc, sum14_single _ b (fun k hk => by rw [if_neg (fun h => hk h.2), Int.zero_mul])]
+  · rw [ite_eq_left hbc, sum14_single _ b (fun k hk => by rw [ite_eq_right (fun h => hk h.2), Int.zero_mul])]
     by_cases had : i = a ∧ j = d
-    · rw [if_pos ⟨had.1, rfl⟩, if_pos ⟨hbc, had.2⟩, if_pos had, Int.mul_one]
-    · rw [if_neg had]; by_cases hia : i = a
-      · rw [if_pos ⟨hia, rfl⟩, if_neg (fun h => had ⟨hia, h.2⟩), Int.one_mul]
-      · rw [if_neg (fun h => hia h.1), Int.zero_mul]
-  · rw [if_neg hbc]; apply sum14_zero; intro k
+    · rw [ite_eq_left ⟨had.1, rfl⟩, ite_eq_left ⟨hbc, had.2⟩, ite_eq_left had, Int.mul_one]
+    · rw [ite_eq_right had]; by_cases hia : i = a
+      · rw [ite_eq_left ⟨hia, rfl⟩, ite_eq_right (fun h => had ⟨hia, h.2⟩), Int.one_mul]
+      · rw [ite_eq_right (fun h => hia h.1), Int.zero_mul]
+  · rw [ite_eq_right hbc]; apply sum14_zero; intro k
     by_cases hkb : k = b
-    · rw [if_neg (fun h => hbc (hkb.symm.trans h.1)), Int.mul_zero]
-    · rw [if_neg (fun h => hkb h.2), Int.zero_mul]
+    · rw [ite_eq_right (fun (h : k = c ∧ j = d) => hbc (hkb.symm.trans h.1)), Int.mul_zero]
+    · rw [ite_eq_right (fun (h : i = a ∧ k = b) => hkb h.2), Int.zero_mul]
 
 theorem dReach14_refl (u : Idx14) : DReach14 u u := by
   refine InDyadicSpan.eqv (InDyadicSpan.sub (InDyadicSpan.genL 0) (InDyadicSpan.genL 0)) ?_
-  intro i j; dsimp [dSub, dElemSkew, dOfInt, elemSkew14, matSub, matSmul]; omega
+  intro i j; simp only [dSub, dElemSkew, dOfInt, dL4, elemSkew14, matSub, matSmul, Nat.add_zero, Int.pow_zero, Int.one_mul]; omega
 
 theorem dReach14_symm {u v : Idx14} (h : DReach14 u v) : DReach14 v u := by
   refine InDyadicSpan.eqv (InDyadicSpan.sub (InDyadicSpan.sub (InDyadicSpan.genL 0) (InDyadicSpan.genL 0)) h) ?_
-  intro i j; dsimp [dSub, dElemSkew, dOfInt, elemSkew14, matSub, matSmul]; omega
+  intro i j; simp only [dSub, dElemSkew, dOfInt, dL4, elemSkew14, matSub, matSmul, Nat.add_zero, Int.pow_zero, Int.one_mul]; omega
 
 theorem dReach14_trans {u v w : Idx14} (huv : DReach14 u v) (hvw : DReach14 v w) : DReach14 u w := by
   by_cases huw : u = w
@@ -260,7 +261,7 @@ theorem dReach14_trans {u v w : Idx14} (huv : DReach14 u v) (hvw : DReach14 v w)
   dsimp only [matSub]
   rw [hlin, hlin, mul_elemE14 u v v w, mul_elemE14 u v w v, mul_elemE14 v u v w, mul_elemE14 v u w v,
       mul_elemE14 v w u v, mul_elemE14 v w v u, mul_elemE14 w v u v, mul_elemE14 w v v u]
-  rw [if_pos rfl, if_neg huv_eq, if_neg huw, if_neg hvw_eq,
-      if_neg hvw_eq.symm, if_neg huw.symm, if_neg huv_eq.symm, if_pos rfl]; omega
+  rw [ite_eq_left rfl, ite_eq_right hvw_eq, ite_eq_right huv_eq, ite_eq_right huw,
+      ite_eq_right (Ne.symm huw), ite_eq_right (Ne.symm hvw_eq), ite_eq_right (Ne.symm huv_eq), ite_eq_left rfl]; omega
 
 end CliffordOdd.Reach4Dyadic
