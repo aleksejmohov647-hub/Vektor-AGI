@@ -822,16 +822,17 @@ private theorem shiftRight3_neq_of_lt7_ge7 (a b : Nat) (ha : a < 7) (hb : ¬(b <
 private theorem foldl_trunc7 (m : Nat) (hm7 : 7 ≤ m) (f : Fin m → Int)
     (hz : ∀ k : Fin m, ¬(k.val < 7) → f k = 0) :
     Fin.foldl m (fun acc k => acc + f k) 0 =
-    Fin.foldl 7 (fun acc (k : Fin 7) => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hm7⟩) 0 := by
+    Fin.foldl 7 (fun acc k => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hm7⟩) 0 := by
   have aux : ∀ (lim : Nat) (hl : lim ≤ m), 7 ≤ lim →
-      Fin.foldl lim (fun acc (k : Fin lim) => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 =
-      Fin.foldl 7 (fun acc (k : Fin 7) => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hm7⟩) 0 := by
+      Fin.foldl lim (fun acc k => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 =
+      Fin.foldl 7 (fun acc k => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hm7⟩) 0 := by
     intro lim; induction lim with
     | zero => intro _ h7; omega
     | succ d ih =>
       intro hl h7
       rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
-      have hd_not_lt7 : ¬((⟨d, hl⟩ : Fin m).val < 7) := by dsimp only; omega
+      have hd_not_lt7 : ¬((⟨d, hl⟩ : Fin m).val < 7) := by
+        intro hlt; dsimp only at hlt; omega
       rw [hz ⟨d, hl⟩ hd_not_lt7, Int.add_zero]
       by_cases hd7 : d = 7
       · subst hd7; rfl
@@ -854,9 +855,9 @@ private theorem foldl_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n)
   rw [foldl_trunc7 (workDim n) hn_7 f_n h_zero_n,
       foldl_trunc7 (workDim 4) h4_7 f_4 h_zero_4]
   have gen : ∀ (lim : Nat) (hl7 : lim ≤ 7),
-      Fin.foldl lim (fun acc (k : Fin lim) =>
+      Fin.foldl lim (fun acc k =>
         acc + f_n ⟨k.val, Nat.lt_of_lt_of_le (Nat.lt_of_lt_of_le k.isLt hl7) hn_7⟩) 0 =
-      Fin.foldl lim (fun acc (k : Fin lim) =>
+      Fin.foldl lim (fun acc k =>
         acc + f_4 ⟨k.val, Nat.lt_of_lt_of_le (Nat.lt_of_lt_of_le k.isLt hl7) h4_7⟩) 0 := by
     intro lim; induction lim with
     | zero => intro _; rfl
@@ -908,5 +909,3 @@ theorem matComm_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n) (A B : WorkMat n) (A4 B4 : Wo
 end CliffordOdd.BridgeCliffordSl
 
 #print axioms CliffordOdd.BridgeCliffordSl.matComm_lt7_eq_n4
-
-
