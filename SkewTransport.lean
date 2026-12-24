@@ -1406,20 +1406,23 @@ private theorem elemSym4_9_1_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 9) (wI
   sym4_pole_step 1 (wIdx4 7) (wIdx4 1) (wIdx4 9) (dyadic_reach_symm reach4_1_7)
 
 private theorem elemSym4_9_7_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 9) (wIdx4 7)) :=
-  dyadic_sym_transport (by decide) (by decide) (by decide) elemSym4_9_1_in_span reach4_1_7
+-- Заменить строки 1408–1422 на:
+private theorem elemSym4_9_7_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 9) (wIdx4 7)) :=
+  dyadic_sym_transport (a := wIdx4 9) (b := wIdx4 1) (c := wIdx4 7)
+    (by decide) (by decide) (by decide) elemSym4_9_1_in_span reach4_1_7
 
 -- === [TRANSPORT-BLOCK 6I-2B END] ===
 
-
- (a := wIdx4 11) (b := wIdx4 12) (c := wIdx4 13)
-      (by decide) (by decide) (by decide) elemSym4_11_12_in_span (dyadic_reach_symm reach4_13_12)
-  have cl := dyadic_triangle_closure_of_two_sym_and_reach (a := wIdx4 11) (b := wIdx4 13) (c := wIdx4 12)
-    (by decide) (by decide) (by decide) h11_13 elemSym4_13_12_in_span reach4_13_12
-  exact cl.1
-
--- Замена в конце блока 6I-2B (строка 1409):
-private theorem elemSym4_9_7_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 9) (wIdx4 7)) :=
-  dyadic_sym_transport (by decide) (by decide) (by decide) elemSym4_9_1_in_span reach4_1_7
+-- Заменить reach4_5_12 (строки 1469–1478) на:
+private theorem reach4_5_12 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 12) := by
+  have h4_5_sym : DyadicLieSpan Gen4 (elemSym (wIdx4 4) (wIdx4 5)) :=
+    dyadic_sym_transport (a := wIdx4 4) (b := wIdx4 12) (c := wIdx4 5)
+      (by decide) (by decide) (by decide)
+      elemSym4_4_12_in_span
+      (dyadic_reach_symm (dyadic_reach_of_two_sym (a := wIdx4 4) (b := wIdx4 12) (c := wIdx4 5)
+        (by decide) (by decide) (by decide) elemSym4_4_12_in_span elemSym4_12_5_in_span))
+  exact (dyadic_triangle_closure_of_two_sym_and_reach_ab (a := wIdx4 4) (b := wIdx4 5) (c := wIdx4 12)
+    (by decide) (by decide) (by decide) h4_5_sym elemSym4_5_12_in_span reach4_4_5).2.1
 
 -- === [TRANSPORT-BLOCK 6I-2C-1a START: Замыкание вершин 5 и 4 к корню 12] ===
 
