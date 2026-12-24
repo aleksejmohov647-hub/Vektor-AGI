@@ -345,8 +345,6 @@ namespace CliffordOdd.Reach4Dyadic
 
 open CliffordOdd.MatrixSl14
 
-private abbrev p14 : (∀ i j : Idx14, _) → _ := fun h => h
-
 theorem sym14_5_12_in_span : InDyadicSpan (dElemSym 5 12) := by
   rw [dElemSym_symm]; exact sym14_12_5_in_span
 
@@ -378,13 +376,12 @@ theorem sym14_11_12_in_span : InDyadicSpan (dElemSym 11 12) :=
 theorem sym14_9_1_in_span : InDyadicSpan (dElemSym 9 1) :=
   dSym_pole_step 1 7 1 9 (dReach14_symm reach14_1_7) (by intro i j; revert i j; decide)
 
-theorem sym14_12_6_in_span : InDyadicSpan (dElemSym 12 6) := by
-  have h56 : DReach14 5 6 := dReach_of_two_sym (by decide) (by decide) (by decide) sym14_12_5_in_span sym14_5_6_in_span
-  exact dSym_transport (by decide) (by decide) (by decide) sym14_12_5_in_span h56
-
 theorem reach14_5_12 : DReach14 5 12 := by
+  have hdiag : InDyadicSpan (dOfInt (matSub (elemE14 5 5) (elemE14 6 6))) := by
+    refine InDyadicSpan.eqv (InDyadicSpan.half (InDyadicSpan.comm dQ4_0_in_span sym14_5_6_in_span)) ?_
+    intro i j; revert i j; decide
   have h12_5 : DReach14 12 5 := by
-    refine InDyadicSpan.eqv (InDyadicSpan.half (InDyadicSpan.comm dQ4_0_in_span sym14_12_6_in_span)) ?_; intro i j; revert i j; decide
+    refine InDyadicSpan.eqv (InDyadicSpan.comm hdiag sym14_12_5_in_span) ?_; intro i j; revert i j; decide
   exact dReach14_symm h12_5
 
 theorem sym14_3_12_in_span : InDyadicSpan (dElemSym 3 12) :=
@@ -433,14 +430,13 @@ theorem reach14_0_12 : DReach14 0 12 :=
   dReach_sym_pole_step 1 2 12 0 sym14_2_12_in_span (by intro i j; revert i j; decide)
 
 theorem reach14_all (u v : Idx14) : DReach14 u v := by
-  have to12 : ∀ w : Idx14, DReach14 w 12 := by
-    intro w; rcases w with ⟨k, hk⟩
-    match k with
+  have to12 : ∀ w : Idx14, DReach14 w 12 := fun w => match w.val with
 
-    | 0 => exact reach14_0_12 | 1 => exact reach14_1_12 | 2 => exact reach14_2_12 | 3 => exact reach14_3_12
-    | 4 => exact reach14_4_12 | 5 => exact reach14_5_12 | 6 => exact dReach14_symm reach14_12_6
-    | 7 => exact reach14_7_12 | 8 => exact reach14_8_12 | 9 => exact reach14_9_12 | 10 => exact reach14_10_12
-    | 11 => exact reach14_11_12 | 12 => exact dReach14_refl 12 | 13 => exact reach14_13_12 | _ + 14 => omega
+    | 0 => reach14_0_12 | 1 => reach14_1_12 | 2 => reach14_2_12 | 3 => reach14_3_12
+    | 4 => reach14_4_12 | 5 => reach14_5_12 | 6 => dReach14_symm reach14_12_6
+    | 7 => reach14_7_12 | 8 => reach14_8_12 | 9 => reach14_9_12 | 10 => reach14_10_12
+    | 11 => reach14_11_12 | 12 => dReach14_refl 12 | 13 => reach14_13_12
+    | _ + 14 => by have hk := w.isLt; omega
   exact dReach14_trans (to12 u) (dReach14_symm (to12 v))
 
 end CliffordOdd.Reach4Dyadic
