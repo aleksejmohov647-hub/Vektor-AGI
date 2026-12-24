@@ -377,7 +377,7 @@ theorem sym14_9_1_in_span : InDyadicSpan (dElemSym 9 1) :=
   dSym_pole_step 1 7 1 9 (dReach14_symm reach14_1_7) (by intro i j; revert i j; decide)
 
 theorem reach14_5_12 : DReach14 5 12 := by
-  have hdiag : InDyadicSpan (dOfInt (matSub (elemE14 5 5) (elemE14 6 6))) := by
+  have hdiag : InDyadicSpan (dOfInt (matSub (elemE14 6 6) (elemE14 5 5))) := by
     refine InDyadicSpan.eqv (InDyadicSpan.half (InDyadicSpan.comm dQ4_0_in_span sym14_5_6_in_span)) ?_
     intro i j; revert i j; decide
   have h12_5 : DReach14 12 5 := by
@@ -430,13 +430,13 @@ theorem reach14_0_12 : DReach14 0 12 :=
   dReach_sym_pole_step 1 2 12 0 sym14_2_12_in_span (by intro i j; revert i j; decide)
 
 theorem reach14_all (u v : Idx14) : DReach14 u v := by
-  have to12 : ∀ w : Idx14, DReach14 w 12 := fun w => match w.val with
+  have to12 : ∀ w : Idx14, DReach14 w 12 := fun
 
-    | 0 => reach14_0_12 | 1 => reach14_1_12 | 2 => reach14_2_12 | 3 => reach14_3_12
-    | 4 => reach14_4_12 | 5 => reach14_5_12 | 6 => dReach14_symm reach14_12_6
-    | 7 => reach14_7_12 | 8 => reach14_8_12 | 9 => reach14_9_12 | 10 => reach14_10_12
-    | 11 => reach14_11_12 | 12 => dReach14_refl 12 | 13 => reach14_13_12
-    | _ + 14 => by have hk := w.isLt; omega
+    | ⟨0, _⟩ => reach14_0_12 | ⟨1, _⟩ => reach14_1_12 | ⟨2, _⟩ => reach14_2_12 | ⟨3, _⟩ => reach14_3_12
+    | ⟨4, _⟩ => reach14_4_12 | ⟨5, _⟩ => reach14_5_12 | ⟨6, _⟩ => dReach14_symm reach14_12_6
+    | ⟨7, _⟩ => reach14_7_12 | ⟨8, _⟩ => reach14_8_12 | ⟨9, _⟩ => reach14_9_12 | ⟨10, _⟩ => reach14_10_12
+    | ⟨11, _⟩ => reach14_11_12 | ⟨12, _⟩ => dReach14_refl 12 | ⟨13, _⟩ => reach14_13_12
+    | ⟨_ + 14, hk⟩ => by omega
   exact dReach14_trans (to12 u) (dReach14_symm (to12 v))
 
 end CliffordOdd.Reach4Dyadic
