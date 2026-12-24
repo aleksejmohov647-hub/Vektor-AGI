@@ -186,24 +186,57 @@ theorem reach14_12_6 : DReach14 12 6 := by
 theorem reach14_1_7 : DReach14 1 7 := by
   refine InDyadicSpan.eqv (InDyadicSpan.sub witness_crossComm_123 reach14_12_6) ?_; intro i j; revert i j; decide
 
--- Файл: TestReach4_6I2C.lean [Модуль 2.2: Алгебраические законы транспорта и полюсной шаг над DyadicMat14]
+-- Файл: TestReach4_6I2C.lean [Модуль 2.2: Символьные законы транспорта над DyadicMat14]
 namespace CliffordOdd.Reach4Dyadic
 
 open CliffordOdd.MatrixSl14
 
-theorem elemSym14_symm (u v : Idx14) : elemSym14 u v = elemSym14 v u := by
-  funext i j; dsimp only [elemSym14, matAdd]; exact Int.add_comm _ _
+theorem sum14_zero (f : Idx14 → Int) (hz : ∀ k, f k = 0) : sum14 f = 0 := by
+  have gen : ∀ m ≤ 14, sum14Aux (fun k => if h : k < 14 then f ⟨k, h⟩ else 0) m = 0
+    | 0, _ => rfl
+    | d + 1, hl => by
+        simp only [sum14Aux, Nat.lt_of_succ_le hl, ↓reduceDIte]
+        rw [gen d (Nat.le_of_succ_le hl), hz ⟨d, hl⟩, Int.add_zero]
+  exact gen 14 (Nat.le_refl 14)
 
-theorem dElemSym_symm (u v : Idx14) : dElemSym u v = dElemSym v u :=
-  congrArg dOfInt (elemSym14_symm u v)
+theorem sum14_single (f : Idx14 → Int) (k₀ : Idx14) (hz : ∀ k, k ≠ k₀ → f k = 0) : sum14 f = f k₀ := by
+  have gen : ∀ m ≤ 14, sum14Aux (fun k => if h : k < 14 then f ⟨k, h⟩ else 0) m = if k₀.val < m then f k₀ else 0
+    | 0, _ => rfl
+    | d + 1, hl => by
+        simp only [sum14Aux, Nat.lt_of_succ_le hl, ↓reduceDIte]
+        rw [gen d (Nat.le_of_succ_le hl)]
+        by_cases hd : d = k₀.val
+        · have hk : (⟨d, hl⟩ : Idx14) = k₀ := Fin.ext hd
+          rw [if_neg (by omega), if_pos (by omega), Int.zero_add, hk]
+        · have hne : (⟨d, hl⟩ : Idx14) ≠ k₀ := fun h => hd (congrArg Fin.val h)
+          rw [hz ⟨d, hl⟩ hne, Int.add_zero]
+          by_cases hp : k₀.val < d
+          · rw [if_pos hp, if_pos (by omega)]
+          · rw [if_neg hp, if_neg (by omega)]
+  have h0 := gen 14 (Nat.le_refl 14); rw [if_pos k₀.isLt] at h0; exact h0
+
+theorem mul_elemE14 (a b c d i j : Idx14) :
+    matMul (elemE14 a b) (elemE14 c d) i j = if b = c then elemE14 a d i j else 0 := by
+  dsimp only [matMul, elemE14]
+  by_cases hbc : b = c
+  · rw [if_pos hbc, sum14_single _ b (fun k hk => by rw [if_neg (fun h => hk h.2), Int.zero_mul])]
+    by_cases had : i = a ∧ j = d
+    · rw [if_pos ⟨had.1, rfl⟩, if_pos ⟨hbc, had.2⟩, if_pos had, Int.mul_one]
+    · rw [if_neg had]; by_cases hia : i = a
+      · rw [if_pos ⟨hia, rfl⟩, if_neg (fun h => had ⟨hia, h.2⟩), Int.one_mul]
+      · rw [if_neg (fun h => hia h.1), Int.zero_mul]
+  · rw [if_neg hbc]; apply sum14_zero; intro k
+    by_cases hkb : k = b
+    · rw [if_neg (fun h => hbc (hkb.symm.trans h.1)), Int.mul_zero]
+    · rw [if_neg (fun h => hkb h.2), Int.zero_mul]
 
 theorem dReach14_refl (u : Idx14) : DReach14 u u := by
   refine InDyadicSpan.eqv (InDyadicSpan.sub (InDyadicSpan.genL 0) (InDyadicSpan.genL 0)) ?_
-  intro i j; revert u i j; decide
+  intro i j; dsimp [dSub, dElemSkew, dOfInt, elemSkew14, matSub, matSmul]; omega
 
 theorem dReach14_symm {u v : Idx14} (h : DReach14 u v) : DReach14 v u := by
   refine InDyadicSpan.eqv (InDyadicSpan.sub (InDyadicSpan.sub (InDyadicSpan.genL 0) (InDyadicSpan.genL 0)) h) ?_
-  clear h; intro i j; revert u v i j; decide
+  intro i j; dsimp [dSub, dElemSkew, dOfInt, elemSkew14, matSub, matSmul]; omega
 
 theorem dReach14_trans {u v w : Idx14} (huv : DReach14 u v) (hvw : DReach14 v w) : DReach14 u w := by
   by_cases huw : u = w
@@ -213,31 +246,21 @@ theorem dReach14_trans {u v w : Idx14} (huv : DReach14 u v) (hvw : DReach14 v w)
   by_cases hvw_eq : v = w
   · rw [← hvw_eq]; exact huv
   refine InDyadicSpan.eqv (InDyadicSpan.comm huv hvw) ?_
-  clear huv hvw; intro i j; revert u v w i j; decide
-
-theorem dSym_transport {a b c : Idx14} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
-    (hsym : InDyadicSpan (dElemSym a b)) (hreach : DReach14 b c) : InDyadicSpan (dElemSym a c) := by
-  refine InDyadicSpan.eqv (InDyadicSpan.comm hsym hreach) ?_
-  clear hsym hreach; intro i j; revert a b c i j; decide
-
-theorem dSym_transport_left {a b c : Idx14} (hab : a ≠ b) (hcb : c ≠ b) (hac : a ≠ c)
-    (hsym : InDyadicSpan (dElemSym a b)) (hreach : DReach14 a c) : InDyadicSpan (dElemSym c b) := by
-  rw [dElemSym_symm] at hsym ⊢
-  exact dSym_transport hab.symm hcb.symm hac hsym hreach
-
-theorem dReach_of_two_sym {a b c : Idx14} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
-    (h1 : InDyadicSpan (dElemSym a b)) (h2 : InDyadicSpan (dElemSym b c)) : DReach14 a c := by
-  refine InDyadicSpan.eqv (InDyadicSpan.comm h1 h2) ?_
-  clear h1 h2; intro i j; revert a b c i j; decide
-
-theorem dSym_pole_step (a : Fin 4) (u v u' : Idx14) (hreach : DReach14 u v)
-    (heq : dEq (dBracket (dL4 a) (dElemSkew u v)) (dElemSym u' v) := by intro i j; decide) :
-    InDyadicSpan (dElemSym u' v) :=
-  InDyadicSpan.eqv (InDyadicSpan.comm (InDyadicSpan.genL a) hreach) heq
-
-theorem dReach_sym_pole_step (a : Fin 4) (u v u' : Idx14) (hsym : InDyadicSpan (dElemSym u v))
-    (heq : dEq (dBracket (dL4 a) (dElemSym u v)) (dElemSkew u' v) := by intro i j; decide) :
-    DReach14 u' v :=
-  InDyadicSpan.eqv (InDyadicSpan.comm (InDyadicSpan.genL a) hsym) heq
+  intro i j; dsimp [dBracket, dElemSkew, dOfInt, bracket, elemSkew14]
+  have hlin : ∀ A B C D : Mat14, matMul (matSub A B) (matSub C D) i j =
+      (matMul A C i j - matMul A D i j) - (matMul B C i j - matMul B D i j) := by
+    intro A B C D; dsimp only [matMul, matSub, sum14]
+    have hs : (fun k => if h : k < 14 then (A i ⟨k, h⟩ - B i ⟨k, h⟩) * (C ⟨k, h⟩ j - D ⟨k, h⟩ j) else 0) =
+        (fun k => ((if h : k < 14 then A i ⟨k, h⟩ * C ⟨k, h⟩ j else 0) - (if h : k < 14 then A i ⟨k, h⟩ * D ⟨k, h⟩ j else 0)) -
+                  ((if h : k < 14 then B i ⟨k, h⟩ * C ⟨k, h⟩ j else 0) - (if h : k < 14 then B i ⟨k, h⟩ * D ⟨k, h⟩ j else 0))) := by
+      funext k; by_cases hk : k < 14
+      · simp only [hk, ↓reduceDIte]; rw [Int.sub_mul, Int.mul_sub, Int.mul_sub]
+      · simp [hk]
+    rw [hs, sum14Aux_sub, sum14Aux_sub, sum14Aux_sub]
+  dsimp only [matSub]
+  rw [hlin, hlin, mul_elemE14 u v v w, mul_elemE14 u v w v, mul_elemE14 v u v w, mul_elemE14 v u w v,
+      mul_elemE14 v w u v, mul_elemE14 v w v u, mul_elemE14 w v u v, mul_elemE14 w v v u]
+  rw [if_pos rfl, if_neg huv_eq, if_neg huw, if_neg hvw_eq,
+      if_neg hvw_eq.symm, if_neg huw.symm, if_neg huv_eq.symm, if_pos rfl]; omega
 
 end CliffordOdd.Reach4Dyadic
