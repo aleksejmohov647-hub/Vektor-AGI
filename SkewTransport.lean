@@ -920,38 +920,73 @@ theorem comm_compressedQ_elemSym_pole_entry {n : Nat} (F : Cochain2 n) (a : Fin 
     rw [hu_step] at hinv; omega
   dsimp only [elemE]
   by_cases hjv : j = v
-  · rw [ite_eq_left hjv]
-    by_cases hiu' : i = u'
+  · by_cases hiu' : i = u'
     · have hiv : i ≠ v := fun h => huv' (hiu'.symm.trans h)
       have hju' : j ≠ u' := fun h => huv' (hjv.symm.trans h).symm
-      rw [ite_eq_left (hstep1_of hiu'), ite_eq_right hiv,
+      have hnot_iu : i ≠ u := fun h => by
+        have hstep := hstep1_of hiu'
+        rw [h] at hstep
+        have hself : ((1 <<< a.val) ^^^ (u.val + 1)) ^^^ (u.val + 1) = (u.val + 1) ^^^ (u.val + 1) :=
+          congrArg (· ^^^ (u.val + 1)) hstep
+        rw [Nat.xor_assoc, Nat.xor_self, Nat.xor_zero, Nat.xor_self, Nat.shiftLeft_eq, Nat.one_mul] at hself
+        have hpos : 0 < 2 ^ a.val := Nat.two_pow_pos a.val
+        omega
+      rw [ite_eq_left hjv, ite_eq_left (hstep1_of hiu'),
+          ite_eq_right hnot_iu, ite_eq_right hiv,
           ite_eq_left ⟨hiu', hjv⟩, ite_eq_right (fun h => hiv h.1), hQ_u]
       omega
     · have hnot1 : ¬(((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1) := fun h => hiu' (hstep1_to h)
-      rw [ite_eq_right hnot1, ite_eq_right (fun h => hiu' h.1)]
+      have hju' : j ≠ u' := fun h => huv' (hjv.symm.trans h).symm
+      rw [ite_eq_left hjv, ite_eq_right hnot1,
+          ite_eq_right (fun h => hiu' h.1), ite_eq_right (fun h => hju' h.2)]
       by_cases hiv : i = v
-      · have hju' : j ≠ u' := fun h => huv' (hjv.symm.trans h).symm
-        rw [ite_eq_left hiv, ite_eq_right (fun h => hju' h.2), ite_eq_right (fun h => hju' h.2)]
+      · have hiu : i ≠ u := fun h => hv_pole u (by rw [← hiv, h])
+        rw [ite_eq_right hiu, ite_eq_left hiv]
         omega
-      · rw [ite_eq_right hiv, ite_eq_right (fun h => hiv h.1)]
-        omega
-  · rw [ite_eq_right hjv, ite_eq_right (fun h => hjv h.2)]
-    by_cases hiv : i = v
-    · rw [ite_eq_left hiv]
-      by_cases hju' : j = u'
+      · by_cases hiu : i = u
+        · rw [ite_eq_left hiu, ite_eq_right hiv]
+          omega
+        · rw [ite_eq_right hiu, ite_eq_right hiv]
+          omega
+  · by_cases hiv : i = v
+    · by_cases hju' : j = u'
       · have hcube : cubeIdxOfWork j = cubeIdxOfWork u' := congrArg cubeIdxOfWork hju'
-        rw [ite_eq_left (hstep4_of hju'), ite_eq_left ⟨hiv, hju'⟩, hcube, hQ_u']
+        have hnot_ju : j ≠ u := fun h => by
+          have hstep := hstep4_of hju'
+          rw [h] at hstep
+          have hself : ((1 <<< a.val) ^^^ (u.val + 1)) ^^^ (u.val + 1) = (u.val + 1) ^^^ (u.val + 1) :=
+            congrArg (· ^^^ (u.val + 1)) hstep
+          rw [Nat.xor_assoc, Nat.xor_self, Nat.xor_zero, Nat.xor_self, Nat.shiftLeft_eq, Nat.one_mul] at hself
+          have hpos : 0 < 2 ^ a.val := Nat.two_pow_pos a.val
+          omega
+        have hiu : i ≠ u := fun h => hv_pole u (by rw [← hiv, h])
+        rw [ite_eq_right hjv, ite_eq_right hnot_ju,
+            ite_eq_right hiu, ite_eq_left hiv, ite_eq_left (hstep4_of hju'),
+            ite_eq_right (fun h => hjv h.2), ite_eq_left ⟨hiv, hju'⟩, hcube, hQ_u']
         omega
       · have hnot4 : ¬(((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1) := fun h => hju' (hstep4_to h)
-        rw [ite_eq_right hnot4, ite_eq_right (fun h => hju' h.2)]
-        omega
-    · rw [ite_eq_right hiv, ite_eq_right (fun h => hiv h.1)]
-      omega
+        have hiu : i ≠ u := fun h => hv_pole u (by rw [← hiv, h])
+        rw [ite_eq_right hjv,
+            ite_eq_right hiu, ite_eq_left hiv, ite_eq_right hnot4,
+            ite_eq_right (fun h => hjv h.2), ite_eq_right (fun h => hju' h.2)]
+        by_cases hju : j = u
+        · rw [ite_eq_left hju]
+          omega
+        · rw [ite_eq_right hju]
+          omega
+    · rw [ite_eq_right hjv, ite_eq_right hiv,
+          ite_eq_right (fun h => hjv h.2), ite_eq_right (fun h => hiv h.1)]
+      by_cases hju : j = u
+      · by_cases hiu : i = u
+        · rw [ite_eq_left hju, ite_eq_left hiu]
+          omega
+        · rw [ite_eq_left hju, ite_eq_right hiu]
+          omega
+      · by_cases hiu : i = u
+        · rw [ite_eq_right hju, ite_eq_left hiu]
+          omega
+        · rw [ite_eq_right hju, ite_eq_right hiu]
+          omega
 
 -- === [TRANSPORT-BLOCK 6G END] ===
-
-end CliffordOdd.SkewTransport
-
-#print axioms CliffordOdd.SkewTransport.comm_compressedQ_elemSym_pole_entry
-
 
