@@ -1457,12 +1457,28 @@ private theorem elemSym4_4_12_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 4) (w
     (by decide) (by decide) (by decide) elemSym4_4_6_in_span (dyadic_reach_symm reach4_12_6)
 
 private theorem reach4_5_12 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 12) := by
-  have h4_5_sym : DyadicLieSpan Gen4 (elemSym (wIdx4 4) (wIdx4 5)) :=
-    dyadic_sym_transport (a := wIdx4 4) (b := wIdx4 12) (c := wIdx4 5)
+  have h6_4 : DyadicLieSpan Gen4 (elemSym (wIdx4 6) (wIdx4 4)) := by
+    rw [elemSym_symm]; exact elemSym4_4_6_in_span
+  have h4_6 : DyadicSkewReach Gen4 (wIdx4 4) (wIdx4 6) :=
+    dyadic_reach_of_two_sym (a := wIdx4 4) (b := wIdx4 5) (c := wIdx4 6)
       (by decide) (by decide) (by decide)
-      elemSym4_4_12_in_span
-      (dyadic_reach_symm (dyadic_reach_of_two_sym (a := wIdx4 4) (b := wIdx4 12) (c := wIdx4 5)
-        (by decide) (by decide) (by decide) elemSym4_4_12_in_span elemSym4_12_5_in_span))
+      (by
+        have h5_4 : DyadicLieSpan Gen4 (elemSym (wIdx4 5) (wIdx4 4)) :=
+          dyadic_sym_transport (a := wIdx4 5) (b := wIdx4 6) (c := wIdx4 4)
+            (by decide) (by decide) (by decide)
+            elemSym4_5_6_in_span
+            (dyadic_reach_of_two_sym (a := wIdx4 6) (b := wIdx4 5) (c := wIdx4 4)
+              (by decide) (by decide) (by decide)
+              (by rw [elemSym_symm]; exact elemSym4_5_6_in_span)
+              (dyadic_reach_of_two_sym (a := wIdx4 5) (b := wIdx4 6) (c := wIdx4 4)
+                (by decide) (by decide) (by decide) elemSym4_5_6_in_span h6_4)))
+        rw [elemSym_symm]; exact h5_4)
+      elemSym4_5_6_in_span
+  have h6_5 : DyadicSkewReach Gen4 (wIdx4 6) (wIdx4 5) :=
+    dyadic_reach_trans gen4_nonempty (dyadic_reach_symm h4_6) reach4_4_5
+  have h4_5_sym : DyadicLieSpan Gen4 (elemSym (wIdx4 4) (wIdx4 5)) :=
+    dyadic_sym_transport (a := wIdx4 4) (b := wIdx4 6) (c := wIdx4 5)
+      (by decide) (by decide) (by decide) elemSym4_4_6_in_span h6_5
   exact (dyadic_triangle_closure_of_two_sym_and_reach_ab (a := wIdx4 4) (b := wIdx4 5) (c := wIdx4 12)
     (by decide) (by decide) (by decide) h4_5_sym elemSym4_5_12_in_span reach4_4_5).2.1
 
