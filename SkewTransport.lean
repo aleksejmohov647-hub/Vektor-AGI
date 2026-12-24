@@ -1201,8 +1201,11 @@ private theorem reach4_3_6 : DyadicSkewReach Gen4 (wIdx4 3) (wIdx4 6) :=
   dyadic_reach_of_two_sym (by decide) (by decide) (by decide)
     elemSym4_3_5_in_span elemSym4_5_6_in_span
 
--- === [TRANSPORT-BLOCK 6I-0 START: Универсальные леммы треугольника и символьного полюсного выхода] ===
+-- === [TRANSPORT-BLOCK 6I-0A START: Абстрактная геометрия переноса и треугольного замыкания] ===
 
+/-- Левосторонний перенос симметрического ребра вдоль графа вращений:
+    если есть симметрический блок `elemSym a b` и вращение `a ~ c` (`a, b, c` попарно различны),
+    то в `DyadicLieSpan Gen` появляется `elemSym c b`. -/
 theorem dyadic_sym_transport_left {m : Nat} {Gen : Mat m → Prop}
     {a b c : Fin m} (hab : a ≠ b) (hcb : c ≠ b) (hac : a ≠ c)
     (hsym : DyadicLieSpan Gen (elemSym a b))
@@ -1214,6 +1217,10 @@ theorem dyadic_sym_transport_left {m : Nat} {Gen : Mat m → Prop}
     dyadic_sym_transport hab.symm hcb.symm hac hba hreach
   rw [elemSym_symm]; exact hbc
 
+/-- **Треугольное замыкание по смежному ребру `b ~ c`:**
+    из двух смежных симметрических блоков `elemSym a b`, `elemSym b c`
+    и ребра вращения `b ~ c` выводятся все недостающие связи треугольника:
+    `a ~ c`, `a ~ b` и `elemSym a c` (без требования непустоты `Gen`). -/
 theorem dyadic_triangle_closure_of_two_sym_and_reach {m : Nat} {Gen : Mat m → Prop}
     {a b c : Fin m} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
     (hsym_ab : DyadicLieSpan Gen (elemSym a b))
@@ -1231,96 +1238,26 @@ theorem dyadic_triangle_closure_of_two_sym_and_reach {m : Nat} {Gen : Mat m → 
       (by rw [elemSym_symm]; exact hsym_bc)
   exact ⟨hreach_ac, hreach_ab, hsym_ac⟩
 
-theorem dyadic_reach_of_sym_L_pole_one {n : Nat} (F : Cochain2 n) (a : Fin n)
-    (u v u' : WorkIdx n) (s : Int) (hs : s = 1 ∨ s = -1)
-    (hsym : DyadicLieSpan (CompressedGen F) (elemSym u v))
-    (hu_step : ((1 <<< a.val) ^^^ (u.val + 1)) = u'.val + 1)
-    (hv_pole : ∀ w : WorkIdx n, ((1 <<< a.val) ^^^ (w.val + 1)) ≠ v.val + 1)
-    (hF_u : F (basisVec n a) (cubeIdxOfWork u) = s)
-    (hF_u' : F (basisVec n a) (cubeIdxOfWork u') = -s) :
-    DyadicSkewReach (CompressedGen F) u' v := by
-  refine ⟨0, ?_⟩
-  have hc := DyadicLieSpan.comm (DyadicLieSpan.of_gen (CompressedGen.left a)) hsym
-  have hval : matComm (compressedL F a) (elemSym u v) = matSmul s (elemSkew u' v) := by
-    have huv' : u' ≠ v := fun h => hv_pole u (by rw [hu_step, h])
-    have hu'_step : ((1 <<< a.val) ^^^ (u'.val + 1)) = u.val + 1 := by
-      rw [← hu_step, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
-    have hvp_i : ∀ i : WorkIdx n, ((1 <<< a.val) ^^^ (v.val + 1)) ≠ i.val + 1 := by
-      intro i h
-      have hinv : ((1 <<< a.val) ^^^ (i.val + 1)) = v.val + 1 := by
-        rw [← h, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
-      exact hv_pole i hinv
-    funext i j
-    rw [matComm_elemSym_apply]
-    have hL_iv : compressedL F a i v = 0 := by
-      dsimp only [compressedL]
-      rw [ite_eq_right (by rw [beq_eq_false_iff_ne.mpr (hvp_i i)]; exact Bool.false_ne_true)]
-    have hL_vj : compressedL F a v j = 0 := by
-      dsimp only [compressedL]
-      rw [ite_eq_right (by rw [beq_eq_false_iff_ne.mpr (hv_pole j)]; exact Bool.false_ne_true)]
-    rw [hL_iv, hL_vj]
-    have hterm_ju : (if j = u then (0 : Int) else 0) = 0 := by by_cases h : j = u <;> simp [h]
-    have hterm_iu : (if i = u then (0 : Int) else 0) = 0 := by by_cases h : i = u <;> simp [h]
-    rw [hterm_ju, hterm_iu]
-    dsimp only [matSmul, elemSkew, matSub, elemE, compressedL, basisVec, cubeIdxOfWork]
-    by_cases hjv : j = v
-    · by_cases hiu' : i = u'
-      · have hiv : i ≠ v := fun h => huv' (hiu'.symm.trans h)
-        have hstep : (((1 <<< a.val) ^^^ (u.val + 1)) == i.val + 1) = true :=
-          beq_iff_eq.mpr (by rw [hu_step, hiu'])
-        rw [ite_eq_left hjv, ite_eq_left (by rw [hstep]), hF_u,
-            ite_eq_right hiv, ite_eq_left ⟨hiu', hjv⟩, ite_eq_right (fun h => hiv h.1)]
-        omega
-      · have hnot1 : (((1 <<< a.val) ^^^ (u.val + 1)) == i.val + 1) = false :=
-          beq_eq_false_iff_ne.mpr (fun h => hiu' (Fin.ext (by rw [hu_step] at h; omega)))
-        have hju' : j ≠ u' := fun h => huv' (hjv.symm.trans h).symm
-        have hl1 : (if j = v then (if (((1 <<< a.val) ^^^ (u.val + 1)) == i.val + 1) = true then _ else 0) else 0) = 0 := by
-          rw [ite_eq_left hjv, ite_eq_right (by rw [hnot1]; exact Bool.false_ne_true)]
-        have hl4 : (if i = v then (if (((1 <<< a.val) ^^^ (j.val + 1)) == u.val + 1) = true then _ else 0) else 0) = 0 := by
-          by_cases hiv : i = v
-          · have hnot4 : (((1 <<< a.val) ^^^ (j.val + 1)) == u.val + 1) = false :=
-              beq_eq_false_iff_ne.mpr (fun h => hju' (Fin.ext (by
-                have hinv : ((1 <<< a.val) ^^^ (u.val + 1)) = j.val + 1 := by
-                  rw [← h, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
-                rw [hu_step] at hinv; omega)))
-            rw [ite_eq_left hiv, ite_eq_right (by rw [hnot4]; exact Bool.false_ne_true)]
-          · exact ite_eq_right hiv
-        rw [hl1, hl4, ite_eq_right (fun h => hiu' h.1), ite_eq_right (fun h => hju' h.2)]
-        omega
-    · by_cases hiv : i = v
-      · by_cases hju' : j = u'
-        · have hstep : (((1 <<< a.val) ^^^ (j.val + 1)) == u.val + 1) = true :=
-            beq_iff_eq.mpr (by rw [hju', hu'_step])
-          have hcube : (⟨j.val + 1, by have hj := j.isLt; dsimp only [workDim] at hj; omega⟩ : CubeIdx n) =
-              ⟨u'.val + 1, by have hu' := u'.isLt; dsimp only [workDim] at hu'; omega⟩ :=
-            Fin.ext (by rw [hju'])
-          rw [ite_eq_right hjv, ite_eq_left hiv, ite_eq_left (by rw [hstep]), hcube, hF_u',
-              ite_eq_right (fun h => hjv h.2), ite_eq_left ⟨hiv, hju'⟩]
-          omega
-        · have hnot4 : (((1 <<< a.val) ^^^ (j.val + 1)) == u.val + 1) = false :=
-            beq_eq_false_iff_ne.mpr (fun h => hju' (Fin.ext (by
-              have hinv : ((1 <<< a.val) ^^^ (u.val + 1)) = j.val + 1 := by
-                rw [← h, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
-              rw [hu_step] at hinv; omega)))
-          rw [ite_eq_right hjv, ite_eq_left hiv, ite_eq_right (by rw [hnot4]; exact Bool.false_ne_true),
-              ite_eq_right (fun h => hjv h.2), ite_eq_right (fun h => hju' h.2)]
-          omega
-      · rw [ite_eq_right hjv, ite_eq_right hiv,
-            ite_eq_right (fun h => hjv h.2), ite_eq_right (fun h => hiv h.1)]
-        omega
-  rw [hval] at hc
-  have hunit : DyadicLieSpan (CompressedGen F) (elemSkew u' v) := by
-    rcases hs with rfl | rfl
-    · have hpos : matSmul 1 (elemSkew u' v) = elemSkew u' v := by
-        funext p q; dsimp only [matSmul]; omega
-      rw [hpos] at hc; exact hc
-    · have hneg : matSmul (-1) (matSmul (-1) (elemSkew u' v)) = elemSkew u' v := by
-        funext p q; dsimp only [matSmul]; omega
-      have h2 := DyadicLieSpan.smul (-1) hc
-      rw [hneg] at h2; exact h2
-  have hzero : matSmul (Int.ofNat (2 ^ 0)) (elemSkew u' v) = elemSkew u' v := by
-    funext p q; dsimp only [matSmul]; change (1 : Int) * _ = _; omega
-  rw [hzero]
-  exact hunit
+/-- **Двойственное треугольное замыкание по корневому ребру `a ~ b`:**
+    из двух смежных симметрических блоков `elemSym a b`, `elemSym b c`
+    и корневого ребра вращения `a ~ b` выводятся все недостающие связи треугольника:
+    `a ~ c`, `b ~ c` и `elemSym a c` (без требования непустоты `Gen`). -/
+theorem dyadic_triangle_closure_of_two_sym_and_reach_ab {m : Nat} {Gen : Mat m → Prop}
+    {a b c : Fin m} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
+    (hsym_ab : DyadicLieSpan Gen (elemSym a b))
+    (hsym_bc : DyadicLieSpan Gen (elemSym b c))
+    (hreach_ab : DyadicSkewReach Gen a b) :
+    DyadicSkewReach Gen a c ∧
+    DyadicSkewReach Gen b c ∧
+    DyadicLieSpan Gen (elemSym a c) := by
+  have hsym_cb : DyadicLieSpan Gen (elemSym c b) := by
+    rw [elemSym_symm]; exact hsym_bc
+  have hsym_ba : DyadicLieSpan Gen (elemSym b a) := by
+    rw [elemSym_symm]; exact hsym_ab
+  have hreach_ba : DyadicSkewReach Gen b a := dyadic_reach_symm hreach_ab
+  have hcl := dyadic_triangle_closure_of_two_sym_and_reach
+    hbc.symm hac.symm hab.symm hsym_cb hsym_ba hreach_ba
+  refine ⟨dyadic_reach_symm hcl.1, dyadic_reach_symm hcl.2.1, ?_⟩
+  rw [elemSym_symm]; exact hcl.2.2
 
--- === [TRANSPORT-BLOCK 6I-0 END] ===
+-- === [TRANSPORT-BLOCK 6I-0A END] ===
