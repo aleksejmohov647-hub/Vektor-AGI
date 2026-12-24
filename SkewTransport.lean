@@ -1238,11 +1238,11 @@ private theorem elemSym4_0_12_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 0) (w
   dyadic_sym_transport (by decide) (by decide) (by decide) elemSym4_0_4_in_span
     (dyadic_reach_trans gen4_nonempty reach4_4_3 reach4_3_12)
 
--- 7. Аннигиляция `12` на полюсе `ω = 15` по `L4 1` выводит в вершину `2`: `[L4 1, elemSym 0 12] = -1 • elemSkew 2 12`:
+-- 7. Аннигиляция `12` на полюсе `ω = 15` по `L4 1` выводит в вершину `2`: `[L4 1, elemSym 0 12] = elemSkew 2 12`:
 private theorem reach4_2_12 : DyadicSkewReach Gen4 (wIdx4 2) (wIdx4 12) := by
   refine ⟨0, ?_⟩
-  have hc := DyadicLieSpan.smul (-1) (DyadicLieSpan.comm (L4_in_span 1) elemSym4_0_12_in_span)
-  have hval : matSmul (-1) (matComm (L4 1) (elemSym (wIdx4 0) (wIdx4 12))) =
+  have hc := DyadicLieSpan.comm (L4_in_span 1) elemSym4_0_12_in_span
+  have hval : matComm (L4 1) (elemSym (wIdx4 0) (wIdx4 12)) =
       matSmul (Int.ofNat (2 ^ 0)) (elemSkew (wIdx4 2) (wIdx4 12)) := by
     funext i j; revert i j; decide
   rw [hval] at hc
