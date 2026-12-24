@@ -1410,4 +1410,121 @@ private theorem elemSym4_9_7_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 9) (wI
 
 -- === [TRANSPORT-BLOCK 6I-2B END] ===
 
+-- === [TRANSPORT-BLOCK 6I-2C START: Полное замыкание всех 14 вершин базы n = 4] ===
+
+-- 1. Вершина 5 -> 12 (треугольное замыкание elemSym 3 5, elemSym 5 6 и ребра 3 ~ 6):
+private theorem reach4_5_12 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 12) := by
+  have cl := dyadic_triangle_closure_of_two_sym_and_reach_ab (by decide) (by decide) (by decide)
+    elemSym4_3_5_in_span elemSym4_5_6_in_span
+    (by
+      -- Из elemSym 3 5 и elemSym 5 6 сразу получаем 3 ~ 6, а с 3 ~ 6 замыкаем 5 ~ 6:
+      exact dyadic_reach_of_two_sym (by decide) (by decide) (by decide)
+        elemSym4_3_5_in_span elemSym4_5_6_in_span)
+  -- cl.2.1 : DyadicSkewReach Gen4 5 6
+  have h5_6 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 6) := cl.2.1
+  have h6_12 : DyadicSkewReach Gen4 (wIdx4 6) (wIdx4 12) := dyadic_reach_symm reach4_12_6
+  exact dyadic_reach_trans gen4_nonempty h5_6 h6_12
+
+-- 2. Вершина 9 -> 12 (треугольное замыкание elemSym 1 9, elemSym 9 7 и ребра 1 ~ 7):
+private theorem reach4_9_12 : DyadicSkewReach Gen4 (wIdx4 9) (wIdx4 12) := by
+  have h1_9 : DyadicLieSpan Gen4 (elemSym (wIdx4 1) (wIdx4 9)) := by
+    rw [elemSym_symm]; exact elemSym4_9_1_in_span
+  have cl := dyadic_triangle_closure_of_two_sym_and_reach_ab (by decide) (by decide) (by decide)
+    h1_9 elemSym4_9_7_in_span reach4_1_7
+  -- cl.2.1 : DyadicSkewReach Gen4 9 7
+  exact dyadic_reach_trans gen4_nonempty cl.2.1 reach4_7_12
+
+-- 3. Вершина 11 -> 12 (перенос elemSym 11 12 по 12 ~ 13 и замыкание с 13 ~ 12):
+private theorem reach4_11_12 : DyadicSkewReach Gen4 (wIdx4 11) (wIdx4 12) := by
+  have h11_13 : DyadicLieSpan Gen4 (elemSym (wIdx4 11) (wIdx4 13)) :=
+    dyadic_sym_transport (by decide) (by decide) (by decide)
+      elemSym4_11_12_in_span (dyadic_reach_symm reach4_13_12)
+  have cl := dyadic_triangle_closure_of_two_sym_and_reach (by decide) (by decide) (by decide)
+    h11_13 (by rw [elemSym_symm]; exact elemSym4_11_12_in_span) reach4_13_12
+  exact cl.2.1
+
+-- 4. Вершина 10 -> 12 (полюсный сдвиг по a = 0: v = 13 -> ω = 15, u = 9 -> u' = 10, F ≡ 1):
+private theorem reach4_10_12 : DyadicSkewReach Gen4 (wIdx4 10) (wIdx4 12) := by
+  have h9_13 : DyadicSkewReach Gen4 (wIdx4 9) (wIdx4 13) :=
+    dyadic_reach_trans gen4_nonempty reach4_9_12 (dyadic_reach_symm reach4_13_12)
+  have h10_13 : DyadicLieSpan Gen4 (elemSym (wIdx4 10) (wIdx4 13)) :=
+    sym4_pole_step 0 (wIdx4 9) (wIdx4 13) (wIdx4 10) h9_13
+  have h10_12 : DyadicLieSpan Gen4 (elemSym (wIdx4 10) (wIdx4 12)) :=
+    dyadic_sym_transport (by decide) (by decide) (by decide) h10_13 reach4_13_12
+  have cl := dyadic_triangle_closure_of_two_sym_and_reach (by decide) (by decide) (by decide)
+    h10_12 (by rw [elemSym_symm]; exact h10_13) (dyadic_reach_symm reach4_13_12)
+  exact cl.2.1
+
+-- 5. Вершина 8 -> 12 (полюсный сдвиг по a = 2: v = 3 -> 0, u = 12 -> u' = 8, F ≡ 1):
+private theorem reach4_8_12 : DyadicSkewReach Gen4 (wIdx4 8) (wIdx4 12) := by
+  have h8_3 : DyadicLieSpan Gen4 (elemSym (wIdx4 8) (wIdx4 3)) :=
+    sym4_pole_step 2 (wIdx4 12) (wIdx4 3) (wIdx4 8) (dyadic_reach_symm reach4_3_12)
+  have h8_12 : DyadicLieSpan Gen4 (elemSym (wIdx4 8) (wIdx4 12)) :=
+    dyadic_sym_transport (by decide) (by decide) (by decide) h8_3 reach4_3_12
+  have cl := dyadic_triangle_closure_of_two_sym_and_reach (by decide) (by decide) (by decide)
+    h8_3 (by rw [elemSym_symm]; exact h8_12) (dyadic_reach_symm reach4_3_12)
+  exact cl.2.1
+
+-- 6. Вершина 4 -> 12 (полюсный сдвиг по a = 3: v = 6 -> ω = 15, u = 12 -> u' = 4, F ≡ 1):
+private theorem reach4_4_12 : DyadicSkewReach Gen4 (wIdx4 4) (wIdx4 12) := by
+  have h4_6 : DyadicLieSpan Gen4 (elemSym (wIdx4 4) (wIdx4 6)) :=
+    sym4_pole_step 3 (wIdx4 12) (wIdx4 6) (wIdx4 4) reach4_12_6
+  have h4_12 : DyadicLieSpan Gen4 (elemSym (wIdx4 4) (wIdx4 12)) :=
+    dyadic_sym_transport (by decide) (by decide) (by decide) h4_6 (dyadic_reach_symm reach4_12_6)
+  have cl := dyadic_triangle_closure_of_two_sym_and_reach (by decide) (by decide) (by decide)
+    h4_6 (by rw [elemSym_symm]; exact h4_12) (dyadic_reach_symm reach4_12_6)
+  exact cl.2.1
+
+-- 7. Вершина 2 -> 12 (полюсный сдвиг по a = 2: v = 3 -> 0, u = 6 -> u' = 2, F ≡ 1):
+private theorem reach4_2_12 : DyadicSkewReach Gen4 (wIdx4 2) (wIdx4 12) := by
+  have h2_3 : DyadicLieSpan Gen4 (elemSym (wIdx4 2) (wIdx4 3)) :=
+    sym4_pole_step 2 (wIdx4 6) (wIdx4 3) (wIdx4 2) (dyadic_reach_symm reach4_3_6)
+  have h2_12 : DyadicLieSpan Gen4 (elemSym (wIdx4 2) (wIdx4 12)) :=
+    dyadic_sym_transport (by decide) (by decide) (by decide) h2_3 reach4_3_12
+  have cl := dyadic_triangle_closure_of_two_sym_and_reach (by decide) (by decide) (by decide)
+    h2_3 (by rw [elemSym_symm]; exact h2_12) (dyadic_reach_symm reach4_3_12)
+  exact cl.2.1
+
+-- 8. Вершина 0 -> 12 (полюсный сдвиг по a = 2: v = 3 -> 0, u = 4 -> u' = 0, F ≡ 1):
+private theorem reach4_0_12 : DyadicSkewReach Gen4 (wIdx4 0) (wIdx4 12) := by
+  have h4_3 : DyadicSkewReach Gen4 (wIdx4 4) (wIdx4 3) :=
+    dyadic_reach_trans gen4_nonempty reach4_4_12 (dyadic_reach_symm reach4_3_12)
+  have h0_3 : DyadicLieSpan Gen4 (elemSym (wIdx4 0) (wIdx4 3)) :=
+    sym4_pole_step 2 (wIdx4 4) (wIdx4 3) (wIdx4 0) h4_3
+  have h0_12 : DyadicLieSpan Gen4 (elemSym (wIdx4 0) (wIdx4 12)) :=
+    dyadic_sym_transport (by decide) (by decide) (by decide) h0_3 reach4_3_12
+  have cl := dyadic_triangle_closure_of_two_sym_and_reach (by decide) (by decide) (by decide)
+    h0_3 (by rw [elemSym_symm]; exact h0_12) (dyadic_reach_symm reach4_3_12)
+  exact cl.2.1
+
+-- 9. Единая корневая звезда к вершине 12 для всех 14 вершин базы n = 4:
+private theorem reach4_to_root12 (v : WorkIdx 4) : DyadicSkewReach Gen4 v (wIdx4 12) := by
+  rcases v with ⟨val, hlt⟩
+  dsimp only [workDim] at hlt
+  match val with
+  | 0 => exact reach4_0_12
+  | 1 => exact reach4_1_12
+  | 2 => exact reach4_2_12
+  | 3 => exact reach4_3_12
+  | 4 => exact reach4_4_12
+  | 5 => exact reach4_5_12
+  | 6 => exact dyadic_reach_symm reach4_12_6
+  | 7 => exact reach4_7_12
+  | 8 => exact reach4_8_12
+  | 9 => exact reach4_9_12
+  | 10 => exact reach4_10_12
+  | 11 => exact reach4_11_12
+  | 12 => exact dyadic_reach_refl gen4_nonempty (wIdx4 12)
+  | 13 => exact reach4_13_12
+  | n + 14 => omega
+
+/-- **Главная теорема базы `n = 4` (Полная диадическая связность графа вращений `so(14)`):**
+    Для любых двух вершин `u, v ∈ W_4` элементарный поворот `elemSkew u v` порождается
+    исключительно сжатыми сдвигами Клиффорда `{L_a, R_b}` над диадическим кольцом `ℤ[1/2]`. -/
+theorem dyadic_reach4_all (u v : WorkIdx 4) : DyadicSkewReach Gen4 u v :=
+  dyadic_reach_trans gen4_nonempty (reach4_to_root12 u) (dyadic_reach_symm (reach4_to_root12 v))
+
+-- === [TRANSPORT-BLOCK 6I-2C END] ===
+
 end CliffordOdd.SkewTransport
+
