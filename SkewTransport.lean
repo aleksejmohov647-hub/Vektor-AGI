@@ -915,9 +915,9 @@ theorem comm_compressedQ_elemSym_pole_entry {n : Nat} (F : Cochain2 n) (a : Fin 
     exact hv_pole i hinv
   have hQ_iv : compressedQ F a i v = 0 := by
     rw [compressedQ_apply, ite_eq_right hvp_i]
-  have hQ_uj : compressedQ F a u j = 0 := by
+  have hQ_vj : compressedQ F a v j = 0 := by
     rw [compressedQ_apply, ite_eq_right (hv_pole j)]
-  rw [matComm_elemSym_apply, hQ_iv, hQ_uj]
+  rw [matComm_elemSym_apply, hQ_iv, hQ_vj]
   have hstep1_of : i = u' → ((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1 := by
     intro hiu'; rw [hu_step, hiu']
   have hstep1_to : ((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1 → i = u' := by
@@ -960,15 +960,15 @@ theorem comm_compressedQ_elemSym_pole_entry {n : Nat} (F : Cochain2 n) (a : Fin 
   · by_cases hiv_eq : i = v
     · by_cases hju' : j = u'
       · have hcube : cubeIdxOfWork j = cubeIdxOfWork u' := congrArg cubeIdxOfWork hju'
-        have hQ_vj : compressedQ F a v j = c := by
+        have hQ_uj : compressedQ F a u j = c := by
           rw [compressedQ_apply, ite_eq_left (hstep4_of hju'), hcube, hQ_u']
-        rw [ite_eq_right hjv, ite_eq_left hiv_eq, hQ_vj,
+        rw [ite_eq_right hjv, ite_eq_left hiv_eq, hQ_uj,
             ite_eq_right (fun h => hjv h.2), ite_eq_left ⟨hiv_eq, hju'⟩]
         omega
       · have hnot4 : ¬(((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1) := fun h => hju' (hstep4_to h)
-        have hQ_vj : compressedQ F a v j = 0 := by
+        have hQ_uj : compressedQ F a u j = 0 := by
           rw [compressedQ_apply, ite_eq_right hnot4]
-        rw [ite_eq_right hjv, ite_eq_left hiv_eq, hQ_vj,
+        rw [ite_eq_right hjv, ite_eq_left hiv_eq, hQ_uj,
             ite_eq_right (fun h => hjv h.2), ite_eq_right (fun h => hju' h.2)]
         omega
     · rw [ite_eq_right hjv, ite_eq_right hiv_eq,
@@ -1015,6 +1015,3 @@ theorem dyadic_reach_of_sym_pole_step_two {n : Nat} (F : Cochain2 n) (a : Fin n)
 -- === [TRANSPORT-BLOCK 6G-2 END] ===
 
 end CliffordOdd.SkewTransport
-
-
- 
