@@ -605,6 +605,37 @@ theorem reach4_1_7 : DyadicSkewReach Gen4 (wIdx4 1) (wIdx4 7) := by
 
 -- === [TRANSPORT-BLOCK 6B END] ===
 
+-- === [TRANSPORT-BLOCK 6C START: Универсальный перенос рёбер коммутатором в DyadicLieSpan] ===
+
+/-- Если оператор `G ∈ DyadicLieSpan Gen` при коммутировании с ребром `u ~ v`
+    даёт одиночное ребро `c • elemSkew u' v'` с единичным коэффициентом `c ∈ {1, -1}`
+    (например, при аннигиляции второго конца на поглощающем полюсе `{0, ω}`),
+    то в графе вращений появляется ребро `u' ~ v'`. -/
+theorem dyadic_reach_of_comm_unit {m : Nat} {Gen : Mat m → Prop}
+    (G : Mat m) (hG : DyadicLieSpan Gen G)
+    (u v u' v' : Fin m) (c : Int) (hc_unit : c = 1 ∨ c = -1)
+    (hreach : DyadicSkewReach Gen u v)
+    (hcomm : matComm G (elemSkew u v) = matSmul c (elemSkew u' v')) :
+    DyadicSkewReach Gen u' v' := by
+  refine ⟨0, ?_⟩
+  have h1 := DyadicLieSpan.comm hG (dyadic_reach_implies_unit hreach)
+  rw [hcomm] at h1
+  have hunit : DyadicLieSpan Gen (elemSkew u' v') := by
+    rcases hc_unit with rfl | rfl
+    · have hpos : matSmul 1 (elemSkew u' v') = elemSkew u' v' := by
+        funext i j; dsimp only [matSmul]; omega
+      rw [hpos] at h1; exact h1
+    · have hneg : matSmul (-1) (matSmul (-1) (elemSkew u' v')) = elemSkew u' v' := by
+        funext i j; dsimp only [matSmul]; omega
+      have h2 := DyadicLieSpan.smul (-1) h1
+      rw [hneg] at h2; exact h2
+  have hzero : matSmul (Int.ofNat (2 ^ 0)) (elemSkew u' v') = elemSkew u' v' := by
+    funext i j; dsimp only [matSmul]; change (1 : Int) * _ = _; omega
+  rw [hzero]
+  exact hunit
+
+-- === [TRANSPORT-BLOCK 6C END] ===
+
 end CliffordOdd.SkewTransport
 
 
