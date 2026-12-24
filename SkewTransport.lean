@@ -1424,10 +1424,12 @@ private theorem reach4_5_3 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 3) := by
   have h3_12 : DyadicLieSpan Gen4 (elemSym (wIdx4 3) (wIdx4 12)) := by
     rw [elemSym_symm]
     exact dyadic_sym_transport_left (a := wIdx4 5) (b := wIdx4 3) (c := wIdx4 12)
-      (by decide) (by decide) (by decide) elemSym4_5_12_in_span reach4_3_12
+      (by decide) (by decide) (by decide) h5_3 reach4_3_12
   have cl := dyadic_triangle_closure_of_two_sym_and_reach (a := wIdx4 5) (b := wIdx4 3) (c := wIdx4 12)
     (by decide) (by decide) (by decide) h5_3 h3_12 reach4_3_12
   exact cl.2.1
+
+
 
 
 -- 2. Ребро 5 ~ 12 по транзитивности (5 ~ 3 ~ 12) и блок elemSym 3 12:
