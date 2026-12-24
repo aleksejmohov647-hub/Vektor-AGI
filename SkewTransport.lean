@@ -255,10 +255,68 @@ theorem dyadic_reach_trans {m : Nat} {Gen : Mat m → Prop}
   exact hc
 
 -- === [TRANSPORT-BLOCK 2 END] ===
+-- === [TRANSPORT-BLOCK 3-4 START: Сжатые операторы Клиффорда и база n = 4] ===
 
--- === [TRANSPORT-BLOCK 4 START: База n = 4 — выделение одиночного ребра 0 ~ 13 за 4 коммутатора] ===
+abbrev CubeIdx (n : Nat) := Fin (2 ^ n)
+def workDim (n : Nat) : Nat := 2 ^ n - 2
+abbrev WorkIdx (n : Nat) := Fin (workDim n)
+abbrev Cochain2 (n : Nat) := CubeIdx n → CubeIdx n → Int
 
-/-- Генераторы левого и правого сдвига для кубической 2-коцепи `D_{0,1,2}` при `n = 4` (`dim = 14`). -/
+/-- Элементарная граница `1 <<< a < 2 ^ n` для `a < n` без внешних импортов. -/
+private theorem one_shiftLeft_lt_two_pow {a n : Nat} (ha : a < n) : 1 <<< a < 2 ^ n := by
+  rw [Nat.shiftLeft_eq, Nat.one_mul]
+  exact Nat.pow_lt_pow_right (by omega) ha
+
+/-- Базисный вектор инверсии `2^a` на `n`-битном кубе. -/
+def basisVec (n : Nat) (a : Fin n) : CubeIdx n :=
+  ⟨1 <<< a.val, one_shiftLeft_lt_two_pow a.isLt⟩
+
+/-- Сжатый оператор левого сдвига `L_a^{(F)}` на пространстве `W_n` с поглощением на полюсах `{0, ω}`. -/
+def compressedL {n : Nat} (F : Cochain2 n) (a : Fin n) : Mat (workDim n) :=
+  fun i j =>
+    let x := i.val + 1
+    let y := j.val + 1
+    let ea := 1 <<< a.val
+    if (ea ^^^ y) == x then
+      F ⟨ea, one_shiftLeft_lt_two_pow a.isLt⟩ ⟨y, by omega⟩
+    else 0
+
+/-- Сжатый оператор правого сдвига `R_b^{(F)}` на пространстве `W_n` с поглощением на полюсах `{0, ω}`. -/
+def compressedR {n : Nat} (F : Cochain2 n) (b : Fin n) : Mat (workDim n) :=
+  fun i j =>
+    let x := i.val + 1
+    let y := j.val + 1
+    let eb := 1 <<< b.val
+    if (y ^^^ eb) == x then
+      F ⟨y, by omega⟩ ⟨eb, one_shiftLeft_lt_two_pow b.isLt⟩
+    else 0
+
+/-- Множество базовых генераторов сжатой скрученной алгебры Клиффорда `{L_a^{(F)}, R_b^{(F)}}`. -/
+inductive CompressedGen {n : Nat} (F : Cochain2 n) : Mat (workDim n) → Prop where
+  | left (a : Fin n) : CompressedGen F (compressedL F a)
+  | right (b : Fin n) : CompressedGen F (compressedR F b)
+
+/-- Кубическая 2-коцепь `D_{0,1,2}(x, y) = (-1)^{x_0 y_1 y_2}` (источник когомологического пробоя). -/
+def cubicCochain {n : Nat} (_h4 : 4 ≤ n) : Cochain2 n :=
+  fun x y =>
+    let bit := (x.val &&& 1) &&& ((y.val >>> 1) &&& 1) &&& ((y.val >>> 2) &&& 1)
+    if bit == 1 then -1 else 1
+
+/-- Мост вычислительной рефлексии (`decide`). -/
+theorem eq_matSmul_elemSkew_of_forall {m : Nat} (c : Int) (u v : Fin m) (M : Mat m)
+    (h : ∀ i j : Fin m, M i j = c * elemSkew u v i j) :
+    M = matSmul c (elemSkew u v) := by
+  funext i j; exact h i j
+
+/-- Сертификат диадического ребра `u ~ v` веса `2^k` из конкретного элемента `M ∈ DyadicLieSpan Gen`. -/
+theorem dyadic_reach_of_cert {m : Nat} {Gen : Mat m → Prop} (k : Nat) (u v : Fin m) (M : Mat m)
+    (hM : DyadicLieSpan Gen M)
+    (heq : ∀ i j : Fin m, M i j = Int.ofNat (2 ^ k) * elemSkew u v i j) :
+    DyadicSkewReach Gen u v := by
+  refine ⟨k, ?_⟩
+  rw [eq_matSmul_elemSkew_of_forall (Int.ofNat (2 ^ k)) u v M heq]
+  exact hM
+
 def L4 (a : Fin 4) : Mat (workDim 4) :=
   compressedL (cubicCochain (by omega)) a
 
@@ -273,8 +331,7 @@ theorem R4_in_span (b : Fin 4) :
     DyadicLieSpan (CompressedGen (cubicCochain (by omega))) (R4 b) :=
   DyadicLieSpan.of_gen (CompressedGen.right b)
 
-/-- Измеритель асимметрии `Q₀ = L₄(0) - R₄(0) ∈ DyadicLieSpan`:
-    локализован строго на секторе `y₁ y₂ = 1`. -/
+/-- Измеритель асимметрии `Q₀ = L₄(0) - R₄(0) ∈ DyadicLieSpan`. -/
 def Q4_0 : Mat (workDim 4) :=
   matSub (L4 0) (R4 0)
 
@@ -293,10 +350,7 @@ theorem crossComm4_in_span (a b c : Fin 4) :
     (DyadicLieSpan.comm (L4_in_span b) (L4_in_span c))
 
 /-- **Теорема изоляции одиночного поворота на W₄ (`0 ~ 13` с весом `2 = 2¹`):**
-    1. `crossComm4 1 2 3` выделяет антиподальную пару рёбер `- elemSkew 5 7 - elemSkew 8 6`;
-    2. `[Q₀, ·]` сдвигает её в `+2 • elemSkew 6 7 - 2 • elemSkew 5 8`;
-    3. `[L₃, ·]` полностью поглощает ребро `6 ↔ 7` на полюсах `{0, 15}` и переводит `5 ↔ 8`
-       в чистый одиночный поворот `+2 • elemSkew 0 13`. -/
+    `[L₃, [Q₀, crossComm4 1 2 3]] = +2 • elemSkew 0 13`. -/
 theorem edge4_0_13_isolated :
     DyadicSkewReach (CompressedGen (cubicCochain (by omega))) ⟨0, by omega⟩ ⟨13, by omega⟩ := by
   refine dyadic_reach_of_cert 1 ⟨0, by omega⟩ ⟨13, by omega⟩
@@ -306,7 +360,6 @@ theorem edge4_0_13_isolated :
     ?_
   intro i j; revert i j; decide
 
--- === [TRANSPORT-BLOCK 4 END] ===
+-- === [TRANSPORT-BLOCK 3-4 END] ===
 
 end CliffordOdd.SkewTransport
-#print axioms CliffordOdd.SkewTransport.edge4_0_13_isolated
