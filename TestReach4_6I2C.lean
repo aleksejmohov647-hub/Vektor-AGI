@@ -340,10 +340,59 @@ theorem dReach_sym_pole_step (a : Fin 4) (u v u' : Idx14) (hsym : InDyadicSpan (
     (heq : dEq (dBracket (dL4 a) (dElemSym u v)) (dElemSkew u' v) := by intro i j; decide) :
     DReach14 u' v := InDyadicSpan.eqv (InDyadicSpan.comm (InDyadicSpan.genL a) hsym) heq
 
--- Файл: TestReach4_6I2C.lean [Модуль 2.4: Полное замыкание всех 14 вершин базы n=4 к корню 12, ч. 2]
+-- Файл: TestReach4_6I2C.lean [Модуль 2.4: Полное замыкание всех 14 вершин базы n=4 к корню 12]
 namespace CliffordOdd.Reach4Dyadic
 
 open CliffordOdd.MatrixSl14
+
+theorem sym14_5_12_in_span : InDyadicSpan (dElemSym 5 12) := by
+  rw [dElemSym_symm]; exact sym14_12_5_in_span
+
+theorem reach14_3_12 : DReach14 3 12 :=
+  dReach_sym_pole_step 1 5 12 3 sym14_5_12_in_span (by intro i j; revert i j; decide)
+
+theorem sym14_3_5_in_span : InDyadicSpan (dElemSym 3 5) := by
+  have h := dSym_transport (by decide) (by decide) (by decide) sym14_5_12_in_span (dReach14_symm reach14_3_12)
+  rw [dElemSym_symm]; exact h
+
+theorem reach14_3_6 : DReach14 3 6 :=
+  dReach_of_two_sym (by decide) (by decide) (by decide) sym14_3_5_in_span sym14_5_6_in_span
+
+theorem reach14_1_3 : DReach14 1 3 := by
+  have h : InDyadicSpan (dElemSym 5 3) := by rw [dElemSym_symm]; exact sym14_3_5_in_span
+  exact dReach_sym_pole_step 2 5 3 1 h (by intro i j; revert i j; decide)
+
+theorem reach14_1_12 : DReach14 1 12 := dReach14_trans reach14_1_3 reach14_3_12
+theorem reach14_7_12 : DReach14 7 12 := dReach14_trans (dReach14_symm reach14_1_7) reach14_1_12
+
+theorem reach14_13_6 : DReach14 13 6 :=
+  dReach_sym_pole_step 3 5 6 13 sym14_5_6_in_span (by intro i j; revert i j; decide)
+
+theorem reach14_13_12 : DReach14 13 12 := dReach14_trans reach14_13_6 (dReach14_symm reach14_12_6)
+
+theorem sym14_11_12_in_span : InDyadicSpan (dElemSym 11 12) :=
+  dSym_pole_step 1 13 12 11 reach14_13_12 (by intro i j; revert i j; decide)
+
+theorem sym14_9_1_in_span : InDyadicSpan (dElemSym 9 1) :=
+  dSym_pole_step 1 7 1 9 (dReach14_symm reach14_1_7) (by intro i j; revert i j; decide)
+
+theorem reach14_4_5 : DReach14 4 5 := by
+  have hsum : InDyadicSpan (dOfInt (matAdd (elemSkew14 13 12) (elemSkew14 4 5))) := by
+    refine InDyadicSpan.eqv (InDyadicSpan.comm (InDyadicSpan.genL 3) sym14_5_12_in_span) ?_; intro i j; revert i j; decide
+  refine InDyadicSpan.eqv (InDyadicSpan.sub hsum reach14_13_12) ?_; intro i j; revert i j; decide
+
+theorem sym14_4_6_in_span : InDyadicSpan (dElemSym 4 6) :=
+  dSym_pole_step 3 12 6 4 reach14_12_6 (by intro i j; revert i j; decide)
+
+theorem reach14_4_6 : DReach14 4 6 := by
+  have h6_4 : InDyadicSpan (dElemSym 6 4) := by rw [dElemSym_symm]; exact sym14_4_6_in_span
+  have h4_6 := dSym_transport_left (by decide) (by decide) (by decide) sym14_5_6_in_span (dReach14_symm reach14_4_5)
+  exact dReach_of_two_sym (by decide) (by decide) (by decide) h4_6 h6_4
+
+theorem reach14_5_12 : DReach14 5 12 := by
+  have h4_12 : InDyadicSpan (dElemSym 4 12) := dSym_transport (by decide) (by decide) (by decide) sym14_4_6_in_span (dReach14_symm reach14_12_6)
+  have h5_4 : InDyadicSpan (dElemSym 5 4) := dSym_transport (by decide) (by decide) (by decide) sym14_5_6_in_span (dReach14_symm reach14_4_6)
+  exact dReach_of_two_sym (by decide) (by decide) (by decide) h5_4 h4_12
 
 theorem sym14_3_12_in_span : InDyadicSpan (dElemSym 3 12) :=
   dSym_transport_left (by decide) (by decide) (by decide) sym14_5_12_in_span (dReach14_trans reach14_5_12 (dReach14_symm reach14_3_12))
