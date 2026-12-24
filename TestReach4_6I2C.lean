@@ -81,7 +81,7 @@ theorem trace_bracket (A B : Mat14) : trace14 (bracket A B) = 0 := by
   have h1 : trace14 (bracket A B) =
       sum14Aux (fun i => sum14Aux (fun k => f i k) 14) 14 - sum14Aux (fun i => sum14Aux (fun k => g i k) 14) 14 := by
     unfold trace14 bracket matSub matMul sum14; rw [← sum14Aux_sub]; congr 1; funext i; by_cases hi : i < 14
-    · simp only [hi, ↓reduceDIte, f, g]; rw [← sum14Aux_sub]
+    · simp only [hi, ↓reduceDIte, f, g]
     · simp [hi, f, g, sum14Aux]
   have hswap :
       sum14Aux (fun i => sum14Aux (fun k => f i k) 14) 14 = sum14Aux (fun i => sum14Aux (fun k => g i k) 14) 14 := by
@@ -97,26 +97,27 @@ theorem trace_dEq_invariant {X Y : DyadicMat14} (heq : dEq X Y) (hx : trace14 X.
     · simp [hk]
   rw [hx, Int.mul_zero] at hsum; exact int_mul_left_cancel (two_pow_pos X.pow2) (hsum.trans (Int.mul_zero _).symm)
 
+theorem trace14_smul (c : Int) (A : Mat14) : trace14 (matSmul c A) = c * trace14 A := by
+  unfold trace14 matSmul sum14; rw [← sum14Aux_smul]; congr 1; funext k
+  by_cases hk : k < 14 <;> simp [hk]
+
 theorem trace_dHalf {X : DyadicMat14} (hx : trace14 X.val = 0) : trace14 (dHalf X).val = 0 := hx
 theorem trace_dBracket (X Y : DyadicMat14) : trace14 (dBracket X Y).val = 0 := trace_bracket X.val Y.val
 theorem trace_dAdd {X Y : DyadicMat14} (hx : trace14 X.val = 0) (hy : trace14 Y.val = 0) : trace14 (dAdd X Y).val = 0 := by
-  unfold dAdd trace14 matAdd matSmul sum14; dsimp only
-  have hsplit : (fun k => if h : k < 14 then (2 : Int) ^ Y.pow2 * X.val ⟨k, h⟩ ⟨k, h⟩ + (2 : Int) ^ X.pow2 * Y.val ⟨k, h⟩ ⟨k, h⟩ else 0) =
-      (fun k => (if h : k < 14 then (2 : Int) ^ Y.pow2 * X.val ⟨k, h⟩ ⟨k, h⟩ else 0) +
-                (if h : k < 14 then (2 : Int) ^ X.pow2 * Y.val ⟨k, h⟩ ⟨k, h⟩ else 0)) := by
+  unfold dAdd trace14 matAdd sum14; dsimp only
+  have hsplit : (fun k => if h : k < 14 then matSmul ((2 : Int) ^ Y.pow2) X.val ⟨k, h⟩ ⟨k, h⟩ + matSmul ((2 : Int) ^ X.pow2) Y.val ⟨k, h⟩ ⟨k, h⟩ else 0) =
+      (fun k => (if h : k < 14 then matSmul ((2 : Int) ^ Y.pow2) X.val ⟨k, h⟩ ⟨k, h⟩ else 0) +
+                (if h : k < 14 then matSmul ((2 : Int) ^ X.pow2) Y.val ⟨k, h⟩ ⟨k, h⟩ else 0)) := by
     funext k; by_cases hk : k < 14 <;> simp [hk]
-  rw [hsplit, sum14Aux_add, sum14Aux_smul, sum14Aux_smul]
-  change (2 : Int) ^ Y.pow2 * trace14 X.val + (2 : Int) ^ X.pow2 * trace14 Y.val = 0
-  rw [hx, hy, Int.mul_zero, Int.mul_zero, Int.add_zero]
+  rw [hsplit, sum14Aux_add]; change trace14 (matSmul _ X.val) + trace14 (matSmul _ Y.val) = 0
+  rw [trace14_smul, trace14_smul, hx, hy, Int.mul_zero, Int.mul_zero, Int.add_zero]
 theorem trace_dSub {X Y : DyadicMat14} (hx : trace14 X.val = 0) (hy : trace14 Y.val = 0) : trace14 (dSub X Y).val = 0 := by
-  unfold dSub trace14 matSub matSmul sum14; dsimp only
-  have hsplit : (fun k => if h : k < 14 then (2 : Int) ^ Y.pow2 * X.val ⟨k, h⟩ ⟨k, h⟩ - (2 : Int) ^ X.pow2 * Y.val ⟨k, h⟩ ⟨k, h⟩ else 0) =
-      (fun k => (if h : k < 14 then (2 : Int) ^ Y.pow2 * X.val ⟨k, h⟩ ⟨k, h⟩ else 0) -
-                (if h : k < 14 then (2 : Int) ^ X.pow2 * Y.val ⟨k, h⟩ ⟨k, h⟩ else 0)) := by
+  unfold dSub trace14 matSub sum14; dsimp only
+  have hsplit : (fun k => if h : k < 14 then matSmul ((2 : Int) ^ Y.pow2) X.val ⟨k, h⟩ ⟨k, h⟩ - matSmul ((2 : Int) ^ X.pow2) Y.val ⟨k, h⟩ ⟨k, h⟩ else 0) =
+      (fun k => (if h : k < 14 then matSmul ((2 : Int) ^ Y.pow2) X.val ⟨k, h⟩ ⟨k, h⟩ else 0) -
+                (if h : k < 14 then matSmul ((2 : Int) ^ X.pow2) Y.val ⟨k, h⟩ ⟨k, h⟩ else 0)) := by
     funext k; by_cases hk : k < 14 <;> simp [hk]
-  rw [hsplit, sum14Aux_sub, sum14Aux_smul, sum14Aux_smul]
-  change (2 : Int) ^ Y.pow2 * trace14 X.val - (2 : Int) ^ X.pow2 * trace14 Y.val = 0
-  rw [hx, hy, Int.mul_zero, Int.mul_zero, Int.sub_self]
+  rw [hsplit, sum14Aux_sub]; change trace14 (matSmul _ X.val) - trace14 (matSmul _ Y.val) = 0
+  rw [trace14_smul, trace14_smul, hx, hy, Int.mul_zero, Int.mul_zero, Int.sub_self]
 
 end CliffordOdd.MatrixSl14
-
