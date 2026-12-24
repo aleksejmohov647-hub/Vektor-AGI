@@ -1072,6 +1072,15 @@ private theorem foldl_ite_val (m : Nat) (a : Fin m) (c : Int) :
   rw [ite_eq_left a.isLt] at h0
   exact h0
 
+private theorem foldl_sub_linear (m : Nat) (f g : Fin m → Int) :
+    Fin.foldl m (fun acc k => acc + (f k - g k)) 0 =
+    Fin.foldl m (fun acc k => acc + f k) 0 - Fin.foldl m (fun acc k => acc + g k) 0 := by
+  induction m with
+  | zero => rfl
+  | succ d ih =>
+    rw [Fin.foldl_succ_last, Fin.foldl_succ_last, Fin.foldl_succ_last]
+    rw [ih]; omega
+
 private theorem matComm_skew_val {n : Nat} (M : WorkMat n) (a b p q : WorkIdx n) :
     matComm M (matSub (elemE a b) (elemE b a)) p q =
       (if q = b then M p a else 0) - (if q = a then M p b else 0) -
@@ -1083,40 +1092,22 @@ private theorem matComm_skew_val {n : Nat} (M : WorkMat n) (a b p q : WorkIdx n)
     have hsplit : (fun acc k => acc + M p k * ((if k = a ∧ q = b then 1 else 0) - (if k = b ∧ q = a then 1 else 0))) =
         (fun acc k => acc + ((if k = a then (if q = b then M p a else 0) else 0) -
           (if k = b then (if q = a then M p b else 0) else 0))) := by
-      funext acc k; by_cases hka : k = a <;> by_cases hkb : k = b <;> by_cases hqb : q = b <;> by_cases hqa : q = a <;>
-        subst_vars <;> simp_all [Int.mul_sub, Int.sub_mul, eq_comm]
-    rw [hsplit]
-    have hlin : ∀ (m : Nat) (f g : Fin m → Int),
-        Fin.foldl m (fun acc k => acc + (f k - g k)) 0 =
-        Fin.foldl m (fun acc k => acc + f k) 0 - Fin.foldl m (fun acc k => acc + g k) 0 := by
-      intro m f g; induction m with
-      | zero => rfl
-      | succ d ih =>
-        rw [Fin.foldl_succ_last, Fin.foldl_succ_last, Fin.foldl_succ_last]; dsimp only
-        rw [ih]; omega
-    rw [hlin, foldl_ite_val, foldl_ite_val]
+      funext acc k
+      by_cases hka : k = a <;> by_cases hkb : k = b <;> by_cases hqb : q = b <;> by_cases hqa : q = a <;>
+        simp_all [Ne.symm]
+    rw [hsplit, foldl_sub_linear, foldl_ite_val, foldl_ite_val]
   have h2 : Fin.foldl (workDim n) (fun acc k =>
       acc + ((if p = a ∧ k = b then 1 else 0) - (if p = b ∧ k = a then 1 else 0)) * M k q) 0 =
       (if p = a then M b q else 0) - (if p = b then M a q else 0) := by
     have hsplit : (fun acc k => acc + ((if p = a ∧ k = b then 1 else 0) - (if p = b ∧ k = a then 1 else 0)) * M k q) =
         (fun acc k => acc + ((if k = b then (if p = a then M b q else 0) else 0) -
           (if k = a then (if p = b then M a q else 0) else 0))) := by
-      funext acc k; by_cases hka : k = a <;> by_cases hkb : k = b <;> by_cases hpa : p = a <;> by_cases hpb : p = b <;>
-        subst_vars <;> simp_all [Int.mul_sub, Int.sub_mul, eq_comm]
-    rw [hsplit]
-    have hlin : ∀ (m : Nat) (f g : Fin m → Int),
-        Fin.foldl m (fun acc k => acc + (f k - g k)) 0 =
-        Fin.foldl m (fun acc k => acc + f k) 0 - Fin.foldl m (fun acc k => acc + g k) 0 := by
-      intro m f g; induction m with
-      | zero => rfl
-      | succ d ih =>
-        rw [Fin.foldl_succ_last, Fin.foldl_succ_last, Fin.foldl_succ_last]; dsimp only
-        rw [ih]; omega
-    rw [hlin, foldl_ite_val, foldl_ite_val]
+      funext acc k
+      by_cases hka : k = a <;> by_cases hkb : k = b <;> by_cases hpa : p = a <;> by_cases hpb : p = b <;>
+        simp_all [Ne.symm]
+    rw [hsplit, foldl_sub_linear, foldl_ite_val, foldl_ite_val]
   rw [h1, h2]
 
 -- === [BRIDGE-BLOCK 5.2D-1 END] ===
 
 end CliffordOdd.BridgeCliffordSl
-
-
