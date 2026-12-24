@@ -256,105 +256,33 @@ theorem dyadic_reach_trans {m : Nat} {Gen : Mat m → Prop}
 
 -- === [TRANSPORT-BLOCK 2 END] ===
 
--- === [TRANSPORT-BLOCK 3-4 START: Сжатые операторы Клиффорда и база n = 4] ===
+/-- Шаг 1: `crossComm4 1 2 3 = - (elemSkew 5 7 + elemSkew 8 6)` (проверяется за 1 проход `decide`). -/
+private theorem crossComm4_123_val :
+    crossComm4 1 2 3 =
+      matSmul (-1) (matAdd (elemSkew ⟨5, by dsimp only [workDim]; omega⟩ ⟨7, by dsimp only [workDim]; omega⟩)
+                           (elemSkew ⟨8, by dsimp only [workDim]; omega⟩ ⟨6, by dsimp only [workDim]; omega⟩)) := by
+  funext i j; revert i j; decide
 
-abbrev CubeIdx (n : Nat) := Fin (2 ^ n)
-def workDim (n : Nat) : Nat := 2 ^ n - 2
-abbrev WorkIdx (n : Nat) := Fin (workDim n)
-abbrev Cochain2 (n : Nat) := CubeIdx n → CubeIdx n → Int
+/-- Шаг 2: `[Q₀, -(elemSkew 5 7 + elemSkew 8 6)] = 2 • (elemSkew 6 7 - elemSkew 5 8)`. -/
+private theorem q4_comm_step2 :
+    matComm Q4_0
+      (matSmul (-1) (matAdd (elemSkew ⟨5, by dsimp only [workDim]; omega⟩ ⟨7, by dsimp only [workDim]; omega⟩)
+                            (elemSkew ⟨8, by dsimp only [workDim]; omega⟩ ⟨6, by dsimp only [workDim]; omega⟩))) =
+      matSmul 2 (matSub (elemSkew ⟨6, by dsimp only [workDim]; omega⟩ ⟨7, by dsimp only [workDim]; omega⟩)
+                        (elemSkew ⟨5, by dsimp only [workDim]; omega⟩ ⟨8, by dsimp only [workDim]; omega⟩)) := by
+  funext i j; revert i j; decide
 
-/-- Элементарная граница `1 <<< a < 2 ^ n` для `a < n` без внешних импортов. -/
-private theorem one_shiftLeft_lt_two_pow {a n : Nat} (ha : a < n) : 1 <<< a < 2 ^ n := by
-  rw [Nat.shiftLeft_eq, Nat.one_mul]
-  exact Nat.pow_lt_pow_right (by omega) ha
-
-/-- Базисный вектор инверсии `2^a` на `n`-битном кубе. -/
-def basisVec (n : Nat) (a : Fin n) : CubeIdx n :=
-  ⟨1 <<< a.val, one_shiftLeft_lt_two_pow a.isLt⟩
-
-/-- Сжатый оператор левого сдвига `L_a^{(F)}` на пространстве `W_n` с поглощением на полюсах `{0, ω}`. -/
-def compressedL {n : Nat} (F : Cochain2 n) (a : Fin n) : Mat (workDim n) :=
-  fun i j =>
-    let x := i.val + 1
-    let y := j.val + 1
-    let ea := 1 <<< a.val
-    if (ea ^^^ y) == x then
-      F ⟨ea, one_shiftLeft_lt_two_pow a.isLt⟩
-        ⟨y, by have hj := j.isLt; dsimp only [workDim] at hj; omega⟩
-    else 0
-
-/-- Сжатый оператор правого сдвига `R_b^{(F)}` на пространстве `W_n` с поглощением на полюсах `{0, ω}`. -/
-def compressedR {n : Nat} (F : Cochain2 n) (b : Fin n) : Mat (workDim n) :=
-  fun i j =>
-    let x := i.val + 1
-    let y := j.val + 1
-    let eb := 1 <<< b.val
-    if (y ^^^ eb) == x then
-      F ⟨y, by have hj := j.isLt; dsimp only [workDim] at hj; omega⟩
-        ⟨eb, one_shiftLeft_lt_two_pow b.isLt⟩
-    else 0
-
-/-- Множество базовых генераторов сжатой скрученной алгебры Клиффорда `{L_a^{(F)}, R_b^{(F)}}`. -/
-inductive CompressedGen {n : Nat} (F : Cochain2 n) : Mat (workDim n) → Prop where
-  | left (a : Fin n) : CompressedGen F (compressedL F a)
-  | right (b : Fin n) : CompressedGen F (compressedR F b)
-
-/-- Кубическая 2-коцепь `D_{0,1,2}(x, y) = (-1)^{x_0 y_1 y_2}` (источник когомологического пробоя). -/
-def cubicCochain {n : Nat} (_h4 : 4 ≤ n) : Cochain2 n :=
-  fun x y =>
-    let bit := (x.val &&& 1) &&& ((y.val >>> 1) &&& 1) &&& ((y.val >>> 2) &&& 1)
-    if bit == 1 then -1 else 1
-
-/-- Мост вычислительной рефлексии (`decide`). -/
-theorem eq_matSmul_elemSkew_of_forall {m : Nat} (c : Int) (u v : Fin m) (M : Mat m)
-    (h : ∀ i j : Fin m, M i j = c * elemSkew u v i j) :
-    M = matSmul c (elemSkew u v) := by
-  funext i j; exact h i j
-
-/-- Сертификат диадического ребра `u ~ v` веса `2^k` из конкретного элемента `M ∈ DyadicLieSpan Gen`. -/
-theorem dyadic_reach_of_cert {m : Nat} {Gen : Mat m → Prop} (k : Nat) (u v : Fin m) (M : Mat m)
-    (hM : DyadicLieSpan Gen M)
-    (heq : ∀ i j : Fin m, M i j = Int.ofNat (2 ^ k) * elemSkew u v i j) :
-    DyadicSkewReach Gen u v := by
-  refine ⟨k, ?_⟩
-  rw [← eq_matSmul_elemSkew_of_forall (Int.ofNat (2 ^ k)) u v M heq]
-  exact hM
-
-abbrev Gen4 := CompressedGen (@cubicCochain 4 (by decide))
-
-def L4 (a : Fin 4) : Mat (workDim 4) :=
-  compressedL (@cubicCochain 4 (by decide)) a
-
-def R4 (b : Fin 4) : Mat (workDim 4) :=
-  compressedR (@cubicCochain 4 (by decide)) b
-
-theorem L4_in_span (a : Fin 4) : DyadicLieSpan Gen4 (L4 a) :=
-  DyadicLieSpan.of_gen (CompressedGen.left a)
-
-theorem R4_in_span (b : Fin 4) : DyadicLieSpan Gen4 (R4 b) :=
-  DyadicLieSpan.of_gen (CompressedGen.right b)
-
-/-- Измеритель асимметрии `Q₀ = L₄(0) - R₄(0) ∈ DyadicLieSpan`. -/
-def Q4_0 : Mat (workDim 4) :=
-  matSub (L4 0) (R4 0)
-
-theorem Q4_0_in_span : DyadicLieSpan Gen4 Q4_0 := by
-  have hq : Q4_0 = matAdd (L4 0) (matSmul (-1) (R4 0)) := by
-    funext i j; dsimp only [Q4_0, matSub, matAdd, matSmul]; omega
-  rw [hq]
-  exact DyadicLieSpan.add (L4_in_span 0) (DyadicLieSpan.smul (-1) (R4_in_span 0))
-
-/-- Двойной коммутатор `[[L4 a, L4 b], [L4 b, L4 c]]` — пересечение двух граничных пар рёбер. -/
-def crossComm4 (a b c : Fin 4) : Mat (workDim 4) :=
-  matComm (matComm (L4 a) (L4 b)) (matComm (L4 b) (L4 c))
-
-theorem crossComm4_in_span (a b c : Fin 4) : DyadicLieSpan Gen4 (crossComm4 a b c) :=
-  DyadicLieSpan.comm
-    (DyadicLieSpan.comm (L4_in_span a) (L4_in_span b))
-    (DyadicLieSpan.comm (L4_in_span b) (L4_in_span c))
+/-- Шаг 3: `[L₃, 2 • (elemSkew 6 7 - elemSkew 5 8)] = +2 • elemSkew 0 13` (поглощение `6 ↔ 7` на полюсах). -/
+private theorem l3_comm_step3 :
+    matComm (L4 3)
+      (matSmul 2 (matSub (elemSkew ⟨6, by dsimp only [workDim]; omega⟩ ⟨7, by dsimp only [workDim]; omega⟩)
+                        (elemSkew ⟨5, by dsimp only [workDim]; omega⟩ ⟨8, by dsimp only [workDim]; omega⟩))) =
+      matSmul (Int.ofNat (2 ^ 1))
+        (elemSkew ⟨0, by dsimp only [workDim]; omega⟩ ⟨13, by dsimp only [workDim]; omega⟩) := by
+  funext i j; revert i j; decide
 
 /-- **Теорема изоляции одиночного поворота на W₄ (`0 ~ 13` с весом `2 = 2¹`):**
-    `[L₃, [Q₀, crossComm4 1 2 3]] = +2 • elemSkew 0 13`. -/
+    склейка Шагов 1–3 без превышения глубины рекурсии. -/
 theorem edge4_0_13_isolated :
     DyadicSkewReach Gen4
       ⟨0, by dsimp only [workDim]; omega⟩
@@ -366,8 +294,10 @@ theorem edge4_0_13_isolated :
     (DyadicLieSpan.comm (L4_in_span 3)
       (DyadicLieSpan.comm Q4_0_in_span (crossComm4_in_span 1 2 3)))
     ?_
-  intro i j; revert i j; decide
+  rw [crossComm4_123_val, q4_comm_step2, l3_comm_step3]
+  intro i j; rfl
 
 -- === [TRANSPORT-BLOCK 3-4 END] ===
 
 end CliffordOdd.SkewTransport
+
