@@ -437,8 +437,6 @@ theorem comm_elemSym_elemSkew {m : Nat} (a b c : Fin m)
       matMul_elemE_ne c b a b i j hba, matMul_elemE_eq c b a i j]
   omega
 
--- === [TRANSPORT-BLOCK 5A END] ===
-
 -- === [TRANSPORT-BLOCK 5B START: Диагональный тор Картана elemDiag] ===
 
 /-- Диагональный корневой элемент Шевалле `H_{u,v} = E_{u,u} - E_{v,v}`. -/
@@ -454,11 +452,14 @@ theorem comm_elemSym_elemSkew_diag {m : Nat} (u v : Fin m) (huv : u ≠ v) :
          matMul (matSub (elemE u v) (elemE v u)) (matAdd (elemE u v) (elemE v u)) i j =
          2 * (elemE u u i j - elemE v v i j)
   rw [matMul_add_sub_bilin, matMul_sub_add_bilin,
-      matMul_elemE_eq u v u i j, matMul_elemE_ne u v u v i j hvu,
-      matMul_elemE_ne v u u v i j hvu, matMul_elemE_eq v u v i j,
-      matMul_elemE_eq v u v i j, matMul_elemE_ne v u v u i j huv]
+      matMul_elemE_eq u v u i j,
+      matMul_elemE_ne u v u v i j hvu,
+      matMul_elemE_eq v u v i j,
+      matMul_elemE_ne v u v u i j huv]
   omega
 
 -- === [TRANSPORT-BLOCK 5B END] ===
 
 end CliffordOdd.SkewTransport
+
+
