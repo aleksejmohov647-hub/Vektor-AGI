@@ -1114,6 +1114,8 @@ private theorem matComm_skew_val {n : Nat} (M : WorkMat n) (a b p q : WorkIdx n)
 
 -- === [BRIDGE-BLOCK 5.2D-1 END] ===
 
+-- === [BRIDGE-BLOCK 5.2D-1 END] ===
+
 -- === [BRIDGE-BLOCK 5.2D-2 START: Финальный сертификат базиса Шевалле sl(2^n - 2) для всех n ≥ 4] ===
 
 theorem cubic_twist_generates_chevalley_basis_for_all_n_ge_4 (n : Nat) (hn : 4 ≤ n)
@@ -1199,15 +1201,19 @@ theorem cubic_twist_generates_chevalley_basis_for_all_n_ge_4 (n : Nat) (hn : 4 �
   have hK2_row : ∀ p q : WorkIdx n, p.val = 9 ∨ p.val = 10 → K2 p q = 0 := by
     intro p q hp
     dsimp only [K2, K1, elemSkew]; rw [matComm_skew_val]; simp only [matComm_skew_val]
+    have hp2 : p ≠ i2 := fun h => absurd (congrArg Fin.val h) (by dsimp [i2]; omega)
     have hp3 : p ≠ i3 := fun h => absurd (congrArg Fin.val h) (by dsimp [i3]; omega)
+    have hp7 : p ≠ u := fun h => absurd (congrArg Fin.val h) (by dsimp [u]; omega)
     have hp8 : p ≠ v := fun h => absurd (congrArg Fin.val h) (by dsimp [v]; omega)
-    simp [hp3, hp8, i2, i3, u, v, Fin.ext_iff]
+    simp [hp2, hp3, hp7, hp8, i2, i3, u, v, Fin.ext_iff]
   have hK2_col : ∀ p q : WorkIdx n, q.val = 9 ∨ q.val = 10 → K2 p q = 0 := by
     intro p q hq
     dsimp only [K2, K1, elemSkew]; rw [matComm_skew_val]; simp only [matComm_skew_val]
+    have hq2 : q ≠ i2 := fun h => absurd (congrArg Fin.val h) (by dsimp [i2]; omega)
     have hq3 : q ≠ i3 := fun h => absurd (congrArg Fin.val h) (by dsimp [i3]; omega)
+    have hq7 : q ≠ u := fun h => absurd (congrArg Fin.val h) (by dsimp [u]; omega)
     have hq8 : q ≠ v := fun h => absurd (congrArg Fin.val h) (by dsimp [v]; omega)
-    simp [hq3, hq8, i2, i3, u, v, Fin.ext_iff]
+    simp [hq2, hq3, hq7, hq8, i2, i3, u, v, Fin.ext_iff]
   have hres := clifford_chevalley_basis_from_defect htrans hK2_alg u v w w' z
     (fun h => absurd (congrArg Fin.val h) (by dsimp [u, v]; omega))
     (fun h => absurd (congrArg Fin.val h) (by dsimp [u, w]; omega))
