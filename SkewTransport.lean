@@ -1481,6 +1481,3 @@ private theorem reach4_4_12 : DyadicSkewReach Gen4 (wIdx4 4) (wIdx4 12) :=
   dyadic_reach_trans gen4_nonempty reach4_4_5 reach4_5_12
 
 -- === [TRANSPORT-BLOCK 6I-2C-1a END] ===
-
-
-
