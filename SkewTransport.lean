@@ -1025,6 +1025,113 @@ theorem dyadic_reach_of_sym_pole_step_two {n : Nat} (F : Cochain2 n) (a : Fin n)
 
 -- === [TRANSPORT-BLOCK 6G-2 END] ===
 
+-- === [TRANSPORT-BLOCK 6G-2 END] ===
+
+-- === [TRANSPORT-BLOCK 6H START: Перенос граничного ребра в сектор Картана при одинаковом знаке] ===
+
+/-- Перенос граничного ребра вдоль полюса при сохранении знака коцепи `s` (`F(2^a, u+1) = s`, `F(2^a, u'+1) = s`):
+    `[compressedL F a, elemSkew u v] = s • elemSym u' v`. -/
+theorem comm_compressedL_elemSkew_pole_to_sym {n : Nat} (F : Cochain2 n) (a : Fin n)
+    (u v u' : WorkIdx n) (s : Int)
+    (hu_step : ((1 <<< a.val) ^^^ (u.val + 1)) = u'.val + 1)
+    (hv_pole : ∀ w : WorkIdx n, ((1 <<< a.val) ^^^ (w.val + 1)) ≠ v.val + 1)
+    (hF_u : F (basisVec n a) (cubeIdxOfWork u) = s)
+    (hF_u' : F (basisVec n a) (cubeIdxOfWork u') = s) :
+    matComm (compressedL F a) (elemSkew u v) = matSmul s (elemSym u' v) := by
+  have huv' : u' ≠ v := fun h => hv_pole u (by rw [hu_step, h])
+  have hu'_step : ((1 <<< a.val) ^^^ (u'.val + 1)) = u.val + 1 := by
+    rw [← hu_step, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+  funext i j
+  change matMul (compressedL F a) (matSub (elemE u v) (elemE v u)) i j -
+         matMul (matSub (elemE u v) (elemE v u)) (compressedL F a) i j =
+         s * (elemE u' v i j + elemE v u' i j)
+  have hlinL : ∀ (X Y : Mat (workDim n)),
+      matMul (compressedL F a) (matSub X Y) i j =
+        matMul (compressedL F a) X i j - matMul (compressedL F a) Y i j := by
+    intro X Y; dsimp only [matMul, matSub]
+    have hs : (fun acc k => acc + compressedL F a i k * (X k j - Y k j)) =
+        (fun acc k => acc + (compressedL F a i k * X k j - compressedL F a i k * Y k j)) := by
+      funext acc k; rw [Int.mul_sub]
+    rw [hs, foldl_sub_elem]
+  have hlinR : ∀ (X Y : Mat (workDim n)),
+      matMul (matSub X Y) (compressedL F a) i j =
+        matMul X (compressedL F a) i j - matMul Y (compressedL F a) i j := by
+    intro X Y; dsimp only [matMul, matSub]
+    have hs : (fun acc k => acc + (X i k - Y i k) * compressedL F a k j) =
+        (fun acc k => acc + (X i k * compressedL F a k j - Y i k * compressedL F a k j)) := by
+      funext acc k; rw [Int.sub_mul]
+    rw [hs, foldl_sub_elem]
+  rw [hlinL, hlinR,
+      matMul_compressedL_elemE F a u v i j,
+      matMul_compressedL_elemE F a v u i j,
+      matMul_elemE_compressedL F a u v i j,
+      matMul_elemE_compressedL F a v u i j]
+  have hzero2 : ¬(j = u ∧ ((1 <<< a.val) ^^^ (v.val + 1)) = i.val + 1) := by
+    intro h
+    have hinv : ((1 <<< a.val) ^^^ (i.val + 1)) = v.val + 1 := by
+      rw [← h.2, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+    exact hv_pole i hinv
+  have hzero3 : ¬(i = u ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = v.val + 1) :=
+    fun h => hv_pole j h.2
+  rw [ite_eq_right hzero2, ite_eq_right hzero3]
+  have heq1 : (j = v ∧ ((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1) ↔ (i = u' ∧ j = v) := by
+    constructor
+    · rintro ⟨hjv, hstep⟩
+      refine ⟨Fin.ext ?_, hjv⟩
+      rw [hu_step] at hstep; omega
+    · rintro ⟨hiu', hjv⟩
+      refine ⟨hjv, ?_⟩
+      rw [hu_step, hiu']
+  have heq4 : (i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1) ↔ (i = v ∧ j = u') := by
+    constructor
+    · rintro ⟨hiv, hstep⟩
+      refine ⟨hiv, Fin.ext ?_⟩
+      have hinv : ((1 <<< a.val) ^^^ (u.val + 1)) = j.val + 1 := by
+        rw [← hstep, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+      rw [hu_step] at hinv; omega
+    · rintro ⟨hiv, hju'⟩
+      refine ⟨hiv, ?_⟩
+      rw [hju', hu'_step]
+  dsimp only [elemE]
+  by_cases h1 : i = u' ∧ j = v
+  · have h1' : j = v ∧ ((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1 := heq1.mpr h1
+    have h4 : ¬(i = v ∧ j = u') := fun h => huv' (h.1.symm.trans h1.1).symm
+    have h4' : ¬(i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1) := fun h => h4 (heq4.mp h)
+    rw [ite_eq_left h1', ite_eq_right h4', ite_eq_left h1, ite_eq_right h4, hF_u]
+    simp
+  · have h1' : ¬(j = v ∧ ((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1) := fun h => h1 (heq1.mp h)
+    rw [ite_eq_right h1', ite_eq_right h1]
+    by_cases h4 : i = v ∧ j = u'
+    · have h4' : i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1 := heq4.mpr h4
+      have hcube : cubeIdxOfWork j = cubeIdxOfWork u' := congrArg cubeIdxOfWork h4.2
+      rw [ite_eq_left h4', ite_eq_left h4, hcube, hF_u']
+      simp
+    · have h4' : ¬(i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1) := fun h => h4 (heq4.mp h)
+      rw [ite_eq_right h4', ite_eq_right h4]
+      simp
+
+/-- Если есть ребро вращения `u ~ v` и при сдвиге вдоль полюса `v` коцепь равна `1` на обоих концах,
+    то в замыкании `DyadicLieSpan` появляется симметрическое ребро `elemSym u' v`. -/
+theorem dyadic_sym_of_reach_pole_one {n : Nat} (F : Cochain2 n) (a : Fin n)
+    (u v u' : WorkIdx n)
+    (hreach : DyadicSkewReach (CompressedGen F) u v)
+    (hu_step : ((1 <<< a.val) ^^^ (u.val + 1)) = u'.val + 1)
+    (hv_pole : ∀ w : WorkIdx n, ((1 <<< a.val) ^^^ (w.val + 1)) ≠ v.val + 1)
+    (hF_u : F (basisVec n a) (cubeIdxOfWork u) = 1)
+    (hF_u' : F (basisVec n a) (cubeIdxOfWork u') = 1) :
+    DyadicLieSpan (CompressedGen F) (elemSym u' v) := by
+  have hc := DyadicLieSpan.comm
+    (DyadicLieSpan.of_gen (CompressedGen.left a))
+    (dyadic_reach_implies_unit hreach)
+  rw [comm_compressedL_elemSkew_pole_to_sym F a u v u' 1 hu_step hv_pole hF_u hF_u'] at hc
+  have hpos : matSmul 1 (elemSym u' v) = elemSym u' v := by
+    funext i j; dsimp only [matSmul]; omega
+  rw [hpos] at hc
+  exact hc
+
+-- === [TRANSPORT-BLOCK 6H END] ===
+
 end CliffordOdd.SkewTransport
+
 
 
