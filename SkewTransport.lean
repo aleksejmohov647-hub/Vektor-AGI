@@ -365,14 +365,13 @@ private theorem crossComm4_123_val :
 /-- Симметрический блок `elemSym u v = elemE u v + elemE v u` (сектор Картана `p`). -/
 def elemSym {m : Nat} (u v : Fin m) : Mat m := matAdd (elemE u v) (elemE v u)
 
-/-- Шаг 2: `[Q₀, elemSkew 1 7 + elemSkew 12 6] = 2 • (elemSym 12 5 - elemSym 13 6)`
+/-- Шаг 2: `[Q₀, elemSkew 1 7 + elemSkew 12 6] = 2 • elemSym 12 5`
     (переход в симметрический сектор Картана). -/
 private theorem q4_sym_step2 :
     matComm Q4_0
       (matAdd (elemSkew ⟨1, by dsimp only [workDim]; omega⟩ ⟨7, by dsimp only [workDim]; omega⟩)
              (elemSkew ⟨12, by dsimp only [workDim]; omega⟩ ⟨6, by dsimp only [workDim]; omega⟩)) =
-      matSmul 2 (matSub (elemSym ⟨12, by dsimp only [workDim]; omega⟩ ⟨5, by dsimp only [workDim]; omega⟩)
-                        (elemSym ⟨13, by dsimp only [workDim]; omega⟩ ⟨6, by dsimp only [workDim]; omega⟩)) := by
+      matSmul 2 (elemSym ⟨12, by dsimp only [workDim]; omega⟩ ⟨5, by dsimp only [workDim]; omega⟩) := by
   funext i j; revert i j; decide
 
 -- === [TRANSPORT-BLOCK 3-4 END] ===
