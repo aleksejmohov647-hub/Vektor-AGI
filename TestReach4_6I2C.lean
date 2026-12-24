@@ -345,53 +345,92 @@ namespace CliffordOdd.Reach4Dyadic
 
 open CliffordOdd.MatrixSl14
 
-theorem reach14_3_12 : DReach14 3 12 := dReach_sym_pole_step 1 12 5 3 sym14_12_5_in_span
-theorem sym14_5_12_in_span : InDyadicSpan (dElemSym 5 12) := dSym_pole_step 1 3 12 5 reach14_3_12
+private abbrev p14 : (∀ i j : Idx14, _) → _ := fun h => h
+
+theorem sym14_5_12_in_span : InDyadicSpan (dElemSym 5 12) := by
+  rw [dElemSym_symm]; exact sym14_12_5_in_span
+
+theorem reach14_3_12 : DReach14 3 12 :=
+  dReach_sym_pole_step 1 5 12 3 sym14_5_12_in_span (by intro i j; revert i j; decide)
+
 theorem sym14_3_5_in_span : InDyadicSpan (dElemSym 3 5) := by
   have h := dSym_transport (by decide) (by decide) (by decide) sym14_5_12_in_span (dReach14_symm reach14_3_12)
   rw [dElemSym_symm]; exact h
-theorem reach14_3_6 : DReach14 3 6 := dReach_of_two_sym (by decide) (by decide) (by decide) sym14_3_5_in_span sym14_5_6_in_span
+
+theorem reach14_3_6 : DReach14 3 6 :=
+  dReach_of_two_sym (by decide) (by decide) (by decide) sym14_3_5_in_span sym14_5_6_in_span
+
 theorem reach14_1_3 : DReach14 1 3 := by
   have h : InDyadicSpan (dElemSym 5 3) := by rw [dElemSym_symm]; exact sym14_3_5_in_span
-  exact dReach_sym_pole_step 2 5 3 1 h
+  exact dReach_sym_pole_step 2 5 3 1 h (by intro i j; revert i j; decide)
+
 theorem reach14_1_12 : DReach14 1 12 := dReach14_trans reach14_1_3 reach14_3_12
 theorem reach14_7_12 : DReach14 7 12 := dReach14_trans (dReach14_symm reach14_1_7) reach14_1_12
-theorem reach14_13_6 : DReach14 13 6 := dReach_sym_pole_step 3 5 6 13 sym14_5_6_in_span
+
+theorem reach14_13_6 : DReach14 13 6 :=
+  dReach_sym_pole_step 3 5 6 13 sym14_5_6_in_span (by intro i j; revert i j; decide)
+
 theorem reach14_13_12 : DReach14 13 12 := dReach14_trans reach14_13_6 (dReach14_symm reach14_12_6)
-theorem sym14_11_12_in_span : InDyadicSpan (dElemSym 11 12) := dSym_pole_step 1 13 12 11 reach14_13_12
-theorem sym14_9_1_in_span : InDyadicSpan (dElemSym 9 1) := dSym_pole_step 1 7 1 9 (dReach14_symm reach14_1_7)
-theorem sym14_12_6_in_span : InDyadicSpan (dElemSym 12 6) :=
-  dSym_transport (by decide) (by decide) (by decide) sym14_12_5_in_span (dReach_of_two_sym (by decide) (by decide) (by decide) sym14_12_5_in_span sym14_5_6_in_span)
+
+theorem sym14_11_12_in_span : InDyadicSpan (dElemSym 11 12) :=
+  dSym_pole_step 1 13 12 11 reach14_13_12 (by intro i j; revert i j; decide)
+
+theorem sym14_9_1_in_span : InDyadicSpan (dElemSym 9 1) :=
+  dSym_pole_step 1 7 1 9 (dReach14_symm reach14_1_7) (by intro i j; revert i j; decide)
+
+theorem sym14_12_6_in_span : InDyadicSpan (dElemSym 12 6) := by
+  have h56 : DReach14 5 6 := dReach_of_two_sym (by decide) (by decide) (by decide) sym14_12_5_in_span sym14_5_6_in_span
+  exact dSym_transport (by decide) (by decide) (by decide) sym14_12_5_in_span h56
+
 theorem reach14_5_12 : DReach14 5 12 := by
   have h12_5 : DReach14 12 5 := by
     refine InDyadicSpan.eqv (InDyadicSpan.half (InDyadicSpan.comm dQ4_0_in_span sym14_12_6_in_span)) ?_; intro i j; revert i j; decide
   exact dReach14_symm h12_5
+
 theorem sym14_3_12_in_span : InDyadicSpan (dElemSym 3 12) :=
   dSym_transport_left (by decide) (by decide) (by decide) sym14_5_12_in_span (dReach14_trans reach14_5_12 (dReach14_symm reach14_3_12))
-theorem sym14_4_6_in_span : InDyadicSpan (dElemSym 4 6) := dSym_pole_step 3 12 6 4 reach14_12_6
+
+theorem sym14_4_6_in_span : InDyadicSpan (dElemSym 4 6) :=
+  dSym_pole_step 3 12 6 4 reach14_12_6 (by intro i j; revert i j; decide)
+
 theorem reach14_4_5 : DReach14 4 5 := by
   refine InDyadicSpan.eqv (InDyadicSpan.half (InDyadicSpan.comm dQ4_0_in_span sym14_4_6_in_span)) ?_; intro i j; revert i j; decide
+
 theorem reach14_4_12 : DReach14 4 12 := dReach14_trans reach14_4_5 reach14_5_12
-theorem sym14_1_3_in_span : InDyadicSpan (dElemSym 1 3) := dSym_pole_step 2 5 3 1 (dReach14_trans reach14_5_12 (dReach14_symm reach14_3_12))
+
+theorem sym14_1_3_in_span : InDyadicSpan (dElemSym 1 3) :=
+  dSym_pole_step 2 5 3 1 (dReach14_trans reach14_5_12 (dReach14_symm reach14_3_12)) (by intro i j; revert i j; decide)
+
 theorem reach14_9_12 : DReach14 9 12 := by
   have h1_7 := dSym_transport (by decide) (by decide) (by decide) sym14_1_3_in_span (dReach14_trans reach14_3_12 (dReach14_symm reach14_7_12))
-  exact dReach14_trans (dReach_of_two_sym (by decide) (by decide) (by decide) sym14_9_1_in_span h1_7) reach14_1_12
+  exact dReach14_trans (dReach_of_two_sym (by decide) (by decide) (by decide) sym14_9_1_in_span h1_7) reach14_7_12
+
 theorem reach14_11_12 : DReach14 11 12 := by
   have h11_13 := dSym_transport (by decide) (by decide) (by decide) sym14_11_12_in_span (dReach14_symm reach14_13_12)
   have h13_12 : InDyadicSpan (dElemSym 13 12) := dSym_transport_left (by decide) (by decide) (by decide) sym14_5_12_in_span (dReach14_trans reach14_5_12 (dReach14_symm reach14_13_12))
   exact dReach_of_two_sym (by decide) (by decide) (by decide) h11_13 h13_12
+
 theorem reach14_8_12 : DReach14 8 12 := by
   have h12_3 : InDyadicSpan (dElemSym 12 3) := by rw [dElemSym_symm]; exact sym14_3_12_in_span
-  exact dReach14_trans (dReach_sym_pole_step 2 12 3 8 h12_3) reach14_3_12
+  exact dReach14_trans (dReach_sym_pole_step 2 12 3 8 h12_3 (by intro i j; revert i j; decide)) reach14_3_12
+
 theorem sym14_8_12_in_span : InDyadicSpan (dElemSym 8 12) :=
   dSym_transport_left (by decide) (by decide) (by decide) sym14_3_12_in_span (dReach14_trans reach14_3_12 (dReach14_symm reach14_8_12))
-theorem reach14_10_12 : DReach14 10 12 := dReach_sym_pole_step 1 8 12 10 sym14_8_12_in_span
+
+theorem reach14_10_12 : DReach14 10 12 :=
+  dReach_sym_pole_step 1 8 12 10 sym14_8_12_in_span (by intro i j; revert i j; decide)
+
 theorem sym14_10_6_in_span : InDyadicSpan (dElemSym 10 6) :=
   dSym_transport (by decide) (by decide) (by decide) (dSym_transport_left (by decide) (by decide) (by decide) sym14_8_12_in_span (dReach14_trans reach14_8_12 (dReach14_symm reach14_10_12))) reach14_12_6
-theorem reach14_2_12 : DReach14 2 12 := dReach14_trans (dReach_sym_pole_step 3 10 6 2 sym14_10_6_in_span) (dReach14_symm reach14_12_6)
+
+theorem reach14_2_12 : DReach14 2 12 :=
+  dReach14_trans (dReach_sym_pole_step 3 10 6 2 sym14_10_6_in_span (by intro i j; revert i j; decide)) (dReach14_symm reach14_12_6)
+
 theorem sym14_2_12_in_span : InDyadicSpan (dElemSym 2 12) :=
   dSym_transport (by decide) (by decide) (by decide) (dSym_transport_left (by decide) (by decide) (by decide) sym14_10_6_in_span (dReach14_trans reach14_10_12 (dReach14_symm reach14_2_12))) (dReach14_symm reach14_12_6)
-theorem reach14_0_12 : DReach14 0 12 := dReach_sym_pole_step 1 2 12 0 sym14_2_12_in_span
+
+theorem reach14_0_12 : DReach14 0 12 :=
+  dReach_sym_pole_step 1 2 12 0 sym14_2_12_in_span (by intro i j; revert i j; decide)
 
 theorem reach14_all (u v : Idx14) : DReach14 u v := by
   have to12 : ∀ w : Idx14, DReach14 w 12 := by
@@ -405,4 +444,3 @@ theorem reach14_all (u v : Idx14) : DReach14 u v := by
   exact dReach14_trans (to12 u) (dReach14_symm (to12 v))
 
 end CliffordOdd.Reach4Dyadic
-
