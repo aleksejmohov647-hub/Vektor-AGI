@@ -530,7 +530,82 @@ theorem elemSym4_12_5_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 12) (wIdx4 5)
 theorem gen4_nonempty : ∃ G : Mat (workDim 4), Gen4 G :=
   ⟨L4 0, CompressedGen.left 0⟩
 
+
 -- === [TRANSPORT-BLOCK 6A END] ===
+
+-- === [TRANSPORT-BLOCK 6B START: Фильтр Картана [p, p] -> k и выделение первых рёбер] ===
+
+theorem matMul_add_add_bilin {m : Nat} (A B C D : Mat m) (i j : Fin m) :
+    matMul (matAdd A B) (matAdd C D) i j =
+      (matMul A C i j + matMul A D i j) + (matMul B C i j + matMul B D i j) := by
+  dsimp only [matMul, matAdd]
+  have h1 : (fun acc k => acc + (A i k + B i k) * (C k j + D k j)) =
+      (fun acc k => acc + ((A i k * C k j + A i k * D k j) + (B i k * C k j + B i k * D k j))) := by
+    funext acc k
+    have hr : (A i k + B i k) * (C k j + D k j) =
+        (A i k * C k j + A i k * D k j) + (B i k * C k j + B i k * D k j) := by
+      rw [Int.add_mul, Int.mul_add, Int.mul_add]
+    rw [hr]
+  rw [h1, foldl_add_elem, foldl_add_elem, foldl_add_elem]
+
+/-- Коммутатор двух симметрических блоков `[elemSym a b, elemSym b c] = elemSkew a c`
+    для попарно различных `a, b, c`. -/
+theorem comm_elemSym_elemSym {m : Nat} (a b c : Fin m)
+    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
+    matComm (elemSym a b) (elemSym b c) = elemSkew a c := by
+  have hba := hab.symm; have hca := hac.symm; have hcb := hbc.symm
+  funext i j
+  change matMul (matAdd (elemE a b) (elemE b a)) (matAdd (elemE b c) (elemE c b)) i j -
+         matMul (matAdd (elemE b c) (elemE c b)) (matAdd (elemE a b) (elemE b a)) i j =
+         elemE a c i j - elemE c a i j
+  rw [matMul_add_add_bilin,
+      matMul_elemE_eq a b c i j, matMul_elemE_ne a b c b i j hbc,
+      matMul_elemE_ne b a b c i j hab, matMul_elemE_ne b a c b i j hac,
+      matMul_elemE_ne b c a b i j hca, matMul_elemE_ne b c b a i j hcb,
+      matMul_elemE_ne c b a b i j hba, matMul_elemE_eq c b a i j]
+  omega
+
+/-- Вспомогательная сумма `crossComm4 1 2 3 = elemSkew 1 7 + elemSkew 12 6` в `DyadicLieSpan Gen4`. -/
+theorem sum_skew_1_7_and_12_6_in_span :
+    DyadicLieSpan Gen4 (matAdd (elemSkew (wIdx4 1) (wIdx4 7)) (elemSkew (wIdx4 12) (wIdx4 6))) := by
+  dsimp only [wIdx4]
+  rw [← crossComm4_123_val]
+  exact crossComm4_in_span 1 2 3
+
+/-- Изолированное симметрическое ребро `elemSym 5 6 ∈ DyadicLieSpan Gen4`. -/
+theorem elemSym4_5_6_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 5) (wIdx4 6)) := by
+  have hc := DyadicLieSpan.comm elemSym4_12_5_in_span sum_skew_1_7_and_12_6_in_span
+  have hval : matComm (elemSym (wIdx4 12) (wIdx4 5))
+      (matAdd (elemSkew (wIdx4 1) (wIdx4 7)) (elemSkew (wIdx4 12) (wIdx4 6))) =
+      elemSym (wIdx4 5) (wIdx4 6) := by
+    funext i j; revert i j; decide
+  rw [hval] at hc
+  exact hc
+
+/-- Первое чистое изолированное вращение `elemSkew 12 6 ∈ DyadicLieSpan Gen4` (и ребро `12 ~ 6`). -/
+theorem reach4_12_6 : DyadicSkewReach Gen4 (wIdx4 12) (wIdx4 6) := by
+  refine ⟨0, ?_⟩
+  have hc := DyadicLieSpan.comm elemSym4_12_5_in_span elemSym4_5_6_in_span
+  rw [comm_elemSym_elemSym (wIdx4 12) (wIdx4 5) (wIdx4 6) (by decide) (by decide) (by decide)] at hc
+  have h1 : matSmul (Int.ofNat (2 ^ 0)) (elemSkew (wIdx4 12) (wIdx4 6)) =
+      elemSkew (wIdx4 12) (wIdx4 6) := by
+    funext i j; dsimp only [matSmul]; change (1 : Int) * _ = _; omega
+  rw [h1]
+  exact hc
+
+/-- Второе чистое изолированное вращение `elemSkew 1 7 ∈ DyadicLieSpan Gen4` (вычитанием из суммы). -/
+theorem reach4_1_7 : DyadicSkewReach Gen4 (wIdx4 1) (wIdx4 7) := by
+  refine ⟨0, ?_⟩
+  have hunit := dyadic_reach_implies_unit reach4_12_6
+  have hsub := DyadicLieSpan.add sum_skew_1_7_and_12_6_in_span (DyadicLieSpan.smul (-1) hunit)
+  have hclean : matAdd (matAdd (elemSkew (wIdx4 1) (wIdx4 7)) (elemSkew (wIdx4 12) (wIdx4 6)))
+      (matSmul (-1) (elemSkew (wIdx4 12) (wIdx4 6))) =
+      matSmul (Int.ofNat (2 ^ 0)) (elemSkew (wIdx4 1) (wIdx4 7)) := by
+    funext i j; dsimp only [matAdd, matSmul]; change _ + (-1) * _ = (1 : Int) * _; omega
+  rw [hclean] at hsub
+  exact hsub
+
+-- === [TRANSPORT-BLOCK 6B END] ===
 
 end CliffordOdd.SkewTransport
 
