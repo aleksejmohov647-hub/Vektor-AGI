@@ -794,6 +794,104 @@ theorem dyadic_reach_pole_step {n : Nat} (F : Cochain2 n) (a : Fin n)
   dyadic_reach_of_comm_unit (compressedL F a) (DyadicLieSpan.of_gen (CompressedGen.left a))
     u v u' v s hs hreach (comm_compressedL_elemSkew_pole F a u v u' s hu_step hv_pole hF_u hF_u')
 
--- === [TRANSPORT-BLOCK 6E END] ===
+-- === [TRANSPORT-BLOCK 6G-1 START: Универсальная формула [X, elemSym u v] и значение compressedQ] ===
+
+/-- Асимметрический генератор `Q_a = compressedL F a - compressedR F a` (измеритель коцепи на оси `a`). -/
+def compressedQ {n : Nat} (F : Cochain2 n) (a : Fin n) : Mat (workDim n) :=
+  matSub (compressedL F a) (compressedR F a)
+
+private theorem matMul_add_right_elem {m : Nat} (A B C : Mat m) (i j : Fin m) :
+    matMul A (matAdd B C) i j = matMul A B i j + matMul A C i j := by
+  dsimp only [matMul, matAdd]
+  have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ *
+          (B ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j + C ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j)) 0 =
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + (A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ * B ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j +
+               A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ * C ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j)) 0 := by
+    intro lim; induction lim with
+    | zero => intro _; rfl
+    | succ d ih =>
+      intro hl; rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
+      dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl), Int.mul_add]
+  rw [gen m (Nat.le_refl m), foldl_add_elem]
+
+private theorem matMul_add_left_elem {m : Nat} (A B C : Mat m) (i j : Fin m) :
+    matMul (matAdd A B) C i j = matMul A C i j + matMul B C i j := by
+  dsimp only [matMul, matAdd]
+  have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + (A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ + B i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) *
+          C ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j) 0 =
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + (A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ * C ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j +
+               B i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ * C ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j)) 0 := by
+    intro lim; induction lim with
+    | zero => intro _; rfl
+    | succ d ih =>
+      intro hl; rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
+      dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl), Int.add_mul]
+  rw [gen m (Nat.le_refl m), foldl_add_elem]
+
+private theorem matMul_elemE_right_elem {m : Nat} (A : Mat m) (u v i j : Fin m) :
+    matMul A (elemE u v) i j = if j = v then A i u else 0 := by
+  dsimp only [matMul, elemE]
+  by_cases hjv : j = v
+  · rw [ite_eq_left hjv]
+    rw [foldl_single_val m _ u (fun k hku => by
+      have hne : ¬(k = u ∧ j = v) := fun h => hku h.1
+      rw [ite_eq_right hne, Int.mul_zero])]
+    rw [ite_eq_left ⟨rfl, hjv⟩, Int.mul_one]
+  · rw [ite_eq_right hjv]
+    apply foldl_zero_val; intro k
+    have hne : ¬(k = u ∧ j = v) := fun h => hjv h.2
+    rw [ite_eq_right hne, Int.mul_zero]
+
+private theorem matMul_elemE_left_elem {m : Nat} (u v : Fin m) (B : Mat m) (i j : Fin m) :
+    matMul (elemE u v) B i j = if i = u then B v j else 0 := by
+  dsimp only [matMul, elemE]
+  by_cases hiu : i = u
+  · rw [ite_eq_left hiu]
+    rw [foldl_single_val m _ v (fun k hkv => by
+      have hne : ¬(i = u ∧ k = v) := fun h => hkv h.2
+      rw [ite_eq_right hne, Int.zero_mul])]
+    rw [ite_eq_left ⟨hiu, rfl⟩, Int.one_mul]
+  · rw [ite_eq_right hiu]
+    apply foldl_zero_val; intro k
+    have hne : ¬(i = u ∧ k = v) := fun h => hiu h.1
+    rw [ite_eq_right hne, Int.zero_mul]
+
+/-- Универсальная поэлементная формула коммутатора `[X, elemSym u v] i j`. -/
+theorem matComm_elemSym_apply {m : Nat} (X : Mat m) (u v i j : Fin m) :
+    matComm X (elemSym u v) i j =
+      ((if j = v then X i u else 0) + (if j = u then X i v else 0)) -
+      ((if i = u then X v j else 0) + (if i = v then X u j else 0)) := by
+  dsimp only [matComm, matSub, elemSym]
+  rw [matMul_add_right_elem, matMul_add_left_elem,
+      matMul_elemE_right_elem, matMul_elemE_right_elem,
+      matMul_elemE_left_elem, matMul_elemE_left_elem]
+
+/-- Поэлементное значение `compressedQ F a i j`. -/
+theorem compressedQ_apply {n : Nat} (F : Cochain2 n) (a : Fin n) (i j : WorkIdx n) :
+    compressedQ F a i j =
+      if ((1 <<< a.val) ^^^ (j.val + 1)) = i.val + 1 then
+        F (basisVec n a) (cubeIdxOfWork j) - F (cubeIdxOfWork j) (basisVec n a)
+      else 0 := by
+  dsimp only [compressedQ, matSub, compressedL, compressedR, basisVec, cubeIdxOfWork]
+  rw [Nat.xor_comm (j.val + 1) (1 <<< a.val)]
+  cases hbeq : (((1 <<< a.val) ^^^ (j.val + 1)) == i.val + 1)
+  · have hne : ((1 <<< a.val) ^^^ (j.val + 1)) ≠ i.val + 1 := Nat.ne_of_beq_eq_false hbeq
+    rw [ite_eq_right Bool.false_ne_true, ite_eq_right Bool.false_ne_true,
+        ite_eq_right hne, Int.sub_self]
+  · have heq : ((1 <<< a.val) ^^^ (j.val + 1)) = i.val + 1 := Nat.eq_of_beq_eq_true hbeq
+    rw [ite_eq_left rfl, ite_eq_left rfl, ite_eq_left heq]
+
+-- === [TRANSPORT-BLOCK 6G-1 END] ===
+
+end CliffordOdd.SkewTransport
+
 
  
