@@ -1131,7 +1131,94 @@ theorem dyadic_sym_of_reach_pole_one {n : Nat} (F : Cochain2 n) (a : Fin n)
 
 -- === [TRANSPORT-BLOCK 6H END] ===
 
+-- === [TRANSPORT-BLOCK 6H END] ===
+
+-- === [TRANSPORT-BLOCK 6I-1 START: Двухшаговый транспорт и главный мост связности n = 4] ===
+
+/-- Если в `DyadicLieSpan Gen` есть два смежных симметрических ребра `elemSym a b` и `elemSym b c`
+    (`a, b, c` попарно различны), то в графе вращений возникает ребро `a ~ c`. -/
+theorem dyadic_reach_of_two_sym {m : Nat} {Gen : Mat m → Prop}
+    {a b c : Fin m} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
+    (hsym1 : DyadicLieSpan Gen (elemSym a b))
+    (hsym2 : DyadicLieSpan Gen (elemSym b c)) :
+    DyadicSkewReach Gen a c := by
+  refine ⟨0, ?_⟩
+  have hc := DyadicLieSpan.comm hsym1 hsym2
+  rw [comm_elemSym_elemSym a b c hab hac hbc] at hc
+  have hzero : matSmul (Int.ofNat (2 ^ 0)) (elemSkew a c) = elemSkew a c := by
+    funext i j; dsimp only [matSmul]; change (1 : Int) * _ = _; omega
+  rw [hzero]
+  exact hc
+
+/-- **Универсальный двухшаговый перенос вращения вдоль полюса для любого `n`:**
+    если есть `u ~ v` и при сдвиге вдоль полюса `v` по нескрученной оси `a` коцепь равна `1` на `u` и `u'`,
+    то `u ~ u'`. -/
+theorem dyadic_reach_pole_triangle_one {n : Nat} (F : Cochain2 n) (a : Fin n)
+    (u v u' : WorkIdx n)
+    (huu' : u ≠ u')
+    (hreach : DyadicSkewReach (CompressedGen F) u v)
+    (hu_step : ((1 <<< a.val) ^^^ (u.val + 1)) = u'.val + 1)
+    (hv_pole : ∀ w : WorkIdx n, ((1 <<< a.val) ^^^ (w.val + 1)) ≠ v.val + 1)
+    (hF_u : F (basisVec n a) (cubeIdxOfWork u) = 1)
+    (hF_u' : F (basisVec n a) (cubeIdxOfWork u') = 1) :
+    DyadicSkewReach (CompressedGen F) u u' := by
+  have huv : u ≠ v := fun h => hv_pole u' (by
+    have hinv : ((1 <<< a.val) ^^^ (u'.val + 1)) = u.val + 1 := by
+      rw [← hu_step, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+    rw [hinv, h])
+  have huv' : u' ≠ v := fun h => hv_pole u (by rw [hu_step, h])
+  have hsym_u'v : DyadicLieSpan (CompressedGen F) (elemSym u' v) :=
+    dyadic_sym_of_reach_pole_one F a u v u' hreach hu_step hv_pole hF_u hF_u'
+  have hsym_uv : DyadicLieSpan (CompressedGen F) (elemSym u v) := by
+    have hc := DyadicLieSpan.comm hsym_u'v (dyadic_reach_implies_unit (dyadic_reach_symm hreach))
+    rw [comm_elemSym_elemSkew u' v u huv' huu'.symm huv.symm] at hc
+    rw [elemSym_symm]
+    exact hc
+  exact dyadic_reach_of_two_sym huv huu' huv'.symm hsym_uv hsym_u'v
+
+/-- Вспомогательный шаг треугольника для базы `n = 4` с проверкой битов через `decide`. -/
+private theorem tri4_step (a : Fin 4) (u v u' : WorkIdx 4)
+    (hreach : DyadicSkewReach Gen4 u v)
+    (huu' : u ≠ u' := by decide)
+    (hu_step : ((1 <<< a.val) ^^^ (u.val + 1)) = u'.val + 1 := by decide)
+    (hv_pole : ∀ w : WorkIdx 4, ((1 <<< a.val) ^^^ (w.val + 1)) ≠ v.val + 1 := by decide)
+    (hF_u : (@cubicCochain 4 (by decide)) (basisVec 4 a) (cubeIdxOfWork u) = 1 := by decide)
+    (hF_u' : (@cubicCochain 4 (by decide)) (basisVec 4 a) (cubeIdxOfWork u') = 1 := by decide) :
+    DyadicSkewReach Gen4 u u' :=
+  dyadic_reach_pole_triangle_one (@cubicCochain 4 (by decide)) a u v u' huu' hreach hu_step hv_pole hF_u hF_u'
+
+-- 1. Выход на полюс `3` (x = 4, полюс по a = 2) через `[L4 1, elemSym 12 5] = elemSkew 3 12`:
+private theorem reach4_3_12 : DyadicSkewReach Gen4 (wIdx4 3) (wIdx4 12) := by
+  refine ⟨0, ?_⟩
+  have hc := DyadicLieSpan.comm (L4_in_span 1) elemSym4_12_5_in_span
+  have hval : matComm (L4 1) (elemSym (wIdx4 12) (wIdx4 5)) =
+      elemSkew (wIdx4 3) (wIdx4 12) := by
+    funext i j; revert i j; decide
+  rw [hval] at hc
+  have hzero : matSmul (Int.ofNat (2 ^ 0)) (elemSkew (wIdx4 3) (wIdx4 12)) =
+      elemSkew (wIdx4 3) (wIdx4 12) := by
+    funext i j; dsimp only [matSmul]; change (1 : Int) * _ = _; omega
+  rw [hzero]
+  exact hc
+
+-- 2. От полюса v = 12 (a = 1, e = 2): u = 3 (x=4) -> u' = 5 (x=6): получаем `3 ~ 5`:
+private theorem reach4_3_5 : DyadicSkewReach Gen4 (wIdx4 3) (wIdx4 5) :=
+  tri4_step 1 (wIdx4 3) (wIdx4 12) (wIdx4 5) reach4_3_12
+
+-- 3. От полюса v = 3 (a = 2, e = 4): u = 5 (x=6) -> u' = 1 (x=2): получаем `5 ~ 1`!
+private theorem reach4_5_1 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 1) :=
+  tri4_step 2 (wIdx4 5) (wIdx4 3) (wIdx4 1) (dyadic_reach_symm reach4_3_5)
+
+-- Главный мост `1 ~ 6`: `1 ~ 5 ~ 3 ~ 12 ~ 6`!
+private theorem reach4_1_6 : DyadicSkewReach Gen4 (wIdx4 1) (wIdx4 6) :=
+  dyadic_reach_trans gen4_nonempty (dyadic_reach_symm reach4_5_1)
+    (dyadic_reach_trans gen4_nonempty (dyadic_reach_symm reach4_3_5)
+      (dyadic_reach_trans gen4_nonempty reach4_3_12 reach4_12_6))
+
+-- === [TRANSPORT-BLOCK 6I-1 END] ===
+
 end CliffordOdd.SkewTransport
+
 
 
 
