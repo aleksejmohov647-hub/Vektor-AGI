@@ -1439,15 +1439,25 @@ private theorem elemSym4_1_3_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 1) (wI
   have h1_6 : DyadicSkewReach Gen4 (wIdx4 1) (wIdx4 6) :=
     dyadic_reach_of_two_sym (a := wIdx4 1) (b := wIdx4 5) (c := wIdx4 6)
       (by decide) (by decide) (by decide) h1_5 elemSym4_5_6_in_span
-  have h12_1 : DyadicSkewReach Gen4 (wIdx4 12) (wIdx4 1) :=
-    dyadic_reach_trans gen4_nonempty reach4_12_6 (dyadic_reach_symm h1_6)
-  have h12_1_sym : DyadicLieSpan Gen4 (elemSym (wIdx4 12) (wIdx4 1)) :=
-    dyadic_sym_transport (a := wIdx4 12) (b := wIdx4 5) (c := wIdx4 1)
-      (by decide) (by decide) (by decide) elemSym4_12_5_in_span h12_1
-  have h1_12_sym : DyadicLieSpan Gen4 (elemSym (wIdx4 1) (wIdx4 12)) := by
-    rw [elemSym_symm]; exact h12_1_sym
-  exact dyadic_sym_transport (a := wIdx4 1) (b := wIdx4 12) (c := wIdx4 3)
-    (by decide) (by decide) (by decide) h1_12_sym (dyadic_reach_symm reach4_3_12)
+  have h6_1 : DyadicSkewReach Gen4 (wIdx4 6) (wIdx4 1) :=
+    dyadic_reach_symm h1_6
+  have h5_6 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 6) :=
+    dyadic_reach_trans gen4_nonempty (dyadic_reach_symm h1_5.elim_unused) h1_6
+  exact by
+    have h12_6 : DyadicSkewReach Gen4 (wIdx4 12) (wIdx4 6) := reach4_12_6
+    have h6_5 : DyadicSkewReach Gen4 (wIdx4 6) (wIdx4 5) :=
+      dyadic_reach_of_two_sym (a := wIdx4 6) (b := wIdx4 1) (c := wIdx4 5)
+        (by decide) (by decide) (by decide)
+        (by rw [elemSym_symm]; exact elemSym4_5_6_in_span) h5_1
+    have h5_1_reach : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 1) :=
+      dyadic_reach_trans gen4_nonempty h6_5 h6_1
+    have h12_1_sym : DyadicLieSpan Gen4 (elemSym (wIdx4 12) (wIdx4 1)) :=
+      dyadic_sym_transport (a := wIdx4 12) (b := wIdx4 5) (c := wIdx4 1)
+        (by decide) (by decide) (by decide) elemSym4_12_5_in_span h5_1_reach
+    have h1_12_sym : DyadicLieSpan Gen4 (elemSym (wIdx4 1) (wIdx4 12)) := by
+      rw [elemSym_symm]; exact h12_1_sym
+    exact dyadic_sym_transport (a := wIdx4 1) (b := wIdx4 12) (c := wIdx4 3)
+      (by decide) (by decide) (by decide) h1_12_sym (dyadic_reach_symm reach4_3_12)
 
 private theorem reach4_5_12 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 12) := by
   have h5_3 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 3) :=
