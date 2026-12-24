@@ -1406,23 +1406,10 @@ private theorem elemSym4_9_1_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 9) (wI
   sym4_pole_step 1 (wIdx4 7) (wIdx4 1) (wIdx4 9) (dyadic_reach_symm reach4_1_7)
 
 private theorem elemSym4_9_7_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 9) (wIdx4 7)) :=
--- Заменить строки 1408–1422 на:
-private theorem elemSym4_9_7_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 9) (wIdx4 7)) :=
   dyadic_sym_transport (a := wIdx4 9) (b := wIdx4 1) (c := wIdx4 7)
     (by decide) (by decide) (by decide) elemSym4_9_1_in_span reach4_1_7
 
 -- === [TRANSPORT-BLOCK 6I-2B END] ===
-
--- Заменить reach4_5_12 (строки 1469–1478) на:
-private theorem reach4_5_12 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 12) := by
-  have h4_5_sym : DyadicLieSpan Gen4 (elemSym (wIdx4 4) (wIdx4 5)) :=
-    dyadic_sym_transport (a := wIdx4 4) (b := wIdx4 12) (c := wIdx4 5)
-      (by decide) (by decide) (by decide)
-      elemSym4_4_12_in_span
-      (dyadic_reach_symm (dyadic_reach_of_two_sym (a := wIdx4 4) (b := wIdx4 12) (c := wIdx4 5)
-        (by decide) (by decide) (by decide) elemSym4_4_12_in_span elemSym4_12_5_in_span))
-  exact (dyadic_triangle_closure_of_two_sym_and_reach_ab (a := wIdx4 4) (b := wIdx4 5) (c := wIdx4 12)
-    (by decide) (by decide) (by decide) h4_5_sym elemSym4_5_12_in_span reach4_4_5).2.1
 
 -- === [TRANSPORT-BLOCK 6I-2C-1a START: Замыкание вершин 5 и 4 к корню 12] ===
 
@@ -1470,13 +1457,12 @@ private theorem elemSym4_4_12_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 4) (w
     (by decide) (by decide) (by decide) elemSym4_4_6_in_span (dyadic_reach_symm reach4_12_6)
 
 private theorem reach4_5_12 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 12) := by
-  have h4_5_sym : DyadicLieSpan Gen4 (elemSym (wIdx4 4) (wIdx4 5)) := by
-    have h5_4_sym := dyadic_sym_transport (a := wIdx4 5) (b := wIdx4 12) (c := wIdx4 4)
+  have h4_5_sym : DyadicLieSpan Gen4 (elemSym (wIdx4 4) (wIdx4 5)) :=
+    dyadic_sym_transport (a := wIdx4 4) (b := wIdx4 12) (c := wIdx4 5)
       (by decide) (by decide) (by decide)
-      (by rw [elemSym_symm]; exact elemSym4_12_5_in_span)
+      elemSym4_4_12_in_span
       (dyadic_reach_symm (dyadic_reach_of_two_sym (a := wIdx4 4) (b := wIdx4 12) (c := wIdx4 5)
         (by decide) (by decide) (by decide) elemSym4_4_12_in_span elemSym4_12_5_in_span))
-    rw [elemSym_symm]; exact h5_4_sym
   exact (dyadic_triangle_closure_of_two_sym_and_reach_ab (a := wIdx4 4) (b := wIdx4 5) (c := wIdx4 12)
     (by decide) (by decide) (by decide) h4_5_sym elemSym4_5_12_in_span reach4_4_5).2.1
 
@@ -1484,3 +1470,5 @@ private theorem reach4_4_12 : DyadicSkewReach Gen4 (wIdx4 4) (wIdx4 12) :=
   dyadic_reach_trans gen4_nonempty reach4_4_5 reach4_5_12
 
 -- === [TRANSPORT-BLOCK 6I-2C-1a END] ===
+
+end CliffordOdd.SkewTransport
