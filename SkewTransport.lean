@@ -1203,4 +1203,64 @@ private theorem reach4_3_6 : DyadicSkewReach Gen4 (wIdx4 3) (wIdx4 6) :=
 
 -- === [TRANSPORT-BLOCK 6I-1 END] ===
 
+-- === [TRANSPORT-BLOCK 6I-2A START: Замыкание кластера {0, 1, 2, 3, 4, 5, 6, 7, 12} базы n = 4] ===
+
+-- 5. Из `6 ~ 12` по `a = 1` (`u = 6 -> u' = 4`, полюс `v = 12`) получаем `elemSym 4 12`, `4 ~ 5`, `4 ~ 3`:
+private theorem elemSym4_4_12_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 4) (wIdx4 12)) :=
+  sym4_pole_step 1 (wIdx4 6) (wIdx4 12) (wIdx4 4) (dyadic_reach_symm reach4_12_6)
+
+private theorem elemSym4_4_6_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 4) (wIdx4 6)) :=
+  dyadic_sym_transport (by decide) (by decide) (by decide) elemSym4_4_12_in_span reach4_12_6
+
+private theorem reach4_4_5 : DyadicSkewReach Gen4 (wIdx4 4) (wIdx4 5) := by
+  have h65 : DyadicLieSpan Gen4 (elemSym (wIdx4 6) (wIdx4 5)) := by
+    rw [elemSym_symm]; exact elemSym4_5_6_in_span
+  exact dyadic_reach_of_two_sym (by decide) (by decide) (by decide) elemSym4_4_6_in_span h65
+
+private theorem reach4_4_3 : DyadicSkewReach Gen4 (wIdx4 4) (wIdx4 3) := by
+  have h53 : DyadicLieSpan Gen4 (elemSym (wIdx4 5) (wIdx4 3)) := by
+    rw [elemSym_symm]; exact elemSym4_3_5_in_span
+  exact dyadic_reach_of_two_sym (by decide) (by decide) (by decide)
+    (dyadic_sym_transport (by decide) (by decide) (by decide) elemSym4_4_6_in_span (dyadic_reach_symm reach4_3_6))
+    h53
+
+-- 6. Из `4 ~ 3` по `a = 2` (`u = 4 -> u' = 0`, полюс `v = 3`) получаем `elemSym 0 3`, `0 ~ 6`, `elemSym 0 12`:
+private theorem elemSym4_0_3_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 0) (wIdx4 3)) :=
+  sym4_pole_step 2 (wIdx4 4) (wIdx4 3) (wIdx4 0) reach4_4_3
+
+private theorem elemSym4_0_4_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 0) (wIdx4 4)) :=
+  dyadic_sym_transport (by decide) (by decide) (by decide) elemSym4_0_3_in_span (dyadic_reach_symm reach4_4_3)
+
+private theorem reach4_0_6 : DyadicSkewReach Gen4 (wIdx4 0) (wIdx4 6) :=
+  dyadic_reach_of_two_sym (by decide) (by decide) (by decide) elemSym4_0_4_in_span elemSym4_4_6_in_span
+
+private theorem elemSym4_0_12_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 0) (wIdx4 12)) :=
+  dyadic_sym_transport (by decide) (by decide) (by decide) elemSym4_0_4_in_span
+    (dyadic_reach_trans gen4_nonempty reach4_4_3 reach4_3_12)
+
+-- 7. Аннигиляция `12` на полюсе `ω = 15` по `L4 1` выводит в вершину `2`: `[L4 1, elemSym 0 12] = -1 • elemSkew 2 12`:
+private theorem reach4_2_12 : DyadicSkewReach Gen4 (wIdx4 2) (wIdx4 12) := by
+  refine ⟨0, ?_⟩
+  have hc := DyadicLieSpan.smul (-1) (DyadicLieSpan.comm (L4_in_span 1) elemSym4_0_12_in_span)
+  have hval : matSmul (-1) (matComm (L4 1) (elemSym (wIdx4 0) (wIdx4 12))) =
+      matSmul (Int.ofNat (2 ^ 0)) (elemSkew (wIdx4 2) (wIdx4 12)) := by
+    funext i j; revert i j; decide
+  rw [hval] at hc
+  exact hc
+
+-- 8. Из `2 ~ 0` по `a = 0` (`u = 2 -> u' = 1`, полюс `v = 0`) знаки коцепи противоположны (-1 и +1):
+--    поэтому `dyadic_reach_pole_step` напрямую даёт вращение `1 ~ 0` (и по транзитивности `1 ~ 4`):
+private theorem reach4_1_0 : DyadicSkewReach Gen4 (wIdx4 1) (wIdx4 0) := by
+  have h20 : DyadicSkewReach Gen4 (wIdx4 2) (wIdx4 0) :=
+    dyadic_reach_trans gen4_nonempty reach4_2_12
+      (dyadic_reach_trans gen4_nonempty (dyadic_reach_symm reach4_12_6) (dyadic_reach_symm reach4_0_6))
+  exact dyadic_reach_pole_step (@cubicCochain 4 (by decide)) 0 (wIdx4 2) (wIdx4 0) (wIdx4 1)
+    (-1) (Or.inr rfl) h20 (by decide) (by decide) (by decide) (by decide)
+
+private theorem reach4_1_4 : DyadicSkewReach Gen4 (wIdx4 1) (wIdx4 4) :=
+  dyadic_reach_trans gen4_nonempty reach4_1_0
+    (dyadic_reach_trans gen4_nonempty reach4_0_6 (dyadic_reach_symm reach4_4_6))
+
+-- === [TRANSPORT-BLOCK 6I-2A END] ===
+
 end CliffordOdd.SkewTransport
