@@ -1261,11 +1261,12 @@ private theorem reach4_11_5 : DyadicSkewReach Gen4 (wIdx4 11) (wIdx4 5) :=
     elemSym4_12_5_in_span
 
 private theorem reach4_4_0 : DyadicSkewReach Gen4 (wIdx4 4) (wIdx4 0) := by
+  apply dyadic_reach_symm
   refine ⟨2, ?_⟩
   have hc1 := DyadicLieSpan.comm (L4_in_span 2) elemSym4_4_0_in_span
   have hc2 := DyadicLieSpan.comm hc1 elemSym4_4_0_in_span
   have hval : matComm (matComm (L4 2) (elemSym (wIdx4 4) (wIdx4 0))) (elemSym (wIdx4 4) (wIdx4 0)) =
-      matSmul (Int.ofNat (2 ^ 2)) (elemSkew (wIdx4 4) (wIdx4 0)) := by
+      matSmul (Int.ofNat (2 ^ 2)) (elemSkew (wIdx4 0) (wIdx4 4)) := by
     funext i j; revert i j; decide
   rw [hval] at hc2
   exact hc2
