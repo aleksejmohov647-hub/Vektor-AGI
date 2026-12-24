@@ -203,8 +203,7 @@ theorem dReach14_refl (u : Idx14) : DReach14 u u := by
 
 theorem dReach14_symm {u v : Idx14} (h : DReach14 u v) : DReach14 v u := by
   refine InDyadicSpan.eqv (InDyadicSpan.sub (InDyadicSpan.sub (InDyadicSpan.genL 0) (InDyadicSpan.genL 0)) h) ?_
-  have hall : ∀ x y : Idx14, dEq (dSub (dSub (dL4 0) (dL4 0)) (dElemSkew x y)) (dElemSkew y x) := by decide
-  exact hall u v
+  clear h; intro i j; revert u v i j; decide
 
 theorem dReach14_trans {u v w : Idx14} (huv : DReach14 u v) (hvw : DReach14 v w) : DReach14 u w := by
   by_cases huw : u = w
@@ -214,16 +213,12 @@ theorem dReach14_trans {u v w : Idx14} (huv : DReach14 u v) (hvw : DReach14 v w)
   by_cases hvw_eq : v = w
   · rw [← hvw_eq]; exact huv
   refine InDyadicSpan.eqv (InDyadicSpan.comm huv hvw) ?_
-  have hall : ∀ x y z : Idx14, x ≠ y → x ≠ z → y ≠ z →
-      dEq (dBracket (dElemSkew x y) (dElemSkew y z)) (dElemSkew x z) := by decide
-  exact hall u v w huv_eq huw hvw_eq
+  clear huv hvw; intro i j; revert u v w i j; decide
 
 theorem dSym_transport {a b c : Idx14} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
     (hsym : InDyadicSpan (dElemSym a b)) (hreach : DReach14 b c) : InDyadicSpan (dElemSym a c) := by
   refine InDyadicSpan.eqv (InDyadicSpan.comm hsym hreach) ?_
-  have hall : ∀ x y z : Idx14, x ≠ y → x ≠ z → y ≠ z →
-      dEq (dBracket (dElemSym x y) (dElemSkew y z)) (dElemSym x z) := by decide
-  exact hall a b c hab hac hbc
+  clear hsym hreach; intro i j; revert a b c i j; decide
 
 theorem dSym_transport_left {a b c : Idx14} (hab : a ≠ b) (hcb : c ≠ b) (hac : a ≠ c)
     (hsym : InDyadicSpan (dElemSym a b)) (hreach : DReach14 a c) : InDyadicSpan (dElemSym c b) := by
@@ -233,20 +228,16 @@ theorem dSym_transport_left {a b c : Idx14} (hab : a ≠ b) (hcb : c ≠ b) (hac
 theorem dReach_of_two_sym {a b c : Idx14} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
     (h1 : InDyadicSpan (dElemSym a b)) (h2 : InDyadicSpan (dElemSym b c)) : DReach14 a c := by
   refine InDyadicSpan.eqv (InDyadicSpan.comm h1 h2) ?_
-  have hall : ∀ x y z : Idx14, x ≠ y → x ≠ z → y ≠ z →
-      dEq (dBracket (dElemSym x y) (dElemSym y z)) (dElemSkew x z) := by decide
-  exact hall a b c hab hac hbc
+  clear h1 h2; intro i j; revert a b c i j; decide
 
 theorem dSym_pole_step (a : Fin 4) (u v u' : Idx14) (hreach : DReach14 u v)
-    (heq : dEq (dBracket (dL4 a) (dElemSkew u v)) (dElemSym u' v) := by decide) :
+    (heq : dEq (dBracket (dL4 a) (dElemSkew u v)) (dElemSym u' v) := by intro i j; decide) :
     InDyadicSpan (dElemSym u' v) :=
   InDyadicSpan.eqv (InDyadicSpan.comm (InDyadicSpan.genL a) hreach) heq
 
 theorem dReach_sym_pole_step (a : Fin 4) (u v u' : Idx14) (hsym : InDyadicSpan (dElemSym u v))
-    (heq : dEq (dBracket (dL4 a) (dElemSym u v)) (dElemSkew u' v) := by decide) :
+    (heq : dEq (dBracket (dL4 a) (dElemSym u v)) (dElemSkew u' v) := by intro i j; decide) :
     DReach14 u' v :=
   InDyadicSpan.eqv (InDyadicSpan.comm (InDyadicSpan.genL a) hsym) heq
 
 end CliffordOdd.Reach4Dyadic
-
-
