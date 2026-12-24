@@ -1243,7 +1243,7 @@ private theorem reach4_0_12 : DyadicSkewReach Gen4 (wIdx4 0) (wIdx4 12) := by
 private theorem reach4_0_3 : DyadicSkewReach Gen4 (wIdx4 0) (wIdx4 3) :=
   dyadic_reach_trans gen4_nonempty reach4_0_12 (dyadic_reach_symm reach4_3_12)
 
--- 8. Сдвиги вдоль полюса `v = 0` (`x = 1`) по оси `a = 0` (`3 -> 4`, `12 -> 11`) связывают `{2, 4, 5}` с `{0, 3, 6, 11, 12}`:
+-- 8. Сдвиги вдоль полюса `v = 0` (`x = 1`) по оси `a = 0` (`3 -> 4`, `12 -> 11`) и замыкание `{2, 4, 5}` с `{0, 3, 6, 11, 12}`:
 private theorem elemSym4_4_0_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 4) (wIdx4 0)) :=
   sym4_pole_step 0 (wIdx4 3) (wIdx4 0) (wIdx4 4) (dyadic_reach_symm reach4_0_3)
 
@@ -1267,19 +1267,9 @@ private theorem reach4_12_0 : DyadicSkewReach Gen4 (wIdx4 12) (wIdx4 0) := by
   exact dyadic_reach_of_two_sym (by decide) (by decide) (by decide) h12_11 elemSym4_11_0_in_span
 
 private theorem reach4_4_12 : DyadicSkewReach Gen4 (wIdx4 4) (wIdx4 12) := by
-  have h3_4_sym : DyadicLieSpan Gen4 (elemSym (wIdx4 3) (wIdx4 4)) := by
-    rw [elemSym_symm]; exact elemSym4_4_3_in_span
-  have h3_11_sym : DyadicLieSpan Gen4 (elemSym (wIdx4 3) (wIdx4 11)) :=
-    dyadic_sym_transport (by decide) (by decide) (by decide) h3_4_sym reach4_4_11
-  have h3_5_sym : DyadicLieSpan Gen4 (elemSym (wIdx4 3) (wIdx4 5)) :=
-    dyadic_sym_transport (by decide) (by decide) (by decide) h3_11_sym reach4_11_5
-  have h5_12_sym : DyadicLieSpan Gen4 (elemSym (wIdx4 5) (wIdx4 12)) := by
-    rw [elemSym_symm]; exact elemSym4_12_5_in_span
-  have h3_12 : DyadicSkewReach Gen4 (wIdx4 3) (wIdx4 12) :=
-    dyadic_reach_of_two_sym (by decide) (by decide) (by decide) h3_5_sym h5_12_sym
-  have h4_3 : DyadicSkewReach Gen4 (wIdx4 4) (wIdx4 3) :=
-    dyadic_reach_of_two_sym (by decide) (by decide) (by decide) elemSym4_4_3_in_span h3_5_sym
-  exact dyadic_reach_trans gen4_nonempty h4_3 h3_12
+  have h4_2_sym : DyadicLieSpan Gen4 (elemSym (wIdx4 4) (wIdx4 2)) :=
+    sym4_pole_step 0 (wIdx4 5) (wIdx4 2) (wIdx4 4) (dyadic_reach_symm reach4_2_5)
+  exact dyadic_reach_of_two_sym (by decide) (by decide) (by decide) h4_2_sym elemSym4_2_12_in_span
 
 private theorem reach4_2_12 : DyadicSkewReach Gen4 (wIdx4 2) (wIdx4 12) :=
   dyadic_reach_trans gen4_nonempty reach4_2_4 reach4_4_12
