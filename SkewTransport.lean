@@ -653,13 +653,17 @@ theorem matMul_compressedL_elemE {n : Nat} (F : Cochain2 n) (a : Fin n)
   · rw [foldl_single_val (workDim n) _ u (fun k hku => by
       have hne : ¬(k = u ∧ j = v) := fun h => hku h.1
       rw [ite_eq_right hne, Int.mul_zero])]
-    rw [ite_eq_left ⟨rfl, hjv⟩, Int.mul_one]
+    have huuv : u = u ∧ j = v := ⟨rfl, hjv⟩
+    rw [ite_eq_left huuv, Int.mul_one]
     by_cases hcond : ((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1
     · have hbeq : (((1 <<< a.val) ^^^ (u.val + 1)) == i.val + 1) = true := beq_iff_eq.mpr hcond
-      rw [ite_eq_left hbeq, ite_eq_left ⟨hjv, hcond⟩]
+      have houter : j = v ∧ ((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1 := ⟨hjv, hcond⟩
+      rw [ite_eq_left hbeq, ite_eq_left houter]
     · have hbeq : (((1 <<< a.val) ^^^ (u.val + 1)) == i.val + 1) = false := beq_eq_false_iff_ne.mpr hcond
-      rw [ite_eq_right (by rw [hbeq]; exact Bool.false_ne_true), ite_eq_right (fun h => hcond h.2)]
-  · rw [ite_eq_right (fun h => hjv h.1)]
+      have houter : ¬(j = v ∧ ((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1) := fun h => hcond h.2
+      rw [ite_eq_right (by rw [hbeq]; exact Bool.false_ne_true), ite_eq_right houter]
+  · have houter : ¬(j = v ∧ ((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1) := fun h => hjv h.1
+    rw [ite_eq_right houter]
     apply foldl_zero_val; intro k
     have hne : ¬(k = u ∧ j = v) := fun h => hjv h.2
     rw [ite_eq_right hne, Int.mul_zero]
@@ -676,13 +680,17 @@ theorem matMul_elemE_compressedL {n : Nat} (F : Cochain2 n) (a : Fin n)
   · rw [foldl_single_val (workDim n) _ v (fun k hkv => by
       have hne : ¬(i = u ∧ k = v) := fun h => hkv h.2
       rw [ite_eq_right hne, Int.zero_mul])]
-    rw [ite_eq_left ⟨hiu, rfl⟩, Int.one_mul]
+    have hiuv : i = u ∧ v = v := ⟨hiu, rfl⟩
+    rw [ite_eq_left hiuv, Int.one_mul]
     by_cases hcond : ((1 <<< a.val) ^^^ (j.val + 1)) = v.val + 1
     · have hbeq : (((1 <<< a.val) ^^^ (j.val + 1)) == v.val + 1) = true := beq_iff_eq.mpr hcond
-      rw [ite_eq_left hbeq, ite_eq_left ⟨hiu, hcond⟩]
+      have houter : i = u ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = v.val + 1 := ⟨hiu, hcond⟩
+      rw [ite_eq_left hbeq, ite_eq_left houter]
     · have hbeq : (((1 <<< a.val) ^^^ (j.val + 1)) == v.val + 1) = false := beq_eq_false_iff_ne.mpr hcond
-      rw [ite_eq_right (by rw [hbeq]; exact Bool.false_ne_true), ite_eq_right (fun h => hcond h.2)]
-  · rw [ite_eq_right (fun h => hiu h.1)]
+      have houter : ¬(i = u ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = v.val + 1) := fun h => hcond h.2
+      rw [ite_eq_right (by rw [hbeq]; exact Bool.false_ne_true), ite_eq_right houter]
+  · have houter : ¬(i = u ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = v.val + 1) := fun h => hiu h.1
+    rw [ite_eq_right houter]
     apply foldl_zero_val; intro k
     have hne : ¬(i = u ∧ k = v) := fun h => hiu h.1
     rw [ite_eq_right hne, Int.zero_mul]
@@ -690,5 +698,6 @@ theorem matMul_elemE_compressedL {n : Nat} (F : Cochain2 n) (a : Fin n)
 -- === [TRANSPORT-BLOCK 6D END] ===
 
 end CliffordOdd.SkewTransport
+
 
 
