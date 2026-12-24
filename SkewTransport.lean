@@ -1417,17 +1417,27 @@ private theorem elemSym4_13_5_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 13) (
   dyadic_sym_transport_left (a := wIdx4 12) (b := wIdx4 5) (c := wIdx4 13)
     (by decide) (by decide) (by decide) elemSym4_12_5_in_span (dyadic_reach_symm reach4_13_12)
 
-private theorem elemSym4_4_6_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 4) (wIdx4 6)) :=
-  sym4_pole_step 3 (wIdx4 12) (wIdx4 6) (wIdx4 4) reach4_12_6
+-- 1. Треугольник (5, 12, 3) с известным ребром 12 ~ 3 (reach4_3_12) даёт 5 ~ 3:
+private theorem reach4_5_3 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 3) := by
+  have h12_3 : DyadicLieSpan Gen4 (elemSym (wIdx4 12) (wIdx4 3)) :=
+    dyadic_sym_transport (a := wIdx4 12) (b := wIdx4 5) (c := wIdx4 3)
+      (by decide) (by decide) (by decide) elemSym4_12_5_in_span (dyadic_reach_symm reach4_3_12)
+  have h12_3_reach : DyadicSkewReach Gen4 (wIdx4 12) (wIdx4 3) := dyadic_reach_symm reach4_3_12
+  have cl := dyadic_triangle_closure_of_two_sym_and_reach (a := wIdx4 5) (b := wIdx4 12) (c := wIdx4 3)
+    (by decide) (by decide) (by decide) elemSym4_5_12_in_span h12_3 h12_3_reach
+  exact cl.1
 
-private theorem elemSym4_4_12_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 4) (wIdx4 12)) :=
-  dyadic_sym_transport (a := wIdx4 4) (b := wIdx4 6) (c := wIdx4 12)
-    (by decide) (by decide) (by decide) elemSym4_4_6_in_span (dyadic_reach_symm reach4_12_6)
-
+-- 2. Ребро 5 ~ 12 по транзитивности (5 ~ 3 ~ 12) и блок elemSym 3 12:
 private theorem reach4_5_12 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 12) :=
-  dyadic_reach_of_sym_pole_step_two (@cubicCochain 4 (by decide)) 0
-    (wIdx4 4) (wIdx4 12) (wIdx4 5) 2 (Or.inl rfl)
-    elemSym4_4_12_in_span (by decide) (by decide) (by decide) (by decide)
+  dyadic_reach_trans gen4_nonempty reach4_5_3 reach4_3_12
+
+private theorem elemSym4_3_12_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 3) (wIdx4 12)) :=
+  dyadic_sym_transport (a := wIdx4 3) (b := wIdx4 5) (c := wIdx4 12)
+    (by decide) (by decide) (by decide) elemSym4_3_5_in_span reach4_5_12
+
+-- 3. По оси a = 1 (v = 12 -> 15 = полюс, u = 6 -> u' = 4): elemSym 4 12, затем 4 ~ 5 и 4 ~ 12:
+private theorem elemSym4_4_12_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 4) (wIdx4 12)) :=
+  sym4_pole_step 1 (wIdx4 6) (wIdx4 12) (wIdx4 4) (dyadic_reach_symm reach4_12_6)
 
 private theorem reach4_4_5 : DyadicSkewReach Gen4 (wIdx4 4) (wIdx4 5) :=
   dyadic_reach_of_two_sym (a := wIdx4 4) (b := wIdx4 12) (c := wIdx4 5)
@@ -1440,13 +1450,8 @@ private theorem elemSym4_13_12_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 13) 
   dyadic_sym_transport (a := wIdx4 13) (b := wIdx4 5) (c := wIdx4 12)
     (by decide) (by decide) (by decide) elemSym4_13_5_in_span reach4_5_12
 
-private theorem elemSym4_3_12_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 3) (wIdx4 12)) :=
-  dyadic_sym_transport (a := wIdx4 3) (b := wIdx4 5) (c := wIdx4 12)
-    (by decide) (by decide) (by decide) elemSym4_3_5_in_span reach4_5_12
-
 private theorem elemSym4_1_3_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 1) (wIdx4 3)) :=
-  sym4_pole_step 2 (wIdx4 5) (wIdx4 3) (wIdx4 1)
-    (dyadic_reach_trans gen4_nonempty reach4_5_12 (dyadic_reach_symm reach4_3_12))
+  sym4_pole_step 2 (wIdx4 5) (wIdx4 3) (wIdx4 1) reach4_5_3
 
 private theorem reach4_9_12 : DyadicSkewReach Gen4 (wIdx4 9) (wIdx4 12) := by
   have h3_7 : DyadicSkewReach Gen4 (wIdx4 3) (wIdx4 7) :=
