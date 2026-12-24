@@ -697,9 +697,6 @@ theorem matMul_elemE_compressedL {n : Nat} (F : Cochain2 n) (a : Fin n)
 
 -- === [TRANSPORT-BLOCK 6D END] ===
 
--- === [TRANSPORT-BLOCK 6D END] ===
-
-
 -- === [TRANSPORT-BLOCK 6E START: Символьный перенос граничного ребра на полюсе для любого n] ===
 
 /-- Если вершина `v` при сдвиге на `2^a` уходит в поглощающий полюс `{0, 2^n - 1}`
@@ -779,7 +776,9 @@ theorem comm_compressedL_elemSkew_pole {n : Nat} (F : Cochain2 n) (a : Fin n)
     by_cases h4 : i = v ∧ j = u'
     · have h4' : i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1 := heq4.mpr h4
       rw [ite_eq_left h4', ite_eq_left h4]
-      rw [h4.2, hF_u', Int.mul_sub]
+      obtain ⟨_, hj⟩ := h4
+      subst hj
+      rw [hF_u', Int.mul_sub]
       omega
     · have h4' : ¬(i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1) := fun h => h4 (heq4.mp h)
       rw [ite_eq_right h4', ite_eq_right h4, Int.mul_sub]
