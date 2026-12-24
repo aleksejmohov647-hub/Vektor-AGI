@@ -11,17 +11,12 @@ structure DyadicMat14 where
 def dEq (X Y : DyadicMat14) : Prop :=
   ∀ i j, (2 : Int) ^ Y.pow2 * X.val i j = (2 : Int) ^ X.pow2 * Y.val i j
 
-theorem nat_two_pow_pos : ∀ k : Nat, 0 < (2 : Nat) ^ k
+theorem two_pow_pos : ∀ k : Nat, 0 < (2 : Int) ^ k
   | 0 => by decide
-  | k + 1 => by have hk := nat_two_pow_pos k; rw [Nat.pow_succ]; omega
-
-theorem two_pow_pos (k : Nat) : 0 < (2 : Int) ^ k := by
-  have h := nat_two_pow_pos k
-  have hcast : ((2 : Int) ^ k) = (((2 : Nat) ^ k : Nat) : Int) := by
-    induction k with
-    | zero => rfl
-    | succ k ih => rw [Nat.pow_succ]; exact congrArg (· * 2) ih
-  omega
+  | k + 1 => by
+      have hk := two_pow_pos k
+      change 0 < (2 : Int) ^ k * 2
+      omega
 
 theorem int_mul_left_cancel {c a b : Int} (hc : 0 < c) (h : c * a = c * b) : a = b := by
   have hsub : c * (a - b) = 0 := by rw [Int.mul_sub, h, Int.sub_self]
