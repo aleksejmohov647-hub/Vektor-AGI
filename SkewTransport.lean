@@ -772,17 +772,17 @@ theorem comm_compressedL_elemSkew_pole {n : Nat} (F : Cochain2 n) (a : Fin n)
   · have h1' : j = v ∧ ((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1 := heq1.mpr h1
     have h4 : ¬(i = v ∧ j = u') := fun h => huv' (h.1.symm.trans h1.1).symm
     have h4' : ¬(i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1) := fun h => h4 (heq4.mp h)
-    rw [ite_eq_left h1', ite_eq_right h4', ite_eq_left h1, ite_eq_right h4, hF_u]
+    rw [ite_eq_left h1', ite_eq_right h4', ite_eq_left h1, ite_eq_right h4, hF_u, Int.mul_sub]
     omega
   · have h1' : ¬(j = v ∧ ((1 <<< a.val) ^^^ (u.val + 1)) = i.val + 1) := fun h => h1 (heq1.mp h)
     rw [ite_eq_right h1', ite_eq_right h1]
     by_cases h4 : i = v ∧ j = u'
     · have h4' : i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1 := heq4.mpr h4
       rw [ite_eq_left h4', ite_eq_left h4]
-      rw [h4.2, hF_u']
-
+      rw [h4.2, hF_u', Int.mul_sub]
+      omega
     · have h4' : ¬(i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1) := fun h => h4 (heq4.mp h)
-      rw [ite_eq_right h4', ite_eq_right h4]
+      rw [ite_eq_right h4', ite_eq_right h4, Int.mul_sub]
       omega
 
 /-- Готовый шаг распространения достижимости вдоль полюсной грани для любого `n`. -/
@@ -800,6 +800,3 @@ theorem dyadic_reach_pole_step {n : Nat} (F : Cochain2 n) (a : Fin n)
 -- === [TRANSPORT-BLOCK 6E END] ===
 
 end CliffordOdd.SkewTransport
-
-
-
