@@ -778,8 +778,9 @@ theorem comm_compressedL_elemSkew_pole {n : Nat} (F : Cochain2 n) (a : Fin n)
     rw [ite_eq_right h1', ite_eq_right h1]
     by_cases h4 : i = v ∧ j = u'
     · have h4' : i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1 := heq4.mpr h4
-      rw [ite_eq_left h4', ite_eq_left h4, h4.2, hF_u']
-      omega
+      rw [ite_eq_left h4', ite_eq_left h4]
+      rw [h4.2, hF_u']
+
     · have h4' : ¬(i = v ∧ ((1 <<< a.val) ^^^ (j.val + 1)) = u.val + 1) := fun h => h4 (heq4.mp h)
       rw [ite_eq_right h4', ite_eq_right h4]
       omega
