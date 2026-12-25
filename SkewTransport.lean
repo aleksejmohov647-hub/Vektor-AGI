@@ -3189,7 +3189,7 @@ theorem equator_high_skew_edge {n : Nat} (hn : 4 ≤ n)
   let w := embedUpper wW
   let u := embedUpper uW
   have he : e.val = 2 ^ n - 1 := rfl
-  have hv : v.val = 2 ^ n := by dsimp only [v, embedUpper, vW, firstHighWorkIdx]; exact Nat.zero_add _
+  have hv : v.val = 2 ^ n := by dsimp only [v, embedUpper, vW, firstHighWorkIdx]; omega
   have hw : w.val = 2 ^ n + 2 := by dsimp only [w, embedUpper, wW, lowIdxOf]; omega
   have hu : u.val = 2 ^ n + 4 := by dsimp only [u, embedUpper, uW, lowIdxOf]; omega
   have hev : e ≠ v := fun h => by have h1 := congrArg Fin.val h; rw [he, hv] at h1; omega
@@ -3222,21 +3222,21 @@ theorem equator_high_skew_edge {n : Nat} (hn : 4 ≤ n)
     have hx5 : ((1 <<< 0) ^^^ 5) = 4 := rfl
     have h45 : (1 <<< 0) ^^^ (5 ^^^ 2 ^ n) = 4 ^^^ 2 ^ n := by
       rw [← Nat.xor_assoc, hx5]
-    rw [Nat.add_comm (2 ^ n) 5, Nat.add_comm (2 ^ n) 4, ← ha5, ← ha4, h45]
+    rw [Nat.add_comm (2 ^ n) 5, Nat.add_comm (2 ^ n) 4, ha5, ha4, h45]
   have hxor_w : ((1 <<< 0) ^^^ (2 ^ n + 3)) = 2 ^ n + 2 := by
     have ha2 := add_two_pow_eq_xor (n := n) (y := 2) (by omega : 2 < 2 ^ n)
     have ha3 := add_two_pow_eq_xor (n := n) (y := 3) (by omega : 3 < 2 ^ n)
     have hx3 : ((1 <<< 0) ^^^ 3) = 2 := rfl
     have h23 : (1 <<< 0) ^^^ (3 ^^^ 2 ^ n) = 2 ^^^ 2 ^ n := by
       rw [← Nat.xor_assoc, hx3]
-    rw [Nat.add_comm (2 ^ n) 3, Nat.add_comm (2 ^ n) 2, ← ha3, ← ha2, h23]
+    rw [Nat.add_comm (2 ^ n) 3, Nat.add_comm (2 ^ n) 2, ha3, ha2, h23]
   have hL_wu : L0 w u = 0 := compressedL_zero_eq_zero_of_xor_ne w u (fun h => by
     rw [hu, hw] at h
-    have hu1 : 2 ^ n + 4 + 1 = 2 ^ n + 5 := by omega
+    have hu1 : (2 ^ n + 4) + 1 = 2 ^ n + 5 := Nat.add_assoc _ _ _
     rw [hu1, hxor_u] at h; omega)
   have hL_uw : L0 u w = 0 := compressedL_zero_eq_zero_of_xor_ne u w (fun h => by
     rw [hw, hu] at h
-    have hw1 : 2 ^ n + 2 + 1 = 2 ^ n + 3 := by omega
+    have hw1 : (2 ^ n + 2) + 1 = 2 ^ n + 3 := Nat.add_assoc _ _ _
     rw [hw1, hxor_w] at h; omega)
   have hL0 : DyadicLieSpan (CompressedGen (cubicCochainGe4 (n + 1))) L0 :=
     DyadicLieSpan.of_gen (CompressedGen.left ⟨0, Nat.zero_lt_succ n⟩)
