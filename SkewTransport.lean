@@ -2391,7 +2391,6 @@ theorem matComm_elemSym_elemDiag_disjoint {m : Nat} (a x b c : Fin m)
 
 -- === [TRANSPORT-BLOCK 7.7D END] ===
 
-
 namespace CliffordOdd.SkewTransport
 
 -- === [TRANSPORT-BLOCK 7.7E START: Чистое ребро вращения Low ↔ High] ===
@@ -2425,19 +2424,19 @@ theorem embedLower_inj {n : Nat} {u v : WorkIdx n}
   exact Fin.ext hv
 
 /-- Если для трёх попарно различных вершин `u, v, w : WorkIdx n` нижнего полукуба
-    в оболочке `DyadicLieSpan (GenGe4 (n + 1))` лежат `elemSkew (Low u) (Low v)` и
-    `elemDiag (Low v) (Low w)`, то порождается чистое перекрёстное ребро
-    `elemSkew (High u) (Low v)`. -/
+    в оболочке `DyadicLieSpan (CompressedGen (cubicCochainGe4 (n + 1)))` лежат
+    `elemSkew (Low u) (Low v)` и `elemDiag (Low v) (Low w)`, то порождается чистое
+    перекрёстное ребро `elemSkew (High u) (Low v)`. -/
 theorem bridge_skew_upper_lower {n : Nat} {hn : 4 ≤ n} (u v w : WorkIdx n)
     (huv : u ≠ v) (huw : u ≠ w) (hvw : v ≠ w)
-    (hskew_uv : DyadicLieSpan (GenGe4 (n + 1))
+    (hskew_uv : DyadicLieSpan (CompressedGen (cubicCochainGe4 (n + 1)))
       (elemSkew (embedLower u) (embedLower v)))
-    (hdiag_vw : DyadicLieSpan (GenGe4 (n + 1))
+    (hdiag_vw : DyadicLieSpan (CompressedGen (cubicCochainGe4 (n + 1)))
       (elemDiag (embedLower v) (embedLower w))) :
-    DyadicLieSpan (GenGe4 (n + 1))
+    DyadicLieSpan (CompressedGen (cubicCochainGe4 (n + 1)))
       (elemSkew (embedUpper u) (embedLower v)) := by
   have hn1 : 1 ≤ n := by omega
-  have htop : DyadicLieSpan (GenGe4 (n + 1))
+  have htop : DyadicLieSpan (CompressedGen (cubicCochainGe4 (n + 1)))
       (compressedL (cubicCochainGe4 (n + 1)) ⟨n, Nat.lt_succ_self n⟩) :=
     DyadicLieSpan.of_gen (Sum.inl ⟨n, Nat.lt_succ_self n⟩)
   have hbridge := DyadicLieSpan.comm htop hskew_uv
@@ -2461,6 +2460,8 @@ theorem bridge_skew_upper_lower {n : Nat} {hn : 4 ≤ n} (u v w : WorkIdx n)
 -- === [TRANSPORT-BLOCK 7.7E END] ===
 
 end CliffordOdd.SkewTransport
+
+
 
 
           
