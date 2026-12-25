@@ -2135,33 +2135,23 @@ theorem compressedR_half_isolated {n : Nat} (b : Fin n) (p q : WorkIdx (n + 1))
 
 namespace CliffordOdd.SkewTransport
 
--- === [TRANSPORT-BLOCK 7.7B START: Значение старшего генератора L_n] ===
+-- === [TRANSPORT-BLOCK 7.7B START: Значение и сдвиг старшего генератора L_n] ===
 
-private theorem cubicCochainGe4_top_bit_one {n : Nat} (hn : 1 ≤ n) (y : CubeIdx (n + 1)) :
+private theorem cubicCochainGe4_top_bit_one {n : Nat} {hn : 1 ≤ n} (y : CubeIdx (n + 1)) :
     cubicCochainGe4 (n + 1) (basisVec (n + 1) ⟨n, Nat.lt_succ_self n⟩) y = 1 := by
   dsimp only [cubicCochainGe4, basisVec]
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_lt (by omega : 0 < n)
   have h1 : (1 <<< n) &&& 1 = 0 := by
-    apply Nat.eq_of_testBit_eq; intro k
-    rw [Nat.testBit_and, Nat.testBit_zero]
-    cases k with
-    | zero =>
-      rw [Nat.testBit_zero, Nat.shiftLeft_eq, Nat.one_mul]
-      obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_lt (by omega : 0 < n)
-      rw [hd, Nat.add_comm 0, Nat.pow_succ, Nat.mul_comm (2 ^ d) 2, Nat.mul_mod_right]
-      rfl
-    | succ m =>
-      have hlt : 1 < 2 ^ (m + 1) :=
-        Nat.lt_of_lt_of_le (by decide : 1 < 2)
-          (Nat.pow_le_pow_right (by decide : 1 ≤ 2) (by omega : 1 ≤ m + 1))
-      have hbit : (1 : Nat).testBit (m + 1) = false := by
-        rw [Nat.testBit_eq_decide_div_mod_eq, Nat.div_eq_of_lt hlt]; rfl
-      rw [hbit, Bool.and_false]
+    rw [Nat.shiftLeft_eq, Nat.one_mul, hd, Nat.add_comm 0]
+    have h0 : 2 ^ (d + 1) = 0 + 2 ^ (d + 1) := (Nat.zero_add _).symm
+    rw [h0, and_one_add_two_pow_succ 0 d]
+    rfl
   have hzero : ((1 <<< n) &&& 1) &&& ((y.val >>> 1) &&& 1) &&& ((y.val >>> 2) &&& 1) = 0 := by
-    rw [h1]; rfl
+    rw [h1, Nat.zero_and, Nat.zero_and]
   rw [hzero]; rfl
 
 /-- Поэлементное значение генератора `L_n` в размерности `n + 1` (`n ≥ 1`). -/
-theorem compressedL_top_apply {n : Nat} (hn : 1 ≤ n) (p q : WorkIdx (n + 1)) :
+theorem compressedL_top_apply {n : Nat} {hn : 1 ≤ n} (p q : WorkIdx (n + 1)) :
     compressedL (cubicCochainGe4 (n + 1)) ⟨n, Nat.lt_succ_self n⟩ p q =
       if ((1 <<< n) ^^^ (q.val + 1)) = p.val + 1 then 1 else 0 := by
   dsimp only [compressedL]
@@ -2170,9 +2160,17 @@ theorem compressedL_top_apply {n : Nat} (hn : 1 ≤ n) (p q : WorkIdx (n + 1)) :
     rw [ite_eq_right Bool.false_ne_true, ite_eq_right hne]
   · have heq : ((1 <<< n) ^^^ (q.val + 1)) = p.val + 1 := Nat.eq_of_beq_eq_true hbeq
     rw [ite_eq_left (rfl : true = true), ite_eq_left heq]
-    exact cubicCochainGe4_top_bit_one hn _
+    exact @cubicCochainGe4_top_bit_one n hn _
+
+/-- Для любой вершины нижнего полукуба `u : WorkIdx n` сдвиг `L_n` переводит `embedLower u`
+    ровно в `embedUpper u` (и обратно), не затрагивая экватор. -/
+theorem top_xor_embedLower_eq_embedUpper {n : Nat} (u : WorkIdx n) :
+    ((1 <<< n) ^^^ ((embedLower u).val + 1)) = (embedUpper u).val + 1 := by
+  dsimp only [embedLower, embedUpper]
+  have hu : u.val + 1 < 2 ^ n := by have h := u.isLt; dsimp only [workDim] at h; omega
+  rw [Nat.shiftLeft_eq, Nat.one_mul, Nat.xor_comm, ← add_two_pow_eq_xor hu]
+  omega
 
 -- === [TRANSPORT-BLOCK 7.7B END] ===
 
 end CliffordOdd.SkewTransport
-
