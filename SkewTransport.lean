@@ -3569,6 +3569,177 @@ theorem matComm_liftUpper_of_supp_isolated {n : Nat} (hn : 2 ≤ n)
       dsimp only [liftUpper]; rw [dite_eq_right hp, Int.zero_mul]
     rw [hz1, hz2]; exact Int.sub_self 0
 
--- === [TRANSPORT-BLOCK 7.9A-2 END] ===
+-- ===  ===
+
+namespace CliffordOdd.SkewTransport
+
+-- === [TRANSPORT-BLOCK 7.9C START: Подъём L_0, R_0 на полукубы при обходе экваториальных граничных точек] ===
+
+private theorem compressedR_zero_eqLow_off {n : Nat} (hn : 2 ≤ n) (q : WorkIdx (n + 1))
+    (hq : q ≠ embedLower (lastLowWorkIdx n hn)) :
+    let eqL := eqLowIdx n (by omega : 0 < n)
+    compressedR (cubicCochainGe4 (n + 1)) ⟨0, Nat.zero_lt_succ n⟩ eqL q = 0 ∧
+    compressedR (cubicCochainGe4 (n + 1)) ⟨0, Nat.zero_lt_succ n⟩ q eqL = 0 := by
+  intro eqL
+  have hpow : 4 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+  have hxor := one_xor_two_pow_sub_one hn
+  have hlow_val : eqL.val + 1 = 2 ^ n - 1 := by
+    dsimp only [eqL, eqLowIdx]; omega
+  refine ⟨?_, ?_⟩
+  · dsimp only [compressedR]
+    apply ite_eq_right; intro hbeq
+    have heq := beq_iff_eq.mp hbeq
+    rw [Nat.xor_comm, hlow_val] at heq
+    have hinv : q.val + 1 = (1 <<< 0) ^^^ (2 ^ n - 1) := by
+      rw [← heq, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+    rw [hxor] at hinv
+    exact hq (Fin.ext (by dsimp only [embedLower, lastLowWorkIdx]; omega))
+  · dsimp only [compressedR]
+    apply ite_eq_right; intro hbeq
+    have heq := beq_iff_eq.mp hbeq
+    rw [Nat.xor_comm, hlow_val, hxor] at heq
+    exact hq (Fin.ext (by dsimp only [embedLower, lastLowWorkIdx]; omega))
+
+private theorem compressedR_zero_eqHigh_off {n : Nat} (hn : 2 ≤ n) (q : WorkIdx (n + 1))
+    (hq : q ≠ embedUpper (firstHighWorkIdx n hn)) :
+    let eqH := eqHighIdx n (by omega : 0 < n)
+    compressedR (cubicCochainGe4 (n + 1)) ⟨0, Nat.zero_lt_succ n⟩ eqH q = 0 ∧
+    compressedR (cubicCochainGe4 (n + 1)) ⟨0, Nat.zero_lt_succ n⟩ q eqH = 0 := by
+  intro eqH
+  have hpow : 4 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+  have hxor := one_xor_two_pow hn
+  have hhigh_val : eqH.val + 1 = 2 ^ n := by
+    dsimp only [eqH, eqHighIdx]; omega
+  refine ⟨?_, ?_⟩
+  · dsimp only [compressedR]
+    apply ite_eq_right; intro hbeq
+    have heq := beq_iff_eq.mp hbeq
+    rw [Nat.xor_comm, hhigh_val] at heq
+    have hinv : q.val + 1 = (1 <<< 0) ^^^ (2 ^ n) := by
+      rw [← heq, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+    rw [hxor] at hinv
+    exact hq (Fin.ext (by dsimp only [embedUpper, firstHighWorkIdx]; omega))
+  · dsimp only [compressedR]
+    apply ite_eq_right; intro hbeq
+    have heq := beq_iff_eq.mp hbeq
+    rw [Nat.xor_comm, hhigh_val, hxor] at heq
+    exact hq (Fin.ext (by dsimp only [embedUpper, firstHighWorkIdx]; omega))
+
+/-- Если матрица `M` на уровне `n` не задевает граничную вершину `lastLowWorkIdx`,
+    то `[R_0, liftLower M] = liftLower [R_0, M]`. -/
+theorem comm_R_zero_liftLower_of_avoid_last {n : Nat} (hn : 2 ≤ n)
+    (M : Mat (workDim n))
+    (havoid_row : ∀ i : WorkIdx n, M (lastLowWorkIdx n hn) i = 0)
+    (havoid_col : ∀ i : WorkIdx n, M i (lastLowWorkIdx n hn) = 0) :
+    matComm (compressedR (cubicCochainGe4 (n + 1)) ⟨0, Nat.zero_lt_succ n⟩) (liftLower M) =
+      liftLower (matComm (compressedR (cubicCochainGe4 n) ⟨0, by omega⟩) M) := by
+  have hpow : 4 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+  refine matComm_liftLower_of_supp_isolated hn
+    (compressedR (cubicCochainGe4 (n + 1)) ⟨0, Nat.zero_lt_succ n⟩)
+    (compressedR (cubicCochainGe4 n) ⟨0, by omega⟩) M
+    (fun i j => compressedR_lower_eq ⟨0, by omega⟩ i j) ?_ ?_
+  · intro k i q hM hq
+    have hi_ne : i ≠ lastLowWorkIdx n hn := fun h => hM (h ▸ havoid_col k)
+    dsimp only [workDim] at hq
+    by_cases hq_eq : q.val = 2 ^ n - 2
+    · have hq_low : q = eqLowIdx n (by omega : 0 < n) :=
+        Fin.ext (by dsimp only [eqLowIdx]; exact hq_eq)
+      have hne_emb : embedLower i ≠ embedLower (lastLowWorkIdx n hn) :=
+        fun h => hi_ne (embedLower_inj h)
+      rw [hq_low]
+      exact (compressedR_zero_eqLow_off hn (embedLower i) hne_emb).2
+    · have hq_ge : 2 ^ n - 1 ≤ q.val := by omega
+      exact (compressedR_lower_upperHalf_zero ⟨0, by omega⟩ i q hq_ge).1
+  · intro i k p hM hp
+    have hi_ne : i ≠ lastLowWorkIdx n hn := fun h => hM (h ▸ havoid_row k)
+    dsimp only [workDim] at hp
+    by_cases hp_eq : p.val = 2 ^ n - 2
+    · have hp_low : p = eqLowIdx n (by omega : 0 < n) :=
+        Fin.ext (by dsimp only [eqLowIdx]; exact hp_eq)
+      have hne_emb : embedLower i ≠ embedLower (lastLowWorkIdx n hn) :=
+        fun h => hi_ne (embedLower_inj h)
+      rw [hp_low]
+      exact (compressedR_zero_eqLow_off hn (embedLower i) hne_emb).1
+    · have hp_ge : 2 ^ n - 1 ≤ p.val := by omega
+      exact (compressedR_lower_upperHalf_zero ⟨0, by omega⟩ i p hp_ge).2
+
+/-- Если матрица `M` на уровне `n` не задевает граничную вершину `firstHighWorkIdx` (`0`),
+    то `[L_0, liftUpper M] = liftUpper [L_0, M]`. -/
+theorem comm_L_zero_liftUpper_of_avoid_first {n : Nat} (hn : 4 ≤ n)
+    (M : Mat (workDim n))
+    (havoid_row : ∀ i : WorkIdx n, M (firstHighWorkIdx n (by omega)) i = 0)
+    (havoid_col : ∀ i : WorkIdx n, M i (firstHighWorkIdx n (by omega)) = 0) :
+    matComm (compressedL (cubicCochainGe4 (n + 1)) ⟨0, Nat.zero_lt_succ n⟩) (liftUpper M) =
+      liftUpper (matComm (compressedL (cubicCochainGe4 n) ⟨0, by omega⟩) M) := by
+  have hpow : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+  refine matComm_liftUpper_of_supp_isolated (by omega)
+    (compressedL (cubicCochainGe4 (n + 1)) ⟨0, Nat.zero_lt_succ n⟩)
+    (compressedL (cubicCochainGe4 n) ⟨0, by omega⟩) M
+    (fun i j => compressedL_upper_eq hn ⟨0, by omega⟩ i j) ?_ ?_
+  · intro k i q hM hq
+    have hi_ne : i ≠ firstHighWorkIdx n (by omega) := fun h => hM (h ▸ havoid_col k)
+    by_cases hq_eq : q.val = 2 ^ n - 1
+    · have hq_high : q = eqHighIdx n (by omega : 0 < n) :=
+        Fin.ext (by dsimp only [eqHighIdx]; exact hq_eq)
+      have hne_emb : embedUpper i ≠ embedUpper (firstHighWorkIdx n (by omega)) := by
+        intro h; have hv := congrArg Fin.val h; dsimp only [embedUpper] at hv
+        exact hi_ne (Fin.ext (by omega))
+      rw [hq_high]
+      exact (compressedL_zero_eqHigh_off (by omega) (embedUpper i) hne_emb).2
+    · have hq_le : q.val ≤ 2 ^ n - 2 := by omega
+      exact (compressedL_upper_lowerHalf_zero ⟨0, by omega⟩ i q hq_le).1
+  · intro i k p hM hp
+    have hi_ne : i ≠ firstHighWorkIdx n (by omega) := fun h => hM (h ▸ havoid_row k)
+    by_cases hp_eq : p.val = 2 ^ n - 1
+    · have hp_high : p = eqHighIdx n (by omega : 0 < n) :=
+        Fin.ext (by dsimp only [eqHighIdx]; exact hp_eq)
+      have hne_emb : embedUpper i ≠ embedUpper (firstHighWorkIdx n (by omega)) := by
+        intro h; have hv := congrArg Fin.val h; dsimp only [embedUpper] at hv
+        exact hi_ne (Fin.ext (by omega))
+      rw [hp_high]
+      exact (compressedL_zero_eqHigh_off (by omega) (embedUpper i) hne_emb).1
+    · have hp_le : p.val ≤ 2 ^ n - 2 := by omega
+      exact (compressedL_upper_lowerHalf_zero ⟨0, by omega⟩ i p hp_le).2
+
+/-- Если матрица `M` на уровне `n` не задевает граничную вершину `firstHighWorkIdx` (`0`),
+    то `[R_0, liftUpper M] = liftUpper [R_0, M]`. -/
+theorem comm_R_zero_liftUpper_of_avoid_first {n : Nat} (hn : 4 ≤ n)
+    (M : Mat (workDim n))
+    (havoid_row : ∀ i : WorkIdx n, M (firstHighWorkIdx n (by omega)) i = 0)
+    (havoid_col : ∀ i : WorkIdx n, M i (firstHighWorkIdx n (by omega)) = 0) :
+    matComm (compressedR (cubicCochainGe4 (n + 1)) ⟨0, Nat.zero_lt_succ n⟩) (liftUpper M) =
+      liftUpper (matComm (compressedR (cubicCochainGe4 n) ⟨0, by omega⟩) M) := by
+  have hpow : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+  refine matComm_liftUpper_of_supp_isolated (by omega)
+    (compressedR (cubicCochainGe4 (n + 1)) ⟨0, Nat.zero_lt_succ n⟩)
+    (compressedR (cubicCochainGe4 n) ⟨0, by omega⟩) M
+    (fun i j => compressedR_upper_eq hn ⟨0, by omega⟩ i j) ?_ ?_
+  · intro k i q hM hq
+    have hi_ne : i ≠ firstHighWorkIdx n (by omega) := fun h => hM (h ▸ havoid_col k)
+    by_cases hq_eq : q.val = 2 ^ n - 1
+    · have hq_high : q = eqHighIdx n (by omega : 0 < n) :=
+        Fin.ext (by dsimp only [eqHighIdx]; exact hq_eq)
+      have hne_emb : embedUpper i ≠ embedUpper (firstHighWorkIdx n (by omega)) := by
+        intro h; have hv := congrArg Fin.val h; dsimp only [embedUpper] at hv
+        exact hi_ne (Fin.ext (by omega))
+      rw [hq_high]
+      exact (compressedR_zero_eqHigh_off (by omega) (embedUpper i) hne_emb).2
+    · have hq_le : q.val ≤ 2 ^ n - 2 := by omega
+      exact (compressedR_upper_lowerHalf_zero ⟨0, by omega⟩ i q hq_le).1
+  · intro i k p hM hp
+    have hi_ne : i ≠ firstHighWorkIdx n (by omega) := fun h => hM (h ▸ havoid_row k)
+    by_cases hp_eq : p.val = 2 ^ n - 1
+    · have hp_high : p = eqHighIdx n (by omega : 0 < n) :=
+        Fin.ext (by dsimp only [eqHighIdx]; exact hp_eq)
+      have hne_emb : embedUpper i ≠ embedUpper (firstHighWorkIdx n (by omega)) := by
+        intro h; have hv := congrArg Fin.val h; dsimp only [embedUpper] at hv
+        exact hi_ne (Fin.ext (by omega))
+      rw [hp_high]
+      exact (compressedR_zero_eqHigh_off (by omega) (embedUpper i) hne_emb).1
+    · have hp_le : p.val ≤ 2 ^ n - 2 := by omega
+      exact (compressedR_upper_lowerHalf_zero ⟨0, by omega⟩ i p hp_le).2
+
+-- === [TRANSPORT-BLOCK 7.9C END] ===
 
 end CliffordOdd.SkewTransport
+
