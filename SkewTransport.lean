@@ -2646,4 +2646,83 @@ theorem compressedL_zero_eqLow_iff {n : Nat} (hn : 2 ≤ n) (q : WorkIdx (n + 1)
 
 -- === [TRANSPORT-BLOCK 7.8B END] ===
 
+namespace CliffordOdd.SkewTransport
+
+-- === [TRANSPORT-BLOCK 7.8C START: Локализация L_0 на верхней экваториальной точке] ===
+
+/-- На верхней экваториальной вершине `eqHighIdx n` генератор `L_0` обнуляется на всех `q`,
+    отличных от `embedUpper (firstHighWorkIdx n hn)`. -/
+theorem compressedL_zero_eqHigh_off {n : Nat} (hn : 2 ≤ n) (q : WorkIdx (n + 1))
+    (hq : q ≠ embedUpper (firstHighWorkIdx n hn)) :
+    let eqH := eqHighIdx n (by omega : 0 < n)
+    compressedL (cubicCochainGe4 (n + 1)) ⟨0, Nat.zero_lt_succ n⟩ eqH q = 0 ∧
+    compressedL (cubicCochainGe4 (n + 1)) ⟨0, Nat.zero_lt_succ n⟩ q eqH = 0 := by
+  intro eqH
+  have hpow : 4 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+  have hxor := one_xor_two_pow hn
+  have hhigh_val : eqH.val + 1 = 2 ^ n := by
+    dsimp only [eqH, eqHighIdx]; omega
+  refine ⟨?_, ?_⟩
+  · dsimp only [compressedL]
+    apply ite_eq_right; intro hbeq
+    have heq := beq_iff_eq.mp hbeq
+    rw [hhigh_val] at heq
+    have hinv : q.val + 1 = (1 <<< 0) ^^^ (2 ^ n) := by
+      rw [← heq, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+    rw [hxor] at hinv
+    exact hq (Fin.ext (by dsimp only [embedUpper, firstHighWorkIdx]; omega))
+  · dsimp only [compressedL]
+    apply ite_eq_right; intro hbeq
+    have heq := beq_iff_eq.mp hbeq
+    rw [hhigh_val, hxor] at heq
+    exact hq (Fin.ext (by dsimp only [embedUpper, firstHighWorkIdx]; omega))
+
+/-- На паре `(eqHighIdx n, embedUpper (firstHighWorkIdx n hn))` генератор `L_0` имеет
+    симметричный вес `c` (`c * c = 1`). -/
+theorem compressedL_zero_eqHigh_diag {n : Nat} (hn : 2 ≤ n) :
+    let eqH := eqHighIdx n (by omega : 0 < n)
+    ∃ c : Int, c * c = 1 ∧
+      compressedL (cubicCochainGe4 (n + 1)) ⟨0, Nat.zero_lt_succ n⟩
+        eqH (embedUpper (firstHighWorkIdx n hn)) = c ∧
+      compressedL (cubicCochainGe4 (n + 1)) ⟨0, Nat.zero_lt_succ n⟩
+        (embedUpper (firstHighWorkIdx n hn)) eqH = c := by
+  intro eqH
+  have hpow : 4 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+  have hxor := one_xor_two_pow hn
+  have hhigh_val : eqH.val + 1 = 2 ^ n := by
+    dsimp only [eqH, eqHighIdx]; omega
+  have hfirst_val : (embedUpper (firstHighWorkIdx n hn)).val + 1 = 2 ^ n + 1 := by
+    dsimp only [embedUpper, firstHighWorkIdx]; omega
+  have hxor_rev : (1 <<< 0) ^^^ (2 ^ n + 1) = 2 ^ n := by
+    rw [← hxor, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+  refine ⟨cubicCochainGe4 (n + 1)
+      (basisVec (n + 1) ⟨0, Nat.zero_lt_succ n⟩)
+      ⟨(embedUpper (firstHighWorkIdx n hn)).val + 1, by
+        have hlt := (embedUpper (firstHighWorkIdx n hn)).isLt
+        dsimp only [workDim] at hlt; omega⟩,
+    cubicCochainGe4_zero_sq_one _, ?_, ?_⟩
+  · dsimp only [compressedL]
+    have hbeq : (((1 <<< 0) ^^^ ((embedUpper (firstHighWorkIdx n hn)).val + 1)) ==
+        eqH.val + 1) = true := by
+      rw [hfirst_val, hhigh_val, hxor_rev]
+      exact beq_self_eq_true _
+    rw [ite_eq_left hbeq]; rfl
+  · dsimp only [compressedL]
+    have hbeq : (((1 <<< 0) ^^^ (eqH.val + 1)) ==
+        (embedUpper (firstHighWorkIdx n hn)).val + 1) = true := by
+      rw [hhigh_val, hfirst_val, hxor]
+      exact beq_self_eq_true _
+    rw [ite_eq_left hbeq]
+    exact cubicCochainGe4_zero_of_div2_eq _ _ (by
+      change (eqH.val + 1) / 2 = ((embedUpper (firstHighWorkIdx n hn)).val + 1) / 2
+      rw [hhigh_val, hfirst_val]
+      obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_lt (by omega : 1 < n)
+      have hd_pos : 1 ≤ 2 ^ (d + 1) := Nat.two_pow_pos (d + 1)
+      rw [hd, Nat.add_comm 1, Nat.pow_succ, Nat.mul_comm (2 ^ (d + 1)) 2]
+      generalize 2 ^ (d + 1) = D at hd_pos ⊢
+      omega)
+
+-- === [TRANSPORT-BLOCK 7.8C END] ===
+
 end CliffordOdd.SkewTransport
+
