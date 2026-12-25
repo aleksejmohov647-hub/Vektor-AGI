@@ -2172,6 +2172,7 @@ theorem top_xor_embedLower_eq_embedUpper {n : Nat} (u : WorkIdx n) :
   omega
 
 -- === [TRANSPORT-BLOCK 7.7B END] ===
+
 namespace CliffordOdd.SkewTransport
 
 -- === [TRANSPORT-BLOCK 7.7C START: Перекрёстный мост L_n между полукубами] ===
@@ -2214,6 +2215,41 @@ private theorem top_xor_eq_embedUpper_iff {n : Nat} (u : WorkIdx n) (q : WorkIdx
   · intro h
     rw [h, ← hsu, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
 
+private theorem topL_apply_embedLower_right {n : Nat} {hn : 1 ≤ n}
+    (p : WorkIdx (n + 1)) (u : WorkIdx n) :
+    compressedL (cubicCochainGe4 (n + 1)) ⟨n, Nat.lt_succ_self n⟩ p (embedLower u) =
+      if p = embedUpper u then 1 else 0 := by
+  rw [@compressedL_top_apply n hn, top_xor_embedLower_eq_embedUpper u]
+  by_cases hp : p = embedUpper u
+  · rw [ite_eq_left (by rw [hp]), ite_eq_left hp]
+  · rw [ite_eq_right (fun hx => hp (Fin.ext (by omega))), ite_eq_right hp]
+
+private theorem topL_apply_embedLower_left {n : Nat} {hn : 1 ≤ n}
+    (u : WorkIdx n) (q : WorkIdx (n + 1)) :
+    compressedL (cubicCochainGe4 (n + 1)) ⟨n, Nat.lt_succ_self n⟩ (embedLower u) q =
+      if q = embedUpper u then 1 else 0 := by
+  rw [@compressedL_top_apply n hn]
+  by_cases hq : q = embedUpper u
+  · rw [ite_eq_left ((top_xor_eq_embedUpper_iff u q).mpr hq), ite_eq_left hq]
+  · rw [ite_eq_right (fun hx => hq ((top_xor_eq_embedUpper_iff u q).mp hx)), ite_eq_right hq]
+
+private theorem ite_eq_and_elemE {m : Nat} (x y a b : Fin m) :
+    (if y = b then (if x = a then (1 : Int) else 0) else 0) = elemE a b x y := by
+  dsimp only [elemE]
+  by_cases hy : y = b
+  · rw [ite_eq_left hy]
+    by_cases hx : x = a
+    · rw [ite_eq_left hx, ite_eq_left ⟨hx, hy⟩]
+    · rw [ite_eq_right hx, ite_eq_right (fun h : x = a ∧ y = b => hx h.1)]
+  · rw [ite_eq_right hy, ite_eq_right (fun h : x = a ∧ y = b => hy h.2)]
+
+private theorem elemE_transpose {m : Nat} (a b x y : Fin m) :
+    elemE a b y x = elemE b a x y := by
+  dsimp only [elemE]
+  by_cases h : y = a ∧ x = b
+  · rw [ite_eq_left h, ite_eq_left ⟨h.2, h.1⟩]
+  · rw [ite_eq_right h, ite_eq_right (fun h' : x = b ∧ y = a => h ⟨h'.2, h'.1⟩)]
+
 /-- Точный коммутатор `[L_n, elemSkew (Low u) (Low v)]`:
     даёт разность перекрёстных рёбер `elemSkew (High u) (Low v) - elemSkew (Low u) (High v)`. -/
 theorem comm_topL_elemSkew_lower {n : Nat} {hn : 1 ≤ n} (u v : WorkIdx n) :
@@ -2221,68 +2257,20 @@ theorem comm_topL_elemSkew_lower {n : Nat} {hn : 1 ≤ n} (u v : WorkIdx n) :
       (elemSkew (embedLower u) (embedLower v)) =
     matSub (elemSkew (embedUpper u) (embedLower v))
            (elemSkew (embedLower u) (embedUpper v)) := by
-  have hsu := top_xor_embedLower_eq_embedUpper u
-  have hsv := top_xor_embedLower_eq_embedUpper v
   funext p q
-  rw [matComm_elemSkew_apply]
-  have hc1 : (if q = embedLower v then
-      compressedL (cubicCochainGe4 (n + 1)) ⟨n, Nat.lt_succ_self n⟩ p (embedLower u) else 0) =
-      elemE (embedUpper u) (embedLower v) p q := by
-    dsimp only [elemE]
-    by_cases hq : q = embedLower v
-    · rw [ite_eq_left hq, @compressedL_top_apply n hn, hsu]
-      by_cases hp : p = embedUpper u
-      · rw [ite_eq_left (by rw [hp]), ite_eq_left ⟨hp, hq⟩]
-      · rw [ite_eq_right (fun hx => hp (Fin.ext (by omega))), ite_eq_right (fun hx => hp hx.1)]
-    · rw [ite_eq_right hq, ite_eq_right (fun hx => hq hx.2)]
-  have hc2 : (if q = embedLower u then
-      compressedL (cubicCochainGe4 (n + 1)) ⟨n, Nat.lt_succ_self n⟩ p (embedLower v) else 0) =
-      elemE (embedUpper v) (embedLower u) p q := by
-    dsimp only [elemE]
-    by_cases hq : q = embedLower u
-    · rw [ite_eq_left hq, @compressedL_top_apply n hn, hsv]
-      by_cases hp : p = embedUpper v
-      · rw [ite_eq_left (by rw [hp]), ite_eq_left ⟨hp, hq⟩]
-      · rw [ite_eq_right (fun hx => hp (Fin.ext (by omega))), ite_eq_right (fun hx => hp hx.1)]
-    · rw [ite_eq_right hq, ite_eq_right (fun hx => hq hx.2)]
-  have hc3 : (if p = embedLower u then
-      compressedL (cubicCochainGe4 (n + 1)) ⟨n, Nat.lt_succ_self n⟩ (embedLower v) q else 0) =
-      elemE (embedLower u) (embedUpper v) p q := by
-    dsimp only [elemE]
-    by_cases hp : p = embedLower u
-    · rw [ite_eq_left hp, @compressedL_top_apply n hn]
-      by_cases hq : q = embedUpper v
-      · rw [ite_eq_left ((top_xor_eq_embedUpper_iff v q).mpr hq), ite_eq_left ⟨hp, hq⟩]
-      · rw [ite_eq_right (fun hx => hq ((top_xor_eq_embedUpper_iff v q).mp hx)),
-            ite_eq_right (fun hx => hq hx.2)]
-    · rw [ite_eq_right hp, ite_eq_right (fun hx => hp hx.1)]
-  have hc4 : (if p = embedLower v then
-      compressedL (cubicCochainGe4 (n + 1)) ⟨n, Nat.lt_succ_self n⟩ (embedLower u) q else 0) =
-      elemE (embedLower v) (embedUpper u) p q := by
-    dsimp only [elemE]
-    by_cases hp : p = embedLower v
-    · rw [ite_eq_left hp, @compressedL_top_apply n hn]
-      by_cases hq : q = embedUpper u
-      · rw [ite_eq_left ((top_xor_eq_embedUpper_iff u q).mpr hq), ite_eq_left ⟨hp, hq⟩]
-      · rw [ite_eq_right (fun hx => hq ((top_xor_eq_embedUpper_iff u q).mp hx)),
-            ite_eq_right (fun hx => hq hx.2)]
-    · rw [ite_eq_right hp, ite_eq_right (fun hx => hp hx.1)]
-  calc
-    ((if q = embedLower v then
-        compressedL (cubicCochainGe4 (n + 1)) ⟨n, Nat.lt_succ_self n⟩ p (embedLower u) else 0) -
-     (if q = embedLower u then
-        compressedL (cubicCochainGe4 (n + 1)) ⟨n, Nat.lt_succ_self n⟩ p (embedLower v) else 0)) -
-    ((if p = embedLower u then
-        compressedL (cubicCochainGe4 (n + 1)) ⟨n, Nat.lt_succ_self n⟩ (embedLower v) q else 0) -
-     (if p = embedLower v then
-        compressedL (cubicCochainGe4 (n + 1)) ⟨n, Nat.lt_succ_self n⟩ (embedLower u) q else 0))
-      = (elemE (embedUpper u) (embedLower v) p q - elemE (embedUpper v) (embedLower u) p q) -
-        (elemE (embedLower u) (embedUpper v) p q - elemE (embedLower v) (embedUpper u) p q) := by
-          rw [hc1, hc2, hc3, hc4]
-    _ = matSub (elemSkew (embedUpper u) (embedLower v))
-               (elemSkew (embedLower u) (embedUpper v)) p q := by
-          dsimp only [elemSkew, matSub]
-          omega
+  rw [matComm_elemSkew_apply,
+      @topL_apply_embedLower_right n hn p u,
+      @topL_apply_embedLower_right n hn p v,
+      @topL_apply_embedLower_left n hn v q,
+      @topL_apply_embedLower_left n hn u q,
+      ite_eq_and_elemE p q (embedUpper u) (embedLower v),
+      ite_eq_and_elemE p q (embedUpper v) (embedLower u),
+      ite_eq_and_elemE q p (embedUpper v) (embedLower u),
+      ite_eq_and_elemE q p (embedUpper u) (embedLower v),
+      elemE_transpose (embedUpper v) (embedLower u) p q,
+      elemE_transpose (embedUpper u) (embedLower v) p q]
+  dsimp only [elemSkew, matSub]
+  omega
 
 -- === [TRANSPORT-BLOCK 7.7C END] ===
 
