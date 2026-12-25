@@ -1999,90 +1999,88 @@ private theorem foldl_add_zero (m : Nat) (g : Fin m → Int) (hz : ∀ k : Fin m
   induction m with
   | zero => rfl
   | succ d ih =>
-    rw [Fin.foldl_succ_last, hz (Fin.last d), Int.add_zero]
+    rw [Fin.foldl_succ_last]
+    have hlast : g (Fin.last d) = 0 := hz (Fin.last d)
+    rw [hlast, Int.add_zero]
     exact ih (fun k => hz (Fin.castSucc k))
+
+theorem liftLower_sub {n : Nat} (A B : Mat (workDim n)) :
+    liftLower (matSub A B) = matSub (liftLower A) (liftLower B) := by
+  funext p q
+  by_cases hp : p.val < workDim n
+  · by_cases hq : q.val < workDim n
+    · dsimp only [liftLower, matSub]
+      rw [dite_eq_left hp, dite_eq_left hp, dite_eq_left hp,
+          dite_eq_left hq, dite_eq_left hq, dite_eq_left hq]
+    · dsimp only [liftLower, matSub]
+      rw [dite_eq_left hp, dite_eq_left hp, dite_eq_left hp,
+          dite_eq_right hq, dite_eq_right hq, dite_eq_right hq, Int.sub_self]
+  · dsimp only [liftLower, matSub]
+    rw [dite_eq_right hp, dite_eq_right hp, dite_eq_right hp, Int.sub_self]
+
+theorem liftUpper_sub {n : Nat} (A B : Mat (workDim n)) :
+    liftUpper (matSub A B) = matSub (liftUpper A) (liftUpper B) := by
+  funext p q
+  by_cases hp : 2 ^ n ≤ p.val
+  · by_cases hq : 2 ^ n ≤ q.val
+    · dsimp only [liftUpper, matSub]
+      rw [dite_eq_left hp, dite_eq_left hp, dite_eq_left hp,
+          dite_eq_left hq, dite_eq_left hq, dite_eq_left hq]
+    · dsimp only [liftUpper, matSub]
+      rw [dite_eq_left hp, dite_eq_left hp, dite_eq_left hp,
+          dite_eq_right hq, dite_eq_right hq, dite_eq_right hq, Int.sub_self]
+  · dsimp only [liftUpper, matSub]
+    rw [dite_eq_right hp, dite_eq_right hp, dite_eq_right hp, Int.sub_self]
 
 theorem liftLower_mul {n : Nat} (hn : 2 ≤ n) (A B : Mat (workDim n)) :
     liftLower (matMul A B) = matMul (liftLower A) (liftLower B) := by
   funext p q
   by_cases hp : p.val < workDim n
   · by_cases hq : q.val < workDim n
-    · dsimp only [liftLower, matMul]
-      rw [dite_eq_left hp, dite_eq_left hp, dite_eq_left hq, dite_eq_left hq]
+    · dsimp only [liftLower, matMul]; rw [dite_eq_left hp, dite_eq_left hq]
       rw [foldl_trunc_lower n hn _ (fun k hk => by
         rw [dite_eq_right hk, dite_eq_right hk, Int.mul_zero])]
       congr 1; funext acc k; dsimp only [embedLower]
-      rw [dite_eq_left k.isLt, dite_eq_left k.isLt]
-    · dsimp only [liftLower, matMul]
-      rw [dite_eq_left hp, dite_eq_left hp, dite_eq_right hq, dite_eq_right hq]
+      rw [dite_eq_left hp, dite_eq_left k.isLt, dite_eq_left k.isLt, dite_eq_left hq]
+    · dsimp only [liftLower, matMul]; rw [dite_eq_left hp, dite_eq_right hq]
       symm; exact foldl_add_zero (workDim (n + 1)) _ (fun k => by
         by_cases hk : k.val < workDim n
-        · rw [dite_eq_left hk, dite_eq_left hk, Int.mul_zero]
-        · rw [dite_eq_right hk, dite_eq_right hk, Int.mul_zero])
-  · dsimp only [liftLower, matMul]; rw [dite_eq_right hp, dite_eq_right hp]
+        · rw [dite_eq_left hk, dite_eq_right hq, Int.mul_zero]
+        · rw [dite_eq_right hk, Int.mul_zero])
+  · dsimp only [liftLower, matMul]; rw [dite_eq_right hp]
     symm; exact foldl_add_zero (workDim (n + 1)) _ (fun _ => Int.zero_mul _)
 
 theorem liftLower_comm {n : Nat} (hn : 2 ≤ n) (A B : Mat (workDim n)) :
     liftLower (matComm A B) = matComm (liftLower A) (liftLower B) := by
-  dsimp only [matComm, matSub]; funext p q
-  have h1 := congrFun (congrFun (liftLower_mul hn A B) p) q
-  have h2 := congrFun (congrFun (liftLower_mul hn B A) p) q
-  by_cases hp : p.val < workDim n
-  · by_cases hq : q.val < workDim n
-    · dsimp only [liftLower] at h1 h2 ⊢
-      rw [dite_eq_left hp, dite_eq_left hq] at h1 h2
-      rw [dite_eq_left hp, dite_eq_left hp, dite_eq_left hp,
-          dite_eq_left hq, dite_eq_left hq, dite_eq_left hq, h1, h2]
-    · dsimp only [liftLower] at h1 h2 ⊢
-      rw [dite_eq_left hp, dite_eq_right hq] at h1 h2
-      rw [dite_eq_left hp, dite_eq_left hp, dite_eq_left hp,
-          dite_eq_right hq, dite_eq_right hq, dite_eq_right hq, h1, h2, Int.sub_self]
-  · dsimp only [liftLower] at h1 h2 ⊢
-    rw [dite_eq_right hp] at h1 h2
-    rw [dite_eq_right hp, dite_eq_right hp, dite_eq_right hp, h1, h2, Int.sub_self]
+  dsimp only [matComm]
+  rw [liftLower_sub, liftLower_mul hn A B, liftLower_mul hn B A]
 
 theorem liftUpper_mul {n : Nat} (hn : 2 ≤ n) (A B : Mat (workDim n)) :
     liftUpper (matMul A B) = matMul (liftUpper A) (liftUpper B) := by
   funext p q
   by_cases hp : 2 ^ n ≤ p.val
   · by_cases hq : 2 ^ n ≤ q.val
-    · dsimp only [liftUpper, matMul]
-      rw [dite_eq_left hp, dite_eq_left hp, dite_eq_left hq, dite_eq_left hq]
+    · dsimp only [liftUpper, matMul]; rw [dite_eq_left hp, dite_eq_left hq]
       rw [foldl_shift_upper n hn _ (fun k hk => by
         rw [dite_eq_right hk, dite_eq_right hk, Int.mul_zero])]
       congr 1; funext acc k; dsimp only [embedUpper]
       have hk : 2 ^ n ≤ k.val + 2 ^ n := Nat.le_add_left _ _
-      rw [dite_eq_left hk, dite_eq_left hk]
+      rw [dite_eq_left hp, dite_eq_left hk, dite_eq_left hk, dite_eq_left hq]
       have hsub : (⟨k.val + 2 ^ n - 2 ^ n, by
           have := k.isLt; dsimp only [workDim] at *; omega⟩ : WorkIdx n) = k :=
         Fin.ext (Nat.add_sub_cancel k.val (2 ^ n))
       rw [hsub]
-    · dsimp only [liftUpper, matMul]
-      rw [dite_eq_left hp, dite_eq_left hp, dite_eq_right hq, dite_eq_right hq]
+    · dsimp only [liftUpper, matMul]; rw [dite_eq_left hp, dite_eq_right hq]
       symm; exact foldl_add_zero (workDim (n + 1)) _ (fun k => by
         by_cases hk : 2 ^ n ≤ k.val
-        · rw [dite_eq_left hk, dite_eq_left hk, Int.mul_zero]
-        · rw [dite_eq_right hk, dite_eq_right hk, Int.mul_zero])
-  · dsimp only [liftUpper, matMul]; rw [dite_eq_right hp, dite_eq_right hp]
+        · rw [dite_eq_left hk, dite_eq_right hq, Int.mul_zero]
+        · rw [dite_eq_right hk, Int.mul_zero])
+  · dsimp only [liftUpper, matMul]; rw [dite_eq_right hp]
     symm; exact foldl_add_zero (workDim (n + 1)) _ (fun _ => Int.zero_mul _)
 
 theorem liftUpper_comm {n : Nat} (hn : 2 ≤ n) (A B : Mat (workDim n)) :
     liftUpper (matComm A B) = matComm (liftUpper A) (liftUpper B) := by
-  dsimp only [matComm, matSub]; funext p q
-  have h1 := congrFun (congrFun (liftUpper_mul hn A B) p) q
-  have h2 := congrFun (congrFun (liftUpper_mul hn B A) p) q
-  by_cases hp : 2 ^ n ≤ p.val
-  · by_cases hq : 2 ^ n ≤ q.val
-    · dsimp only [liftUpper] at h1 h2 ⊢
-      rw [dite_eq_left hp, dite_eq_left hq] at h1 h2
-      rw [dite_eq_left hp, dite_eq_left hp, dite_eq_left hp,
-          dite_eq_left hq, dite_eq_left hq, dite_eq_left hq, h1, h2]
-    · dsimp only [liftUpper] at h1 h2 ⊢
-      rw [dite_eq_left hp, dite_eq_right hq] at h1 h2
-      rw [dite_eq_left hp, dite_eq_left hp, dite_eq_left hp,
-          dite_eq_right hq, dite_eq_right hq, dite_eq_right hq, h1, h2, Int.sub_self]
-  · dsimp only [liftUpper] at h1 h2 ⊢
-    rw [dite_eq_right hp] at h1 h2
-    rw [dite_eq_right hp, dite_eq_right hp, dite_eq_right hp, h1, h2, Int.sub_self]
+  dsimp only [matComm]
+  rw [liftUpper_sub, liftUpper_mul hn A B, liftUpper_mul hn B A]
 
 -- === [TRANSPORT-BLOCK 7.4D END] ===
