@@ -2838,7 +2838,7 @@ theorem comm_isolated_edge_elemDiag {m : Nat} (X : Mat m) (e v w : Fin m) (c : I
 
 namespace CliffordOdd.SkewTransport
 
--- === [TRANSPORT-BLOCK 7.8D START: Универсальное вырезание изолированного ребра вращения] ===
+-- === [TRANSPORT-BLOCK 7.8D START: Двойной коммутатор вырезания ребра вращения] ===
 
 /-- Поэлементная формула коммутатора `[X, elemDiag v w] p q`. -/
 theorem matComm_elemDiag_apply {m : Nat} (X : Mat m) (v w p q : Fin m) :
@@ -2850,103 +2850,95 @@ theorem matComm_elemDiag_apply {m : Nat} (X : Mat m) (v w p q : Fin m) :
       matMul_elemE_right_elem, matMul_elemE_right_elem,
       matMul_elemE_left_elem, matMul_elemE_left_elem]
 
-private theorem mul_one_sub_zero (c : Int) : c * ((1 : Int) - 0) = c := by
+private theorem mul_one_sub_zero (c : Int) : (-c) * ((1 : Int) - 0) = -c := by
   have h : (1 : Int) - 0 = 1 := by omega
   rw [h, Int.mul_one]
 
-private theorem mul_zero_sub_one (c : Int) : c * ((0 : Int) - 1) = -c := by
+private theorem mul_zero_sub_one (c : Int) : (-c) * ((0 : Int) - 1) = c := by
   rw [Int.mul_sub, Int.mul_zero, Int.mul_one]
   omega
 
-private theorem mul_zero_sub_zero (c : Int) : c * ((0 : Int) - 0) = 0 := by
+private theorem mul_zero_sub_zero (c : Int) : (-c) * ((0 : Int) - 0) = 0 := by
   have h : (0 : Int) - 0 = 0 := by omega
   rw [h, Int.mul_zero]
 
-/-- Если симметричная матрица `X` (`X i j = X j i`) на вершине `v` имеет единственного
-    соседа `e` с весом `c` (`X e v = c`, `X z v = 0` при `z ≠ e`), а третья вершина `w`
-    не равна `e` и `v`, то `[X, elemDiag v w] p q = c * elemSkew e v p q`. -/
-theorem comm_isolated_edge_elemDiag {m : Nat} (X : Mat m) (e v w : Fin m) (c : Int)
-    (hev : e ≠ v) (hwe : w ≠ e) (hwv : w ≠ v)
-    (hX_sym : ∀ i j : Fin m, X i j = X j i)
-    (hX_ev : X e v = c)
-    (hX_col : ∀ z : Fin m, z ≠ e → X z v = 0) :
-    matComm X (elemDiag v w) = fun p q => c * elemSkew e v p q := by
-  have hX_ve : X v e = c := (hX_sym v e).trans hX_ev
-  have hX_row : ∀ z : Fin m, z ≠ e → X v z = 0 := fun z hz => (hX_sym v z).trans (hX_col z hz)
+/-- Универсальное вырезание любого матричного ребра `(e, v)` из произвольной матрицы `X`:
+    если `e, v, w, u` попарно различны, а `X e v = c` и `X v e = c`, то
+    `[[X, elemDiag v w], elemDiag e u] p q = -c * elemSkew e v p q`. -/
+theorem double_comm_elemDiag_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c : Int)
+    (hev : e ≠ v) (hew : e ≠ w) (heu : e ≠ u)
+    (hvw : v ≠ w) (hvu : v ≠ u) (hwu : w ≠ u)
+    (hX_ev : X e v = c) (hX_ve : X v e = c) :
+    matComm (matComm X (elemDiag v w)) (elemDiag e u) =
+      fun p q => (-c) * elemSkew e v p q := by
   funext p q
-  rw [matComm_elemDiag_apply]
+  rw [matComm_elemDiag_apply,
+      matComm_elemDiag_apply X v w p e,
+      matComm_elemDiag_apply X v w p u,
+      matComm_elemDiag_apply X v w e q,
+      matComm_elemDiag_apply X v w u q]
+  rw [ite_eq_right hev, ite_eq_right hew,
+      ite_eq_right hvu.symm, ite_eq_right hwu.symm,
+      ite_eq_right hev, ite_eq_right hew,
+      ite_eq_right hvu.symm, ite_eq_right hwu.symm]
   dsimp only [elemSkew, matSub, elemE]
-  by_cases hqw : q = w
-  · have hqv : q ≠ v := fun h => hwv (hqw.symm.trans h)
-    have hqe : q ≠ e := fun h => hwe (hqw.symm.trans h)
-    rw [ite_eq_right hqv, ite_eq_left hqw,
-        ite_eq_right (fun h : p = e ∧ q = v => hqv h.2),
-        ite_eq_right (fun h : p = v ∧ q = e => hqe h.2),
-        mul_zero_sub_zero]
-    by_cases hpw : p = w
-    · have hpv : p ≠ v := fun h => hwv (hpw.symm.trans h)
-      rw [ite_eq_right hpv, ite_eq_left hpw]
-      have hsym_w : X p w = X w q := by rw [hpw, hqw]
-      rw [hsym_w]; omega
-    · rw [ite_eq_right hpw]
-      by_cases hpv : p = v
-      · rw [ite_eq_left hpv]
-        have hp_w : X p w = 0 := by rw [hpv]; exact hX_row w hwe
-        have hv_q : X v q = 0 := hX_row q hqe
-        rw [hp_w, hv_q]; omega
-      · rw [ite_eq_right hpv]; omega
-  · rw [ite_eq_right hqw]
-    by_cases hpw : p = w
-    · have hpv : p ≠ v := fun h => hwv (hpw.symm.trans h)
-      have hpe : p ≠ e := fun h => hwe (hpw.symm.trans h)
-      rw [ite_eq_right hpv, ite_eq_left hpw,
-          ite_eq_right (fun h : p = e ∧ q = v => hpe h.1),
+  by_cases hqe : q = e
+  · have hqu : q ≠ u := fun h => heu (hqe.symm.trans h)
+    have hqv : q ≠ v := fun h => hev (hqe.symm.trans h)
+    have hqw : q ≠ w := fun h => hew (hqe.symm.trans h)
+    rw [ite_eq_left hqe, ite_eq_right hqu, ite_eq_right hqv, ite_eq_right hqw,
+        ite_eq_right (fun h : p = e ∧ q = v => hqv h.2)]
+    by_cases hpe : p = e
+    · have hpv : p ≠ v := fun h => hev (hpe.symm.trans h)
+      have hpw : p ≠ w := fun h => hew (hpe.symm.trans h)
+      rw [ite_eq_left hpe, ite_eq_right hpv, ite_eq_right hpw,
           ite_eq_right (fun h : p = v ∧ q = e => hpv h.1),
           mul_zero_sub_zero]
+      omega
+    · rw [ite_eq_right hpe]
+      by_cases hpv : p = v
+      · have hpw : p ≠ w := fun h => hvw (hpv.symm.trans h)
+        rw [ite_eq_left hpv, ite_eq_right hpw,
+            ite_eq_left (And.intro hpv hqe),
+            mul_zero_sub_one]
+        have hp_c : X p e = c := by rw [hpv]; exact hX_ve
+        rw [hp_c]; omega
+      · rw [ite_eq_right hpv,
+            ite_eq_right (fun h : p = v ∧ q = e => hpv h.1),
+            mul_zero_sub_zero]
+        by_cases hpw : p = w
+        · rw [ite_eq_left hpw]; omega
+        · rw [ite_eq_right hpw]; omega
+  · rw [ite_eq_right hqe, ite_eq_right (fun h : p = v ∧ q = e => hqe h.2)]
+    by_cases hpe : p = e
+    · have hpu : p ≠ u := fun h => heu (hpe.symm.trans h)
+      have hpv : p ≠ v := fun h => hev (hpe.symm.trans h)
+      have hpw : p ≠ w := fun h => hew (hpe.symm.trans h)
+      rw [ite_eq_left hpe, ite_eq_right hpu, ite_eq_right hpv, ite_eq_right hpw]
       by_cases hqv : q = v
-      · rw [ite_eq_left hqv]
-        have hp_v : X p v = 0 := hX_col p hpe
-        have hw_q : X w q = 0 := by rw [hqv]; exact hX_col w hwe
-        rw [hp_v, hw_q]; omega
-      · rw [ite_eq_right hqv]; omega
-    · rw [ite_eq_right hpw]
-      by_cases hqv : q = v
-      · by_cases hpe : p = e
-        · have hpv : p ≠ v := fun h => hev (hpe.symm.trans h)
-          rw [ite_eq_left hqv, ite_eq_right hpv,
-              ite_eq_left (And.intro hpe hqv),
-              ite_eq_right (fun h : p = v ∧ q = e => hpv h.1),
-              mul_one_sub_zero]
-          have hpv_c : X p v = c := by rw [hpe]; exact hX_ev
-          rw [hpv_c]; omega
-        · rw [ite_eq_left hqv, hX_col p hpe,
-              ite_eq_right (fun h : p = e ∧ q = v => hpe h.1)]
-          by_cases hpv : p = v
-          · have hqe : q ≠ e := fun h => hev (hqv.symm.trans h).symm
-            rw [ite_eq_left hpv, hX_row q hqe,
-                ite_eq_right (fun h : p = v ∧ q = e => hqe h.2),
-                mul_zero_sub_zero]
-            omega
-          · rw [ite_eq_right hpv,
-                ite_eq_right (fun h : p = v ∧ q = e => hpv h.1),
-                mul_zero_sub_zero]
-            omega
-      · rw [ite_eq_right hqv, ite_eq_right (fun h : p = e ∧ q = v => hqv h.2)]
-        by_cases hpv : p = v
-        · by_cases hqe : q = e
-          · rw [ite_eq_left hpv,
-                ite_eq_left (And.intro hpv hqe),
-                mul_zero_sub_one]
-            have hvq_c : X v q = c := by rw [hqe]; exact hX_ve
-            rw [hvq_c]; omega
-          · rw [ite_eq_left hpv, hX_row q hqe,
-                ite_eq_right (fun h : p = v ∧ q = e => hqe h.2),
-                mul_zero_sub_zero]
-            omega
-        · rw [ite_eq_right hpv,
-              ite_eq_right (fun h : p = v ∧ q = e => hpv h.1),
-              mul_zero_sub_zero]
-          omega
+      · have hqw : q ≠ w := fun h => hvw (hqv.symm.trans h)
+        rw [ite_eq_left hqv, ite_eq_right hqw,
+            ite_eq_left (And.intro hpe hqv),
+            mul_one_sub_zero]
+        have hq_c : X e q = c := by rw [hqv]; exact hX_ev
+        rw [hq_c]; omega
+      · rw [ite_eq_right hqv,
+            ite_eq_right (fun h : p = e ∧ q = v => hqv h.2),
+            mul_zero_sub_zero]
+        by_cases hqw : q = w
+        · rw [ite_eq_left hqw]; omega
+        · rw [ite_eq_right hqw]; omega
+    · rw [ite_eq_right hpe, ite_eq_right (fun h : p = e ∧ q = v => hpe h.1),
+          mul_zero_sub_zero]
+      by_cases hqu : q = u
+      · rw [ite_eq_left hqu]
+        by_cases hpu : p = u
+        · rw [ite_eq_left hpu]; omega
+        · rw [ite_eq_right hpu]; omega
+      · rw [ite_eq_right hqu]
+        by_cases hpu : p = u
+        · rw [ite_eq_left hpu]; omega
+        · rw [ite_eq_right hpu]; omega
 
 -- === [TRANSPORT-BLOCK 7.8D END] ===
 
