@@ -2724,5 +2724,118 @@ theorem compressedL_zero_eqHigh_diag {n : Nat} (hn : 2 ≤ n) :
 
 -- === [TRANSPORT-BLOCK 7.8C END] ===
 
+namespace CliffordOdd.SkewTransport
+
+-- === [TRANSPORT-BLOCK 7.8D START: Универсальное вырезание изолированного ребра вращения] ===
+
+/-- Поэлементная формула коммутатора `[X, elemDiag v w] p q`. -/
+theorem matComm_elemDiag_apply {m : Nat} (X : Mat m) (v w p q : Fin m) :
+    matComm X (elemDiag v w) p q =
+      ((if q = v then X p v else 0) - (if q = w then X p w else 0)) -
+      ((if p = v then X v q else 0) - (if p = w then X w q else 0)) := by
+  dsimp only [matComm, matSub, elemDiag]
+  rw [matMul_sub_right_elem, matMul_sub_left_elem,
+      matMul_elemE_right_elem, matMul_elemE_right_elem,
+      matMul_elemE_left_elem, matMul_elemE_left_elem]
+
+private theorem mul_one_sub_zero (c : Int) : c * ((1 : Int) - 0) = c := by
+  have h : (1 : Int) - 0 = 1 := by omega
+  rw [h, Int.mul_one]
+
+private theorem mul_zero_sub_one (c : Int) : c * ((0 : Int) - 1) = -c := by
+  rw [Int.mul_sub, Int.mul_zero, Int.mul_one]
+  omega
+
+private theorem mul_zero_sub_zero (c : Int) : c * ((0 : Int) - 0) = 0 := by
+  have h : (0 : Int) - 0 = 0 := by omega
+  rw [h, Int.mul_zero]
+
+/-- Если вершина `v` имеет в матрице `X` единственного соседа `e` с симметричным весом `c`
+    (`X e v = c`, `X v e = c`, а для всех `z ≠ e` выполнено `X z v = 0 ∧ X v z = 0`),
+    и третья вершина `w` не связана с `v` (`w ≠ e`, `w ≠ v`, `X w w = 0`),
+    то `[X, elemDiag v w] = smulMat c (elemSkew e v)`. -/
+theorem comm_isolated_edge_elemDiag {m : Nat} (X : Mat m) (e v w : Fin m) (c : Int)
+    (hev : e ≠ v) (hwe : w ≠ e) (hwv : w ≠ v)
+    (hX_ev : X e v = c) (hX_ve : X v e = c)
+    (hX_col : ∀ z : Fin m, z ≠ e → X z v = 0)
+    (hX_row : ∀ z : Fin m, z ≠ e → X v z = 0)
+    (hX_ww : X w w = 0) :
+    matComm X (elemDiag v w) = smulMat c (elemSkew e v) := by
+  funext p q
+  rw [matComm_elemDiag_apply]
+  dsimp only [smulMat, elemSkew, matSub, elemE]
+  by_cases hqw : q = w
+  · have hqv : q ≠ v := fun h => hwv (hqw.symm.trans h)
+    have hqe : q ≠ e := fun h => hwe (hqw.symm.trans h)
+    rw [ite_eq_right hqv, ite_eq_left hqw,
+        ite_eq_right (fun h : p = e ∧ q = v => hqv h.2),
+        ite_eq_right (fun h : p = v ∧ q = e => hqe h.2),
+        mul_zero_sub_zero]
+    by_cases hpw : p = w
+    · have hpv : p ≠ v := fun h => hwv (hpw.symm.trans h)
+      rw [ite_eq_right hpv, ite_eq_left hpw]
+      have hww : X p q = 0 := by rw [hpw, hqw]; exact hX_ww
+      rw [hww]; omega
+    · rw [ite_eq_right hpw]
+      by_cases hpv : p = v
+      · rw [ite_eq_left hpv]
+        have hvq : X v q = 0 := hX_row q hqe
+        rw [hvq]; omega
+      · rw [ite_eq_right hpv]; omega
+  · rw [ite_eq_right hqw]
+    by_cases hpw : p = w
+    · have hpv : p ≠ v := fun h => hwv (hpw.symm.trans h)
+      have hpe : p ≠ e := fun h => hwe (hpw.symm.trans h)
+      rw [ite_eq_right hpv, ite_eq_left hpw,
+          ite_eq_right (fun h : p = e ∧ q = v => hpe h.1),
+          ite_eq_right (fun h : p = v ∧ q = e => hpv h.1),
+          mul_zero_sub_zero]
+      by_cases hqv : q = v
+      · rw [ite_eq_left hqv]
+        have hpv0 : X p v = 0 := hX_col p hpe
+        rw [hpv0]; omega
+      · rw [ite_eq_right hqv]; omega
+    · rw [ite_eq_right hpw]
+      by_cases hqv : q = v
+      · by_cases hpe : p = e
+        · have hpv : p ≠ v := fun h => hev (hpe.symm.trans h)
+          rw [ite_eq_left hqv, ite_eq_right hpv,
+              ite_eq_left (And.intro hpe hqv),
+              ite_eq_right (fun h : p = v ∧ q = e => hpv h.1),
+              mul_one_sub_zero]
+          have hpv_c : X p v = c := by rw [hpe]; exact hX_ev
+          rw [hpv_c]; omega
+        · rw [ite_eq_left hqv, hX_col p hpe,
+              ite_eq_right (fun h : p = e ∧ q = v => hpe h.1)]
+          by_cases hpv : p = v
+          · have hqe : q ≠ e := fun h => hev (hqv.symm.trans h).symm
+            rw [ite_eq_left hpv, hX_row q hqe,
+                ite_eq_right (fun h : p = v ∧ q = e => hqe h.2),
+                mul_zero_sub_zero]
+            omega
+          · rw [ite_eq_right hpv,
+                ite_eq_right (fun h : p = v ∧ q = e => hpv h.1),
+                mul_zero_sub_zero]
+            omega
+      · rw [ite_eq_right hqv, ite_eq_right (fun h : p = e ∧ q = v => hqv h.2)]
+        by_cases hpv : p = v
+        · by_cases hqe : q = e
+          · rw [ite_eq_left hpv,
+                ite_eq_left (And.intro hpv hqe),
+                mul_zero_sub_one]
+            have hvq_c : X v q = c := by rw [hqe]; exact hX_ve
+            rw [hvq_c]; omega
+          · rw [ite_eq_left hpv, hX_row q hqe,
+                ite_eq_right (fun h : p = v ∧ q = e => hqe h.2),
+                mul_zero_sub_zero]
+            omega
+        · rw [ite_eq_right hpv,
+              ite_eq_right (fun h : p = v ∧ q = e => hpv h.1),
+              mul_zero_sub_zero]
+          omega
+
+-- === [TRANSPORT-BLOCK 7.8D END] ===
+
 end CliffordOdd.SkewTransport
+
 
