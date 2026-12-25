@@ -3118,16 +3118,6 @@ private theorem reach4_6_1 : DyadicSkewReach Gen4 (wIdx4 6) (wIdx4 1) := by
 private theorem reach4_6_12 : DyadicSkewReach Gen4 (wIdx4 6) (wIdx4 12) :=
   dyadic_reach_symm reach4_12_6
 
-private theorem reach4_5_12 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 12) := by
-  have hsym_5_1 : DyadicLieSpan Gen4 (elemSym (wIdx4 5) (wIdx4 1)) :=
-    dyadic_sym_transport (a := wIdx4 5) (b := wIdx4 6) (c := wIdx4 1)
-      (by decide) (by decide) (by decide) elemSym4_5_6_in_span reach4_6_1
-  have hreach_1_5 : DyadicSkewReach Gen4 (wIdx4 1) (wIdx4 5) :=
-    (dyadic_triangle_closure_of_two_sym_and_reach (a := wIdx4 1) (b := wIdx4 5) (c := wIdx4 6)
-      (by decide) (by decide) (by decide)
-      (by rw [elemSym_symm]; exact hsym_5_1) elemSym4_5_6_in_span
-      reach4_6_1).2.1
-  exact dyadic_reach_trans gen4_nonempty (dyadic_reach_symm hreach_1_5) reach4_1_12
 
 
 private theorem reach4_5_6 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 6) :=
@@ -3136,6 +3126,16 @@ private theorem reach4_5_6 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 6) :=
 private theorem elemSym4_11_6_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 11) (wIdx4 6)) :=
   dyadic_sym_transport (a := wIdx4 11) (b := wIdx4 12) (c := wIdx4 6)
     (by decide) (by decide) (by decide) elemSym4_11_12_in_span reach4_12_6
+
+private theorem reach4_5_12 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 12) := by
+  have hsym_5_1 : DyadicLieSpan Gen4 (elemSym (wIdx4 5) (wIdx4 1)) :=
+    dyadic_sym_transport (a := wIdx4 5) (b := wIdx4 6) (c := wIdx4 1)
+      (by decide) (by decide) (by decide) elemSym4_5_6_in_span reach4_6_1
+  have hreach_5_6 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 6) :=
+    (dyadic_triangle_closure_of_two_sym_and_reach (a := wIdx4 5) (b := wIdx4 6) (c := wIdx4 1)
+      (by decide) (by decide) (by decide)
+      elemSym4_5_6_in_span hsym_5_1 reach4_6_1).1
+  exact dyadic_reach_trans gen4_nonempty hreach_5_6 reach4_6_12
 
 private theorem elemSym4_6_12 : DyadicLieSpan Gen4 (elemSym (wIdx4 6) (wIdx4 12)) :=
   dyadic_sym_transport_left (a := wIdx4 5) (b := wIdx4 12) (c := wIdx4 6)
