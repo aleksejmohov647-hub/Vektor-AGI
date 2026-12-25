@@ -3124,14 +3124,20 @@ private theorem reach4_5_4 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 4) :=
     elemSym4_5_12_in_span (by rw [elemSym_symm]; exact elemSym4_4_12)
 
 private theorem reach4_5_12 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 12) := by
-  have hsym_5_4 : DyadicLieSpan Gen4 (elemSym (wIdx4 5) (wIdx4 4)) :=
-    dyadic_sym_transport_left (a := wIdx4 4) (b := wIdx4 6) (c := wIdx4 5)
+  have hsym_6_4 : DyadicLieSpan Gen4 (elemSym (wIdx4 6) (wIdx4 4)) := by
+    rw [elemSym_symm]; exact elemSym4_4_6
+  have hsym_6_5 : DyadicLieSpan Gen4 (elemSym (wIdx4 6) (wIdx4 5)) :=
+    dyadic_sym_transport (a := wIdx4 6) (b := wIdx4 4) (c := wIdx4 5)
       (by decide) (by decide) (by decide)
-      elemSym4_4_6 (dyadic_reach_symm reach4_5_4)
-  have h5_6 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 6) :=
-    dyadic_reach_of_two_sym (a := wIdx4 5) (b := wIdx4 4) (c := wIdx4 6)
-      (by decide) (by decide) (by decide) hsym_5_4 elemSym4_4_6
-  exact dyadic_reach_trans gen4_nonempty h5_6 reach4_6_12
+      hsym_6_4 (dyadic_reach_symm reach4_5_4)
+  have hsym_4_5 : DyadicLieSpan Gen4 (elemSym (wIdx4 4) (wIdx4 5)) := by
+    rw [elemSym_symm]; exact hsym_6_5
+  have h6_5 : DyadicSkewReach Gen4 (wIdx4 6) (wIdx4 5) :=
+    (dyadic_triangle_closure_of_two_sym_and_reach
+      (a := wIdx4 6) (b := wIdx4 4) (c := wIdx4 5)
+      (by decide) (by decide) (by decide)
+      hsym_6_4 hsym_4_5 (dyadic_reach_symm reach4_5_4)).1
+  exact dyadic_reach_trans gen4_nonempty (dyadic_reach_symm h6_5) reach4_6_12
 
 private theorem reach4_11_12 : DyadicSkewReach Gen4 (wIdx4 11) (wIdx4 12) := by
   have hsym_11_5 : DyadicLieSpan Gen4 (elemSym (wIdx4 11) (wIdx4 5)) :=
