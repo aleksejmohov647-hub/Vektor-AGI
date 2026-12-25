@@ -1698,3 +1698,62 @@ theorem compressedR_lower_upperHalf_zero {n : Nat} (b : Fin n) (i : WorkIdx n)
     omega
 
 -- === [TRANSPORT-BLOCK 7.3C END] ===
+-- === [TRANSPORT-BLOCK 7.3D START: Изоляция верхнего полукуба от нижней половины] ===
+
+/-- Генераторы `L_a` (`a < n`) обнуляют переходы между `embedUpper` и нижней половиной `q.val ≤ 2^n - 2`. -/
+theorem compressedL_upper_lowerHalf_zero {n : Nat} (a : Fin n) (i : WorkIdx n)
+    (q : WorkIdx (n + 1)) (hq : q.val ≤ 2 ^ n - 2) :
+    let a' : Fin (n + 1) := ⟨a.val, Nat.lt_succ_of_lt a.isLt⟩
+    compressedL (cubicCochainGe4 (n + 1)) a' (embedUpper i) q = 0 ∧
+    compressedL (cubicCochainGe4 (n + 1)) a' q (embedUpper i) = 0 := by
+  intro a'
+  have hi := i.isLt; dsimp only [workDim] at hi
+  have hp : 2 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) (by have := a.isLt; omega : 1 ≤ n)
+  have hi_lt : i.val + 1 < 2 ^ n := by omega
+  refine ⟨?_, ?_⟩
+  · dsimp only [compressedL, embedUpper, a']
+    apply ite_eq_right
+    intro hbeq
+    have heq := beq_iff_eq.mp hbeq
+    have hlt := xor_lt_two_pow_of_lt a.isLt (by omega : q.val + 1 < 2 ^ n)
+    omega
+  · dsimp only [compressedL, embedUpper, a']
+    apply ite_eq_right
+    intro hbeq
+    have heq := beq_iff_eq.mp hbeq
+    have hadd : i.val + 2 ^ n + 1 = (i.val + 1) + 2 ^ n := by omega
+    have hxor : (1 <<< a.val) ^^^ (i.val + 2 ^ n + 1) =
+        ((1 <<< a.val) ^^^ (i.val + 1)) + 2 ^ n := by
+      rw [hadd]; exact xor_add_two_pow_of_lt a.isLt hi_lt
+    omega
+
+/-- Генераторы `R_b` (`b < n`) обнуляют переходы между `embedUpper` и нижней половиной `q.val ≤ 2^n - 2`. -/
+theorem compressedR_upper_lowerHalf_zero {n : Nat} (b : Fin n) (i : WorkIdx n)
+    (q : WorkIdx (n + 1)) (hq : q.val ≤ 2 ^ n - 2) :
+    let b' : Fin (n + 1) := ⟨b.val, Nat.lt_succ_of_lt b.isLt⟩
+    compressedR (cubicCochainGe4 (n + 1)) b' (embedUpper i) q = 0 ∧
+    compressedR (cubicCochainGe4 (n + 1)) b' q (embedUpper i) = 0 := by
+  intro b'
+  have hi := i.isLt; dsimp only [workDim] at hi
+  have hp : 2 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) (by have := b.isLt; omega : 1 ≤ n)
+  have hi_lt : i.val + 1 < 2 ^ n := by omega
+  refine ⟨?_, ?_⟩
+  · dsimp only [compressedR, embedUpper, b']
+    apply ite_eq_right
+    intro hbeq
+    have heq := beq_iff_eq.mp hbeq
+    rw [Nat.xor_comm] at heq
+    have hlt := xor_lt_two_pow_of_lt b.isLt (by omega : q.val + 1 < 2 ^ n)
+    omega
+  · dsimp only [compressedR, embedUpper, b']
+    apply ite_eq_right
+    intro hbeq
+    have heq := beq_iff_eq.mp hbeq
+    rw [Nat.xor_comm] at heq
+    have hadd : i.val + 2 ^ n + 1 = (i.val + 1) + 2 ^ n := by omega
+    have hxor : (1 <<< b.val) ^^^ (i.val + 2 ^ n + 1) =
+        ((1 <<< b.val) ^^^ (i.val + 1)) + 2 ^ n := by
+      rw [hadd]; exact xor_add_two_pow_of_lt b.isLt hi_lt
+    omega
+
+-- === [TRANSPORT-BLOCK 7.3D END] ===
