@@ -7,23 +7,32 @@
 > **Repository Navigation:**  
 > [🟢 **Z4Transition.lean**](./Z4Transition.lean) · [🟢 **SlGeneration.lean**](./SlGeneration.lean) · [🟣 **SkewTransport.lean**](./SkewTransport.lean) · [🟣 **BridgeCliffordSl.lean**](./BridgeCliffordSl.lean) · [⚙️ **lean-toolchain**](./lean-toolchain)
 
-**Machine-checked foundations of Non-Peano Boundary Inversion Arithmetic $\lbrace 0, 1, \bot \rbrace$ and dimensional phase transitions ($n = 3 \to n \ge 4$) from classically simulable Clifford symmetries to universal Lie algebras $\mathfrak{sl}(2^n - 2, \mathbb{Z}[\tfrac{1}{2}])$ and $\mathfrak{u}(2^n - 2, \mathbb{Z}[\tfrac{1}{2}, i])$, formalized on the pure Lean 4 core (*Init*, Zero-Mathlib, Zero-Sorry).**
+**Machine-checked foundations of Non-Peano Boundary Inversion Arithmetic $\lbrace 0, 1, \bot \rbrace$ and dimensional phase transitions ($n = 3 \to n \ge 4$) on the doubly-punctured boolean hypercube $W_n = \mathbb{F}_2^n \setminus \lbrace 0, \omega \rbrace$, formalized from scratch on the pure Lean 4 core (*Init*, Zero-Mathlib, Zero-Sorry).**
 
+---
+
+## Main Theorem (Cohomological Phase Transition & Boundary Screening)
+
+Let $W_n = \mathbb{F}_2^n \setminus \lbrace 0, \omega \rbrace$ ($\omega = 2^n - 1$, $\dim W_n = 2^n - 2$) be the doubly-punctured boolean hypercube with absorbing boundary poles ($e_0 = e_\omega = 0$), and let $\mathfrak{g}_n(F) = \mathrm{Lie}_{\mathbb{Z}[1/2]}\lbrace L_a^{(F)}, R_b^{(F)} \rbrace_{a,b=0}^{n-1}$ be the Lie algebra of compressed bit-axis inversions with $2$-cochain $F : \mathbb{F}_2^n \times \mathbb{F}_2^n \to \lbrace \pm 1 \rbrace$:
+
+$$(L_a^{(F)})_{i,j} = F(e_a, j)\,\delta_{e_a \oplus j,\, i}, \qquad (R_b^{(F)})_{i,j} = F(j, e_b)\,\delta_{j \oplus e_b,\, i} \qquad (i,j \in W_n).$$
+
+Depending on the dimension $n$ and the $3$-coboundary $(\partial F)(x,y,z) = F(y,z)\,F(x\oplus y, z)\,F(x, y\oplus z)\,F(x,y)$, the following exact dichotomy holds:
+
+$$\mathfrak{g}_n(F) \begin{cases} \subseteq \mathfrak{so}\!\left(2^n - 2,\, \mathbb{Z}\!\left[\tfrac{1}{2}\right]\right) \;\text{(up to sign gauge)}, & \text{if } \partial F \equiv +1 \;\text{ or }\; n \le 3 \quad (\text{boundary screening: } \mathrm{PG}(2,2) \not\hookrightarrow W_n), \\[8pt] = \mathfrak{sl}\!\left(2^n - 2,\, \mathbb{Z}\!\left[\tfrac{1}{2}\right]\right), & \text{if } F(x,y) = (-1)^{x_0 y_1 y_2}\; (\partial F \not\equiv +1) \;\text{ and }\; n \ge 4 \quad (\text{threshold: } \mathrm{PG}(2,2) \hookrightarrow W_n). \end{cases}$$
+
+Moreover, for $n \ge 4$ and $F(x,y) = (-1)^{x_0 y_1 y_2}$, adjoining the square of the symmetric defect $S_2^2$ ($\mathrm{Tr}(S_2^2) > 0$) in the associative matrix envelope together with the imaginary unit $i \in \mathbb{Z}[i]$ lifts the algebra to the full unitary cascade:
+
+$$\mathfrak{g}_n(F) = \mathfrak{sl}\!\left(2^n - 2, \mathbb{Z}\!\left[\tfrac{1}{2}\right]\right) \;\xrightarrow{\;\mathrm{Tr}(S_2^2) > 0\;}\; \mathfrak{gl}\!\left(2^n - 2, \mathbb{Z}\!\left[\tfrac{1}{2}\right]\right) \;\xrightarrow{\;\mathbb{Z}[i]\;}\; \mathfrak{u}\!\left(2^n - 2, \mathbb{Z}\!\left[\tfrac{1}{2}, i\right]\right).$$
 ---
 
 ## Why This Matters
 
-In quantum computation (**Gottesman–Knill theorem**) and representation theory, there is a sharp boundary between the **associative Clifford regime** (efficiently simulable on classical hardware) and **universal non-Clifford computation** ("quantum magic", e.g., the $\mathrm{CCZ}$ gate). Instead of infinite additive successor chains ($0 \to S(0) \to S(S(0)) \dots$), this framework constructs arithmetic and geometry inside a **doubly-punctured boolean hypercube** $W_n = \mathbb{F}_2^n \setminus \lbrace 0, \omega \rbrace$ ($\omega = 2^n - 1$, $\dim W_n = 2^n - 2$) bounded by two absorbing poles—the vacuum $0$ and the antipode $\omega$:
+In quantum computation (**Gottesman–Knill theorem**) and representation theory, there is a sharp boundary between the **associative Clifford regime** (efficiently simulable on classical hardware) and **universal non-Clifford computation** ("quantum magic", e.g., the $\mathrm{CCZ}$ gate). Instead of infinite additive successor chains ($0 \to S(0) \to S(S(0)) \dots$), this framework derives the exact geometric threshold of universality:
 
-1. **Boundary Screening ($n \le 3$ or $\partial F \equiv +1$):**
-   * At $n = 3$ ($\dim W_3 = 6 < 7 = |\mathrm{PG}(2, 2)|$), every 7-point Fano plane collides with an absorbing boundary pole $\bot$ (*no\_fano\_in\_W3*), locking the dynamics inside compact orthogonal symmetry $\mathfrak{so}(2^n - 2)$.
-2. **Projective Fano Threshold & Rank-Jump Cascade ($n \ge 4$ and $\partial F \not\equiv +1$):**
-   * At $n = 4$ ($\dim W_4 = 14 = \dim \mathfrak{g}_2$), an unscreened Fano plane $\mathrm{PG}(2, 2)$ embeds into $W_n$ without touching the boundary (*fanoEmbeddingGe4*). Under the cubic 2-cocycle $F(x, y) = (-1)^{x_0 y_1 y_2}$, compressed bit-axis inversions $\lbrace L_a^{(F)}, R_b^{(F)} \rbrace$ generate the full universal Lie algebra cascade:
-
-$$\mathfrak{g}_n(F) = \mathrm{Lie}_{\mathbb{Z}[\frac{1}{2}]}\lbrace L_a^{(F)}, R_b^{(F)} \rbrace = \mathfrak{sl}\!\left(2^n - 2, \mathbb{Z}\!\left[\tfrac{1}{2}\right]\right) \;\xrightarrow{\;\mathrm{Tr}(S_2^2) > 0\;}\; \mathfrak{gl}\!\left(2^n - 2, \mathbb{Z}\!\left[\tfrac{1}{2}\right]\right) \;\xrightarrow{\;\mathbb{Z}[i]\;}\; \mathfrak{u}\!\left(2^n - 2, \mathbb{Z}\!\left[\tfrac{1}{2}, i\right]\right)$$
-
-3. **Bypassing Dynkin Maximality:**
-   * Since $\mathfrak{so}(m)$ is maximal in $\mathfrak{sl}(m)$ for $m \ge 3$ ($m \neq 4$), adding $\mathfrak{so}(W_n)$ manually would make the rank jump trivial. Here, **no orthogonal generators are assumed**: the entire rotation transport layer $E_{u,v} - E_{v,u}$ is derived constructively from boundary truncation of $\lbrace L_a^{(F)}, R_b^{(F)} \rbrace$ on $\lbrace 0, \omega \rbrace$ alone.
+1. **Boundary Screening ($n \le 3$ or $\partial F \equiv +1$):** At $n = 3$ ($\dim W_3 = 6 < 7 = |\mathrm{PG}(2, 2)|$), every 7-point Fano plane collides with an absorbing boundary pole $\bot$ (*no\_fano\_in\_W3*), locking the dynamics inside compact orthogonal symmetry $\mathfrak{so}(2^n - 2)$.
+2. **Projective Fano Threshold ($n \ge 4$ and $\partial F \not\equiv +1$):** At $n = 4$ ($\dim W_4 = 14 = \dim \mathfrak{g}_2$), an unscreened Fano plane $\mathrm{PG}(2, 2)$ embeds into $W_n$ without touching the boundary (*fanoEmbeddingGe4*), unlocking the full rank-jump cascade.
+3. **Bypassing Dynkin Maximality:** Since $\mathfrak{so}(m)$ is maximal in $\mathfrak{sl}(m)$ for $m \ge 3$ ($m \neq 4$), adding $\mathfrak{so}(W_n)$ manually would make the rank jump trivial. Here, **no orthogonal generators are assumed**: the entire rotation transport layer $E_{u,v} - E_{v,u}$ is derived constructively from boundary truncation of $\lbrace L_a^{(F)}, R_b^{(F)} \rbrace$ on $\lbrace 0, \omega \rbrace$ alone.
 
 ---
 
@@ -56,7 +65,6 @@ $$\mathfrak{g}_n(F) = \mathrm{Lie}_{\mathbb{Z}[\frac{1}{2}]}\lbrace L_a^{(F)}, R
 > 3. **Strict Tracelessness & Center Separation** (*trace\_zero\_of\_in\_alg*, *id\_not\_in\_span*): Proves $\mathrm{tr}(X) = 0$ across the generated Lie subalgebra and strict separation of the identity matrix $I_m \notin \mathrm{InDefectLieAlg}$ for $m > 0$.
 >
 > 🔗 **[Open SlGeneration.lean](./SlGeneration.lean)**
-
 > [!IMPORTANT]
 > ### 🟣 [SkewTransport.lean](./SkewTransport.lean) — Boundary-Induced Rotation Graph $\mathfrak{so}(2^n - 2)$ & Inductive Lift · **VERIFIED · EXPANDING**
 > Autonomous module on the pure **Init** core (green CI, zero *sorry*) deriving the skew-symmetric transport layer directly from pole absorption on $\lbrace 0, \omega \rbrace$ without external $\mathfrak{so}(W_n)$ generators:
@@ -81,4 +89,3 @@ Beyond the verified core above, this architecture opens several deeper mathemati
 * **Non-Peano Boundary Inversion Arithmetic & Shifted Magmas** (*PreArithDistinction*, *ShiftedMagma*): Axiomatic zero-based distinction carrier without built-in **Nat**, shifted magmas $a \circ_\varepsilon b = ab + \varepsilon|a-b|$, Diophantine associativity islands (*primitive\_ray\_full\_assoc*), and classical Peano arithmetic emerging strictly as the flat associative limit ($\varepsilon = 0, \partial F = 1$).
 * **Projective Horizon Dynamics & Catalan Renormalization** (*Chronogenesis*): Discrete dynamics on $\mathrm{PG}(n-1, 2) \setminus \lbrace \omega \rbrace$ and modulo $q^2 + q + 1$, vacuum history reset (*vacuum\_absorbs\_history*), and exact Catalan tree charge convergence.
 * **Boolean Construction of Exceptional Lie Algebras & Černý Synchronization**: Restricting $n = 4$ shifts to $\mathrm{PSL}(3,2)$ invariants to isolate the 14-dimensional exceptional Lie algebra $\mathfrak{g}_2 \subset \mathfrak{sl}(14)$ without octonions, and modeling synchronizing automata via rank-1 absorbing transitions over $\mathbb{F}_1$.
-
