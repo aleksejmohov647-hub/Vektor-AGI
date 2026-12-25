@@ -2869,8 +2869,6 @@ theorem double_comm_elemDiag_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c 
 
 -- === [TRANSPORT-BLOCK 7.8D END] ===
 
-namespace CliffordOdd.SkewTransport
-
 -- === [TRANSPORT-BLOCK 7.8E START: Вырезание симметрического моста с опорой в полукубе] ===
 
 private theorem int_sq_eq_one_cases {c : Int} (hc : c * c = 1) : c = 1 ∨ c = -1 := by
@@ -2905,21 +2903,16 @@ theorem dyadic_of_unit_smul {m : Nat} {G : Mat m → Prop} {M : Mat m} {c : Int}
       funext p q; rw [Int.one_mul]
     rw [hid] at hM
     exact hM
-  · have hneg1 : (fun p q => (-1 : Int) * M p q) = matSub (matComm M M) M := by
-      funext p q
-      dsimp only [matSub, matComm]
-      omega
+  · have hneg1 : (fun p q => (-1 : Int) * M p q) = matSmul (-1) M := rfl
     rw [hneg1] at hM
-    have hzero : DyadicLieSpan G (matComm M M) := DyadicLieSpan.comm hM hM
-    have hnegM : DyadicLieSpan G (matSub (matComm M M) (matComm M M)) :=
-      DyadicLieSpan.sub hzero hzero
-    have hres : matSub (matSub (matComm M M) (matComm M M))
-        (matSub (matComm M M) M) = M := by
+    have hsmul : DyadicLieSpan G (matSmul (-1) (matSmul (-1) M)) :=
+      DyadicLieSpan.smul (-1) hM
+    have hid2 : matSmul (-1) (matSmul (-1) M) = M := by
       funext p q
-      dsimp only [matSub, matComm]
-      omega
-    rw [← hres]
-    exact DyadicLieSpan.sub hnegM hM
+      dsimp only [matSmul]
+      rw [Int.neg_mul, Int.one_mul, Int.neg_mul, Int.one_mul, Int.neg_neg]
+    rw [hid2] at hsmul
+    exact hsmul
 
 private theorem pos_mul_one_add_zero (c : Int) : c * ((1 : Int) + 0) = c := by
   have h : (1 : Int) + 0 = 1 := by omega
@@ -2935,16 +2928,14 @@ private theorem pos_mul_zero_add_zero (c : Int) : c * ((0 : Int) + 0) = 0 := by
 
 /-- Вырезание симметрического моста `c * elemSym e v` с опорой только на диагонали
     `elemDiag v w` и `elemDiag v u` (все три вершины `v, w, u` лежат в полукубе!):
-    если `e, v, w, u` попарно различны, `X e v = c`, `X v e = c`, `v` не имеет других
-    соседей в `X` кроме `e` (`∀ z ≠ e, X z v = 0 ∧ X v z = 0`) и `X w u = 0`, `X u w = 0`,
-    то `[[X, elemDiag v w], elemDiag v u] p q = c * elemSym e v p q`. -/
+    если `e, v, w, u` попарно различны, `X e v = c`, `X v e = c`, а `v` не имеет других
+    соседей в `X` кроме `e`, то `[[X, elemDiag v w], elemDiag v u] p q = c * elemSym e v p q`. -/
 theorem double_comm_pivot_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c : Int)
     (hev : e ≠ v) (hew : e ≠ w) (heu : e ≠ u)
     (hvw : v ≠ w) (hvu : v ≠ u) (hwu : w ≠ u)
     (hX_ev : X e v = c) (hX_ve : X v e = c)
     (hX_col : ∀ z : Fin m, z ≠ e → X z v = 0)
-    (hX_row : ∀ z : Fin m, z ≠ e → X v z = 0)
-    (hX_wu : X w u = 0) (hX_uw : X u w = 0) :
+    (hX_row : ∀ z : Fin m, z ≠ e → X v z = 0) :
     matComm (matComm X (elemDiag v w)) (elemDiag v u) =
       fun p q => c * elemSym e v p q := by
   funext p q
@@ -2985,7 +2976,7 @@ theorem double_comm_pivot_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c : I
             pos_mul_zero_add_zero, hX_col p hpe]
         by_cases hpu : p = u
         · have hpw : p ≠ w := fun h => hwu.symm (hpu.symm.trans h)
-          rw [ite_eq_left hpu, ite_eq_right hpw, hX_wu]; omega
+          rw [ite_eq_left hpu, ite_eq_right hpw]; omega
         · rw [ite_eq_right hpu]
           by_cases hpw : p = w
           · rw [ite_eq_left hpw, hX_col w hew.symm]; omega
@@ -3008,7 +2999,7 @@ theorem double_comm_pivot_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c : I
             pos_mul_zero_add_zero, hX_row q hqe]
         by_cases hqu : q = u
         · have hqw : q ≠ w := fun h => hwu.symm (hqu.symm.trans h)
-          rw [ite_eq_left hqu, ite_eq_right hqw, hX_uw]; omega
+          rw [ite_eq_left hqu, ite_eq_right hqw]; omega
         · rw [ite_eq_right hqu]
           by_cases hqw : q = w
           · rw [ite_eq_left hqw, hX_row w hew.symm]; omega
@@ -3016,15 +3007,32 @@ theorem double_comm_pivot_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c : I
     · rw [ite_eq_right hpv, ite_eq_right (fun h : p = v ∧ q = e => hpv h.1),
           pos_mul_zero_add_zero]
       by_cases hqu : q = u
-      · rw [ite_eq_left hqu]
+      · have hqw : q ≠ w := fun h => hwu.symm (hqu.symm.trans h)
+        rw [ite_eq_left hqu, ite_eq_right hqw]
         by_cases hpu : p = u
-        · rw [ite_eq_left hpu]; omega
-        · rw [ite_eq_right hpu]; omega
+        · have hpw : p ≠ w := fun h => hwu.symm (hpu.symm.trans h)
+          rw [ite_eq_left hpu, ite_eq_right hpw]; omega
+        · rw [ite_eq_right hpu]
+          by_cases hpw : p = w
+          · rw [ite_eq_left hpw]; omega
+          · rw [ite_eq_right hpw]; omega
       · rw [ite_eq_right hqu]
-        by_cases hpu : p = u
-        · rw [ite_eq_left hpu]; omega
-        · rw [ite_eq_right hpu]; omega
+        by_cases hqw : q = w
+        · rw [ite_eq_left hqw]
+          by_cases hpu : p = u
+          · have hpw : p ≠ w := fun h => hwu.symm (hpu.symm.trans h)
+            rw [ite_eq_left hpu, ite_eq_right hpw]; omega
+          · rw [ite_eq_right hpu]
+            by_cases hpw : p = w
+            · rw [ite_eq_left hpw]; omega
+            · rw [ite_eq_right hpw]; omega
+        · rw [ite_eq_right hqw]
+          by_cases hpu : p = u
+          · have hpw : p ≠ w := fun h => hwu.symm (hpu.symm.trans h)
+            rw [ite_eq_left hpu, ite_eq_right hpw]; omega
+          · rw [ite_eq_right hpu]
+            by_cases hpw : p = w
+            · rw [ite_eq_left hpw]; omega
+            · rw [ite_eq_right hpw]; omega
 
 -- === [TRANSPORT-BLOCK 7.8E END] ===
-
-end CliffordOdd.SkewTransport
