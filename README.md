@@ -15,7 +15,7 @@
 
 > [!IMPORTANT]
 > ### 🟡 Теорема (Когомологический фазовый переход и граничное экранирование)
-> Пусть $`W_n = \mathbb{F}_2^n \setminus \{0, \omega\}`$ ($`\omega = 2^n - 1`$, $`\dim W_n = 2^n - 2`$) — выколотый булев гиперкуб с поглощающими границами ($`e_0 = e_\omega = 0`$), а $`\mathfrak{g}_n(F) = \operatorname{Lie}_{\mathbb{Z}[1/2]}\{L_a, R_b\}_{a,b=0}^{n-1}`$ — алгебра Ли сжатых сдвигов с нормализованной 2-коцепью $`F : \mathbb{F}_2^n \times \mathbb{F}_2^n \to \{\pm 1\}`$ ($`F(0,x) = F(x,0) = 1`$):
+> Пусть $`W_n = \mathbb{F}_2^n \setminus \{0, \omega\}`$ ($`\omega = 2^n - 1`$, $`\dim W_n = 2^n - 2`$) — выколотый булев гиперкуб с поглощающими границами ($`e_0 = e_\omega = 0`$), а $`\mathfrak{g}_n(F) = \mathrm{Lie}_{\mathbb{Z}[1/2]}\{L_a, R_b\}_{a,b=0}^{n-1}`$ — алгебра Ли сжатых сдвигов с нормализованной 2-коцепью $`F : \mathbb{F}_2^n \times \mathbb{F}_2^n \to \{\pm 1\}`$ ($`F(0,x) = F(x,0) = 1`$):
 
 $$(L_a)_{i,j} = F(e_a, j)\,\delta_{e_a \oplus j,\, i}, \qquad (R_b)_{i,j} = F(j, e_b)\,\delta_{j \oplus e_b,\, i} \qquad (i,j \in W_n).$$
 
