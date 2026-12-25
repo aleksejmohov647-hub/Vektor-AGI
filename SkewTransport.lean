@@ -3118,7 +3118,7 @@ private theorem reach4_9_12 : DyadicSkewReach Gen4 (wIdx4 9) (wIdx4 12) := by
       (by decide) (by decide) (by decide)
       elemSym4_9_1_in_span reach4_1_7
   have hreach_9_7 : DyadicSkewReach Gen4 (wIdx4 9) (wIdx4 7) := by
-    exact?
+    apply?
   have hsym_7_1 : DyadicLieSpan Gen4 (elemSym (wIdx4 7) (wIdx4 1)) :=
     dyadic_sym_transport_left (a := wIdx4 9) (b := wIdx4 1) (c := wIdx4 7)
       (by decide) (by decide) (by decide)
