@@ -1252,15 +1252,18 @@ theorem slTwist_breaks_D_invariance (n : Nat) (hn : 4 ≤ n) :
     ∃ i j : WorkIdx n, L0 i j - L0 j i ≠ 0 := by
   intro e0 L0
   have hpow : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 0 < 2) hn
-  let i6 : WorkIdx n := ⟨6, by dsimp [workDim]; omega⟩
-  let i5 : WorkIdx n := ⟨5, by dsimp [workDim]; omega⟩
+  have hi6_lt : 6 < workDim n := by dsimp [workDim]; omega
+  have hi5_lt : 5 < workDim n := by dsimp [workDim]; omega
+  let i6 : WorkIdx n := ⟨6, hi6_lt⟩
+  let i5 : WorkIdx n := ⟨5, hi5_lt⟩
   refine ⟨i6, i5, ?_⟩
   have h65 : L0 i6 i5 = -1 := by
     dsimp only [L0, compressedL, monomialShift, xorIdx, genIdx, embedWork, i6, i5, e0]
     have hlt65 : 2 ^ 0 ^^^ (5 + 1) < 2 ^ n := Nat.xor_lt_two_pow (by omega) (by omega)
-    have hxor : (⟨2 ^ 0 ^^^ (5 + 1), hlt65⟩ : CubeIdx n) = ⟨6 + 1, by omega⟩ := by
+    have hlt7 : 6 + 1 < 2 ^ n := by omega
+    have hxor : (⟨2 ^ 0 ^^^ (5 + 1), hlt65⟩ : CubeIdx n) = ⟨6 + 1, hlt7⟩ := by
       apply Fin.ext; change 2 ^ 0 ^^^ (5 + 1) = 6 + 1; decide
-    rw [if_pos hxor]
+    rw [ite_eq_left hxor]
     dsimp only [slTwistCochain]
     change (if (((1 &&& 1) &&& (6 &&& 1)) ^^^
       (((1 &&& 1) &&& ((6 >>> 1) &&& 1)) &&& ((6 >>> 2) &&& 1))) == 1 then (-1 : Int) else 1) = -1
@@ -1268,9 +1271,10 @@ theorem slTwist_breaks_D_invariance (n : Nat) (hn : 4 ≤ n) :
   have h56 : L0 i5 i6 = 1 := by
     dsimp only [L0, compressedL, monomialShift, xorIdx, genIdx, embedWork, i6, i5, e0]
     have hlt56 : 2 ^ 0 ^^^ (6 + 1) < 2 ^ n := Nat.xor_lt_two_pow (by omega) (by omega)
-    have hxor : (⟨2 ^ 0 ^^^ (6 + 1), hlt56⟩ : CubeIdx n) = ⟨5 + 1, by omega⟩ := by
+    have hlt6 : 5 + 1 < 2 ^ n := by omega
+    have hxor : (⟨2 ^ 0 ^^^ (6 + 1), hlt56⟩ : CubeIdx n) = ⟨5 + 1, hlt6⟩ := by
       apply Fin.ext; change 2 ^ 0 ^^^ (6 + 1) = 5 + 1; decide
-    rw [if_pos hxor]
+    rw [ite_eq_left hxor]
     dsimp only [slTwistCochain]
     change (if (((1 &&& 1) &&& (7 &&& 1)) ^^^
       (((1 &&& 1) &&& ((7 >>> 1) &&& 1)) &&& ((7 >>> 2) &&& 1))) == 1 then (-1 : Int) else 1) = 1
@@ -1296,15 +1300,13 @@ private theorem slTwist_lt7_eq_n4 (n : Nat) (_hn : 4 ≤ n) (b : Fin n) (hb : b.
       have hv := congrArg Fin.val h1
       dsimp only [xorIdx, genIdx, embedWork, b4, i4, j4] at hv ⊢
       exact hv
-    rw [if_pos h1, if_pos h2]
-    dsimp only [slTwistCochain, genIdx, embedWork, b4, j4]
-    rfl
+    rw [ite_eq_left h1, ite_eq_left h2]
   · have h2 : xorIdx (embedWork j4) (genIdx b4) ≠ embedWork i4 := by
       intro heq; apply h1; apply Fin.ext
       have hv := congrArg Fin.val heq
       dsimp only [xorIdx, genIdx, embedWork, b4, i4, j4] at hv ⊢
       exact hv
-    rw [if_neg h1, if_neg h2]
+    rw [ite_eq_right h1, ite_eq_right h2]
 
 private theorem elemSkew13_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n)
     (i j : WorkIdx n) (_hi : i.val < 7) (_hj : j.val < 7) :
@@ -1319,9 +1321,5 @@ private theorem elemSkew13_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n)
   intro hpow u v u4 v4 i4 j4
   dsimp only [elemSkew, matSub, elemE, u, v, u4, v4, i4, j4]
   simp only [Fin.ext_iff]
-  by_cases hi1 : i.val = 1 <;> by_cases hi3 : i.val = 3 <;>
-    by_cases hj1 : j.val = 1 <;> by_cases hj3 : j.val = 3 <;> simp_all
 
 -- === [BRIDGE-BLOCK 6A END] ===
-
-
