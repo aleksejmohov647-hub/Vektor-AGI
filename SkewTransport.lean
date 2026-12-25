@@ -1757,3 +1757,75 @@ theorem compressedR_upper_lowerHalf_zero {n : Nat} (b : Fin n) (i : WorkIdx n)
     omega
 
 -- === [TRANSPORT-BLOCK 7.3D END] ===
+-- === [TRANSPORT-BLOCK 7.4A START: Прямое блочное вложение матриц liftLower и liftUpper] ===
+
+/-- Вложение матрицы уровня `n` в нижний полукуб `W_{n+1}` (`0 ≤ p, q < 2^n - 2`). -/
+def liftLower {n : Nat} (M : Mat (workDim n)) : Mat (workDim (n + 1)) :=
+  fun p q =>
+    if hp : p.val < workDim n then
+      if hq : q.val < workDim n then
+        M ⟨p.val, hp⟩ ⟨q.val, hq⟩
+      else 0
+    else 0
+
+/-- Вложение матрицы уровня `n` в верхний полукуб `W_{n+1}` (`2^n ≤ p, q < 2^{n+1} - 2`). -/
+def liftUpper {n : Nat} (M : Mat (workDim n)) : Mat (workDim (n + 1)) :=
+  fun p q =>
+    if hp : 2 ^ n ≤ p.val then
+      if hq : 2 ^ n ≤ q.val then
+        M ⟨p.val - 2 ^ n, by
+            have h := p.isLt; dsimp only [workDim] at h ⊢
+            rw [Nat.pow_succ, Nat.mul_two] at h; omega⟩
+          ⟨q.val - 2 ^ n, by
+            have h := q.isLt; dsimp only [workDim] at h ⊢
+            rw [Nat.pow_succ, Nat.mul_two] at h; omega⟩
+      else 0
+    else 0
+
+theorem liftLower_elemSkew {n : Nat} (u v : WorkIdx n) :
+    liftLower (elemSkew u v) = elemSkew (embedLower u) (embedLower v) := by
+  funext p q
+  dsimp only [liftLower, elemSkew, matSub, elemE, embedLower]
+  by_cases hp : p.val < workDim n
+  · by_cases hq : q.val < workDim n
+    · rw [dite_eq_left hp, dite_eq_left hq]
+      simp only [Fin.ext_iff]
+    · rw [dite_eq_left hp, dite_eq_right hq]
+      have hqu : q ≠ embedLower u := fun h => hq (by rw [h]; exact u.isLt)
+      have hqv : q ≠ embedLower v := fun h => hq (by rw [h]; exact v.isLt)
+      dsimp only [embedLower] at hqu hqv
+      rw [ite_eq_right (fun h => hqv h.2), ite_eq_right (fun h => hqu h.2), Int.sub_self]
+  · rw [dite_eq_right hp]
+    have hpu : p ≠ embedLower u := fun h => hp (by rw [h]; exact u.isLt)
+    have hpv : p ≠ embedLower v := fun h => hp (by rw [h]; exact v.isLt)
+    dsimp only [embedLower] at hpu hpv
+    rw [ite_eq_right (fun h => hpu h.1), ite_eq_right (fun h => hpv h.1), Int.sub_self]
+
+theorem liftUpper_elemSkew {n : Nat} (u v : WorkIdx n) :
+    liftUpper (elemSkew u v) = elemSkew (embedUpper u) (embedUpper v) := by
+  funext p q
+  dsimp only [liftUpper, elemSkew, matSub, elemE, embedUpper]
+  by_cases hp : 2 ^ n ≤ p.val
+  · by_cases hq : 2 ^ n ≤ q.val
+    · rw [dite_eq_left hp, dite_eq_left hq]
+      have h1 : (p.val - 2 ^ n = u.val ∧ q.val - 2 ^ n = v.val) ↔
+          (p.val = u.val + 2 ^ n ∧ q.val = v.val + 2 ^ n) := by omega
+      have h2 : (p.val - 2 ^ n = v.val ∧ q.val - 2 ^ n = u.val) ↔
+          (p.val = v.val + 2 ^ n ∧ q.val = u.val + 2 ^ n) := by omega
+      simp only [Fin.ext_iff, h1, h2]
+    · rw [dite_eq_left hp, dite_eq_right hq]
+      have hqu : q ≠ embedUpper u := fun h =>
+        hq (by have hv := congrArg Fin.val h; dsimp [embedUpper] at hv; omega)
+      have hqv : q ≠ embedUpper v := fun h =>
+        hq (by have hv := congrArg Fin.val h; dsimp [embedUpper] at hv; omega)
+      dsimp only [embedUpper] at hqu hqv
+      rw [ite_eq_right (fun h => hqv h.2), ite_eq_right (fun h => hqu h.2), Int.sub_self]
+  · rw [dite_eq_right hp]
+    have hpu : p ≠ embedUpper u := fun h =>
+      hp (by have hv := congrArg Fin.val h; dsimp [embedUpper] at hv; omega)
+    have hpv : p ≠ embedUpper v := fun h =>
+      hp (by have hv := congrArg Fin.val h; dsimp [embedUpper] at hv; omega)
+    dsimp only [embedUpper] at hpu hpv
+    rw [ite_eq_right (fun h => hpu h.1), ite_eq_right (fun h => hpv h.1), Int.sub_self]
+
+-- === [TRANSPORT-BLOCK 7.4A END] ===
