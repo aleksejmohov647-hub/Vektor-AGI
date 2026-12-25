@@ -2391,6 +2391,76 @@ theorem matComm_elemSym_elemDiag_disjoint {m : Nat} (a x b c : Fin m)
 
 -- === [TRANSPORT-BLOCK 7.7D END] ===
 
+
+namespace CliffordOdd.SkewTransport
+
+-- === [TRANSPORT-BLOCK 7.7E START: Чистое ребро вращения Low ↔ High] ===
+
+private theorem matComm_sub_left {m : Nat} (A B C : Mat m) :
+    matComm (matSub A B) C = matSub (matComm A C) (matComm B C) := by
+  funext p q
+  dsimp only [matComm, matSub]
+  rw [matMul_sub_left_elem, matMul_sub_right_elem]
+  omega
+
+private theorem matSub_zero_right {m : Nat} (A : Mat m) :
+    matSub A (fun _ _ => 0) = A := by
+  funext p q
+  dsimp only [matSub]
+  omega
+
+theorem embedLower_ne_embedUpper {n : Nat} (u v : WorkIdx n) :
+    embedLower u ≠ embedUpper v := by
+  intro h
+  have hv : (embedLower u).val = (embedUpper v).val := congrArg Fin.val h
+  dsimp only [embedLower, embedUpper] at hv
+  have hu := u.isLt
+  dsimp only [workDim] at hu
+  omega
+
+theorem embedLower_inj {n : Nat} {u v : WorkIdx n}
+    (h : embedLower u = embedLower v) : u = v := by
+  have hv : (embedLower u).val = (embedLower v).val := congrArg Fin.val h
+  dsimp only [embedLower] at hv
+  exact Fin.ext hv
+
+/-- Если для трёх попарно различных вершин `u, v, w : WorkIdx n` нижнего полукуба
+    в оболочке `DyadicLieSpan (GenGe4 (n + 1))` лежат `elemSkew (Low u) (Low v)` и
+    `elemDiag (Low v) (Low w)`, то порождается чистое перекрёстное ребро
+    `elemSkew (High u) (Low v)`. -/
+theorem bridge_skew_upper_lower {n : Nat} {hn : 4 ≤ n} (u v w : WorkIdx n)
+    (huv : u ≠ v) (huw : u ≠ w) (hvw : v ≠ w)
+    (hskew_uv : DyadicLieSpan (GenGe4 (n + 1))
+      (elemSkew (embedLower u) (embedLower v)))
+    (hdiag_vw : DyadicLieSpan (GenGe4 (n + 1))
+      (elemDiag (embedLower v) (embedLower w))) :
+    DyadicLieSpan (GenGe4 (n + 1))
+      (elemSkew (embedUpper u) (embedLower v)) := by
+  have hn1 : 1 ≤ n := by omega
+  have htop : DyadicLieSpan (GenGe4 (n + 1))
+      (compressedL (cubicCochainGe4 (n + 1)) ⟨n, Nat.lt_succ_self n⟩) :=
+    DyadicLieSpan.of_gen (Sum.inl ⟨n, Nat.lt_succ_self n⟩)
+  have hbridge := DyadicLieSpan.comm htop hskew_uv
+  rw [@comm_topL_elemSkew_lower n hn1 u v] at hbridge
+  have hres := DyadicLieSpan.comm hbridge hdiag_vw
+  rw [matComm_sub_left,
+      matComm_elemSym_elemDiag_single
+        (embedUpper u) (embedLower v) (embedLower w)
+        (Ne.symm (embedLower_ne_embedUpper v u))
+        (Ne.symm (embedLower_ne_embedUpper w u))
+        (fun h => hvw (embedLower_inj h)),
+      matComm_elemSym_elemDiag_disjoint
+        (embedLower u) (embedUpper v) (embedLower v) (embedLower w)
+        (fun h => huv (embedLower_inj h))
+        (fun h => huw (embedLower_inj h))
+        (Ne.symm (embedLower_ne_embedUpper v v))
+        (Ne.symm (embedLower_ne_embedUpper w v)),
+      matSub_zero_right] at hres
+  exact hres
+
+-- === [TRANSPORT-BLOCK 7.7E END] ===
+
 end CliffordOdd.SkewTransport
+
 
           
