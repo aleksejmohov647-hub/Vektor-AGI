@@ -3091,10 +3091,18 @@ theorem double_comm_pivot_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c : I
 -- === [TRANSPORT-BLOCK 6I-3 START: Полная связность базы n = 4 (reach4_all)] ===
 
 -- 1. Выводим ребро 5 ~ 7 через полюс v = 7 по оси a = 3 (u = 13 -> u' = 5):
-private theorem elemSym4_1_3 : DyadicLieSpan Gen4 (elemSym (wIdx4 1) (wIdx4 3)) :=
-  dyadic_sym_transport_left (a := wIdx4 3) (b := wIdx4 5) (c := wIdx4 1)
-    (by decide) (by decide) (by decide) elemSym4_3_5_in_span
-    (dyadic_reach_trans gen4_nonempty reach4_3_12 (dyadic_reach_symm reach4_1_12))
+private theorem elemSym4_1_3 : DyadicLieSpan Gen4 (elemSym (wIdx4 1) (wIdx4 3)) := by
+  have h5_3 : DyadicLieSpan Gen4 (elemSym (wIdx4 5) (wIdx4 3)) := by
+    rw [elemSym_symm]; exact elemSym4_3_5_in_span
+  have h12_3 : DyadicLieSpan Gen4 (elemSym (wIdx4 12) (wIdx4 3)) :=
+    dyadic_sym_transport_left (a := wIdx4 5) (b := wIdx4 3) (c := wIdx4 12)
+      (by decide) (by decide) (by decide) h5_3
+      (dyadic_reach_symm (dyadic_reach_trans gen4_nonempty reach4_3_12
+        (dyadic_reach_of_two_sym (a := wIdx4 12) (b := wIdx4 5) (c := wIdx4 3)
+          (by decide) (by decide) (by decide)
+          (by rw [elemSym_symm]; exact elemSym4_5_12_in_span) h5_3)))
+  exact dyadic_sym_transport_left (a := wIdx4 12) (b := wIdx4 3) (c := wIdx4 1)
+    (by decide) (by decide) (by decide) h12_3 (dyadic_reach_symm reach4_1_12)
 
 private theorem elemSym4_7_1 : DyadicLieSpan Gen4 (elemSym (wIdx4 7) (wIdx4 1)) := by
   have h17 : DyadicLieSpan Gen4 (elemSym (wIdx4 1) (wIdx4 7)) :=
