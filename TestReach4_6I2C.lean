@@ -351,6 +351,12 @@ theorem sym14_5_12_in_span : InDyadicSpan (dElemSym 5 12) := by
 theorem reach14_3_12 : DReach14 3 12 :=
   dReach_sym_pole_step 1 5 12 3 sym14_5_12_in_span (by intro i j; revert i j; decide)
 
+theorem reach14_3_5 : DReach14 3 5 :=
+  dReach_sym_pole_step 1 12 5 3 sym14_12_5_in_span (by intro i j; revert i j; decide)
+
+theorem reach14_5_12 : DReach14 5 12 :=
+  dReach14_trans (dReach14_symm reach14_3_5) reach14_3_12
+
 theorem sym14_3_5_in_span : InDyadicSpan (dElemSym 3 5) := by
   have h := dSym_transport (by decide) (by decide) (by decide) sym14_5_12_in_span (dReach14_symm reach14_3_12)
   rw [dElemSym_symm]; exact h
@@ -380,19 +386,6 @@ theorem reach14_4_5 : DReach14 4 5 := by
   have hsum : InDyadicSpan (dOfInt (matAdd (elemSkew14 13 12) (elemSkew14 4 5))) := by
     refine InDyadicSpan.eqv (InDyadicSpan.comm (InDyadicSpan.genL 3) sym14_5_12_in_span) ?_; intro i j; revert i j; decide
   refine InDyadicSpan.eqv (InDyadicSpan.sub hsum reach14_13_12) ?_; intro i j; revert i j; decide
-
-theorem sym14_4_6_in_span : InDyadicSpan (dElemSym 4 6) :=
-  dSym_pole_step 3 12 6 4 reach14_12_6 (by intro i j; revert i j; decide)
-
-theorem reach14_4_6 : DReach14 4 6 := by
-  have h6_4 : InDyadicSpan (dElemSym 6 4) := by rw [dElemSym_symm]; exact sym14_4_6_in_span
-  have h4_6 := dSym_transport_left (by decide) (by decide) (by decide) sym14_5_6_in_span (dReach14_symm reach14_4_5)
-  exact dReach_of_two_sym (by decide) (by decide) (by decide) h4_6 h6_4
-
-theorem reach14_5_12 : DReach14 5 12 := by
-  have h4_12 : InDyadicSpan (dElemSym 4 12) := dSym_transport (by decide) (by decide) (by decide) sym14_4_6_in_span (dReach14_symm reach14_12_6)
-  have h5_4 : InDyadicSpan (dElemSym 5 4) := dSym_transport (by decide) (by decide) (by decide) sym14_5_6_in_span (dReach14_symm reach14_4_6)
-  exact dReach_of_two_sym (by decide) (by decide) (by decide) h5_4 h4_12
 
 theorem sym14_3_12_in_span : InDyadicSpan (dElemSym 3 12) :=
   dSym_transport_left (by decide) (by decide) (by decide) sym14_5_12_in_span (dReach14_trans reach14_5_12 (dReach14_symm reach14_3_12))
@@ -444,3 +437,5 @@ theorem reach14_all (u v : Idx14) : DReach14 u v := by
   exact dReach14_trans (to12 u) (dReach14_symm (to12 v))
 
 end CliffordOdd.Reach4Dyadic
+
+
