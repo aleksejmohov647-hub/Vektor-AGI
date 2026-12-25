@@ -2586,18 +2586,20 @@ private theorem cubicCochainGe4_zero_of_div2_eq {n : Nat} (y₁ y₂ : CubeIdx (
 /-- На экваториальной вершине `eqLowIdx n` генератор `L_0` связывает её **только**
     с `embedLower (lastLowWorkIdx n hn)` с симметричным весом `c` (`c * c = 1`). -/
 theorem compressedL_zero_eqLow_iff {n : Nat} (hn : 2 ≤ n) (q : WorkIdx (n + 1)) :
+    let eqL := eqLowIdx n (by omega : 0 < n)
     (q ≠ embedLower (lastLowWorkIdx n hn) →
-      compressedL (cubicCochainGe4 (n + 1)) ⟨0, Nat.zero_lt_succ n⟩ (eqLowIdx n) q = 0 ∧
-      compressedL (cubicCochainGe4 (n + 1)) ⟨0, Nat.zero_lt_succ n⟩ q (eqLowIdx n) = 0) ∧
+      compressedL (cubicCochainGe4 (n + 1)) ⟨0, Nat.zero_lt_succ n⟩ eqL q = 0 ∧
+      compressedL (cubicCochainGe4 (n + 1)) ⟨0, Nat.zero_lt_succ n⟩ q eqL = 0) ∧
     (∃ c : Int, c * c = 1 ∧
       compressedL (cubicCochainGe4 (n + 1)) ⟨0, Nat.zero_lt_succ n⟩
-        (eqLowIdx n) (embedLower (lastLowWorkIdx n hn)) = c ∧
+        eqL (embedLower (lastLowWorkIdx n hn)) = c ∧
       compressedL (cubicCochainGe4 (n + 1)) ⟨0, Nat.zero_lt_succ n⟩
-        (embedLower (lastLowWorkIdx n hn)) (eqLowIdx n) = c) := by
+        (embedLower (lastLowWorkIdx n hn)) eqL = c) := by
+  intro eqL
   have hpow : 4 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
   have hxor := one_xor_two_pow_sub_one hn
-  have hlow_val : (eqLowIdx n).val + 1 = 2 ^ n - 1 := by
-    dsimp only [eqLowIdx]; omega
+  have hlow_val : eqL.val + 1 = 2 ^ n - 1 := by
+    dsimp only [eqL, eqLowIdx]; omega
   have hlast_val : (embedLower (lastLowWorkIdx n hn)).val + 1 = 2 ^ n - 2 := by
     dsimp only [embedLower, lastLowWorkIdx]; omega
   have hxor_rev : (1 <<< 0) ^^^ (2 ^ n - 2) = 2 ^ n - 1 := by
@@ -2606,7 +2608,7 @@ theorem compressedL_zero_eqLow_iff {n : Nat} (hn : 2 ≤ n) (q : WorkIdx (n + 1)
       (basisVec (n + 1) ⟨0, Nat.zero_lt_succ n⟩)
       ⟨(embedLower (lastLowWorkIdx n hn)).val + 1, by
         have hlt := (embedLower (lastLowWorkIdx n hn)).isLt
-        dsimp only [workDim, cubeDim] at hlt ⊢; omega⟩,
+        dsimp only [workDim] at hlt; omega⟩,
     cubicCochainGe4_zero_sq_one _, ?_, ?_⟩⟩
   · dsimp only [compressedL]
     apply ite_eq_right; intro hbeq
@@ -2623,16 +2625,18 @@ theorem compressedL_zero_eqLow_iff {n : Nat} (hn : 2 ≤ n) (q : WorkIdx (n + 1)
     exact hne (Fin.ext (by dsimp only [embedLower, lastLowWorkIdx]; omega))
   · dsimp only [compressedL]
     have hbeq : (((1 <<< 0) ^^^ ((embedLower (lastLowWorkIdx n hn)).val + 1)) ==
-        (eqLowIdx n).val + 1) = true := by
-      rw [hlast_val, hlow_val, hxor_rev]; rfl
+        eqL.val + 1) = true := by
+      rw [hlast_val, hlow_val, hxor_rev]
+      exact beq_self_eq_true _
     rw [ite_eq_left hbeq]; rfl
   · dsimp only [compressedL]
-    have hbeq : (((1 <<< 0) ^^^ ((eqLowIdx n).val + 1)) ==
+    have hbeq : (((1 <<< 0) ^^^ (eqL.val + 1)) ==
         (embedLower (lastLowWorkIdx n hn)).val + 1) = true := by
-      rw [hlow_val, hlast_val, hxor]; rfl
+      rw [hlow_val, hlast_val, hxor]
+      exact beq_self_eq_true _
     rw [ite_eq_left hbeq]
     exact cubicCochainGe4_zero_of_div2_eq _ _ (by
-      change ((eqLowIdx n).val + 1) / 2 = ((embedLower (lastLowWorkIdx n hn)).val + 1) / 2
+      change (eqL.val + 1) / 2 = ((embedLower (lastLowWorkIdx n hn)).val + 1) / 2
       rw [hlow_val, hlast_val]
       obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_lt (by omega : 1 < n)
       have hd_pos : 1 ≤ 2 ^ (d + 1) := Nat.two_pow_pos (d + 1)
@@ -2643,5 +2647,3 @@ theorem compressedL_zero_eqLow_iff {n : Nat} (hn : 2 ≤ n) (q : WorkIdx (n + 1)
 -- === [TRANSPORT-BLOCK 7.8B END] ===
 
 end CliffordOdd.SkewTransport
-
-
