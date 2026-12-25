@@ -2905,13 +2905,21 @@ theorem dyadic_of_unit_smul {m : Nat} {G : Mat m → Prop} {M : Mat m} {c : Int}
       funext p q; rw [Int.one_mul]
     rw [hid] at hM
     exact hM
-  · have hneg : (fun p q => (-1 : Int) * M p q) = matNeg M := by
-      funext p q; dsimp only [matNeg]; omega
-    rw [hneg] at hM
-    have hdbl : matNeg (matNeg M) = M := by
-      funext p q; dsimp only [matNeg]; omega
-    rw [← hdbl]
-    exact DyadicLieSpan.neg hM
+  · have hneg1 : (fun p q => (-1 : Int) * M p q) = matSub (matComm M M) M := by
+      funext p q
+      dsimp only [matSub, matComm]
+      omega
+    rw [hneg1] at hM
+    have hzero : DyadicLieSpan G (matComm M M) := DyadicLieSpan.comm hM hM
+    have hnegM : DyadicLieSpan G (matSub (matComm M M) (matComm M M)) :=
+      DyadicLieSpan.sub hzero hzero
+    have hres : matSub (matSub (matComm M M) (matComm M M))
+        (matSub (matComm M M) M) = M := by
+      funext p q
+      dsimp only [matSub, matComm]
+      omega
+    rw [← hres]
+    exact DyadicLieSpan.sub hnegM hM
 
 private theorem pos_mul_one_add_zero (c : Int) : c * ((1 : Int) + 0) = c := by
   have h : (1 : Int) + 0 = 1 := by omega
@@ -2962,24 +2970,25 @@ theorem double_comm_pivot_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c : I
       have hpe : p ≠ e := fun h => hev (hpv.symm.trans h).symm
       rw [ite_eq_left hpv, ite_eq_right hpu, ite_eq_right hpw,
           ite_eq_right (fun h : p = e ∧ q = v => hpe h.1),
-          pos_mul_zero_add_zero, hX_col v hev]
+          pos_mul_zero_add_zero, hX_col v hev.symm]
       omega
     · rw [ite_eq_right hpv]
       by_cases hpe : p = e
       · have hpu : p ≠ u := fun h => heu (hpe.symm.trans h)
         have hpw : p ≠ w := fun h => hew (hpe.symm.trans h)
+        have hpv_c : X p v = c := by rw [hpe]; exact hX_ev
         rw [ite_eq_right hpu, ite_eq_right hpw,
             ite_eq_left (And.intro hpe hqv),
-            pos_mul_one_add_zero, hX_ev]
+            pos_mul_one_add_zero, hpv_c]
         omega
       · rw [ite_eq_right (fun h : p = e ∧ q = v => hpe h.1),
             pos_mul_zero_add_zero, hX_col p hpe]
         by_cases hpu : p = u
         · have hpw : p ≠ w := fun h => hwu.symm (hpu.symm.trans h)
-          rw [ite_eq_left hpu, ite_eq_right hpw]; omega
+          rw [ite_eq_left hpu, ite_eq_right hpw, hX_wu]; omega
         · rw [ite_eq_right hpu]
           by_cases hpw : p = w
-          · rw [ite_eq_left hpw, hX_wu]; omega
+          · rw [ite_eq_left hpw, hX_col w hew.symm]; omega
           · rw [ite_eq_right hpw]; omega
   · rw [ite_eq_right hqv, ite_eq_right (fun h : p = e ∧ q = v => hqv h.2)]
     by_cases hpv : p = v
@@ -2990,18 +2999,19 @@ theorem double_comm_pivot_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c : I
       by_cases hqe : q = e
       · have hqu : q ≠ u := fun h => heu (hqe.symm.trans h)
         have hqw : q ≠ w := fun h => hew (hqe.symm.trans h)
+        have hvq_c : X v q = c := by rw [hqe]; exact hX_ve
         rw [ite_eq_right hqu, ite_eq_right hqw,
             ite_eq_left (And.intro hpv hqe),
-            pos_mul_zero_add_one, hX_ve]
+            pos_mul_zero_add_one, hvq_c]
         omega
       · rw [ite_eq_right (fun h : p = v ∧ q = e => hqe h.2),
             pos_mul_zero_add_zero, hX_row q hqe]
         by_cases hqu : q = u
         · have hqw : q ≠ w := fun h => hwu.symm (hqu.symm.trans h)
-          rw [ite_eq_left hqu, ite_eq_right hqw]; omega
+          rw [ite_eq_left hqu, ite_eq_right hqw, hX_uw]; omega
         · rw [ite_eq_right hqu]
           by_cases hqw : q = w
-          · rw [ite_eq_left hqw, hX_uw]; omega
+          · rw [ite_eq_left hqw, hX_row w hew.symm]; omega
           · rw [ite_eq_right hqw]; omega
     · rw [ite_eq_right hpv, ite_eq_right (fun h : p = v ∧ q = e => hpv h.1),
           pos_mul_zero_add_zero]
@@ -3018,4 +3028,3 @@ theorem double_comm_pivot_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c : I
 -- === [TRANSPORT-BLOCK 7.8E END] ===
 
 end CliffordOdd.SkewTransport
-
