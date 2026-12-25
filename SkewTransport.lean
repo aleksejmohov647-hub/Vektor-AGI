@@ -1506,3 +1506,51 @@ theorem xor_add_two_pow_of_lt {a n y : Nat} (ha : a < n) (hy : y < 2 ^ n) :
   rw [add_two_pow_eq_xor hy, add_two_pow_eq_xor hxor_lt, Nat.xor_assoc]
 
 -- === [TRANSPORT-BLOCK 7.2 END] ===
+-- === [TRANSPORT-BLOCK 7.3A START: Редукция коцепи D_{0,1,2} на полукубы] ===
+
+private theorem shiftRight_add_two_pow_of_lt {s n : Nat} (hs : s < n) (y : Nat) :
+    (y + 2 ^ n) >>> s = (y >>> s) + 2 ^ (n - s) := by
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_lt hs
+  have hsub : n - s = d + 1 := by omega
+  have hmul : 2 ^ n = 2 ^ s * 2 ^ (d + 1) := by
+    rw [hd, Nat.add_assoc, Nat.pow_add]
+  rw [Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow, hsub, Nat.add_comm y (2 ^ n),
+      hmul, Nat.mul_add_div (Nat.two_pow_pos s)]
+
+private theorem and_one_add_two_pow_succ (z d : Nat) :
+    (z + 2 ^ (d + 1)) &&& 1 = z &&& 1 := by
+  apply Nat.eq_of_testBit_eq
+  intro k
+  rw [Nat.testBit_and, Nat.testBit_and]
+  cases k with
+  | zero =>
+    rw [Nat.testBit_zero, Nat.testBit_zero, Bool.and_true, Bool.and_true]
+    rw [Nat.add_comm z _, Nat.pow_succ, Nat.mul_comm (2 ^ d) 2, Nat.mul_add_mod_self_left]
+  | succ m =>
+    have h1 : (1 : Nat).testBit (m + 1) = false := by
+      rw [Nat.testBit_eq_decide_div_mod_eq, Nat.div_eq_of_lt (by
+        have hp : 2 ≤ 2 ^ (m + 1) := Nat.pow_le_pow_right (by decide : 1 ≤ 2) (by omega)
+        omega)]
+      rfl
+    rw [h1, Bool.and_false, Bool.and_false]
+
+/-- Прямая редукция `cubicCochainGe4 (n + 1)` на верхнем полукубе к уровню `n` (`n ≥ 4`). -/
+theorem cubicCochainGe4_upper_to_n {n : Nat} (hn : 4 ≤ n) (x y : Nat)
+    (hx : x < 2 ^ n) (_hy : y < 2 ^ n) :
+    cubicCochainGe4 (n + 1) ⟨x, Nat.lt_trans hx (two_pow_lt_two_pow_succ n)⟩
+      ⟨y + 2 ^ n, by rw [Nat.pow_succ]; have := Nat.two_pow_pos n; omega⟩ =
+    cubicCochainGe4 n ⟨x, hx⟩ ⟨y, _hy⟩ := by
+  dsimp only [cubicCochainGe4]
+  have hn1 : 1 < n := by omega
+  have hn2 : 2 < n := by omega
+  have hb1 : ((y + 2 ^ n) >>> 1) &&& 1 = (y >>> 1) &&& 1 := by
+    rw [shiftRight_add_two_pow_of_lt hn1 y]
+    have hsub1 : n - 1 = (n - 2) + 1 := by omega
+    rw [hsub1]; exact and_one_add_two_pow_succ (y >>> 1) (n - 2)
+  have hb2 : ((y + 2 ^ n) >>> 2) &&& 1 = (y >>> 2) &&& 1 := by
+    rw [shiftRight_add_two_pow_of_lt hn2 y]
+    have hsub2 : n - 2 = (n - 3) + 1 := by omega
+    rw [hsub2]; exact and_one_add_two_pow_succ (y >>> 2) (n - 3)
+  rw [hb1, hb2]
+
+-- === [TRANSPORT-BLOCK 7.3A END] ===
