@@ -2471,7 +2471,7 @@ private theorem two_mul_add_one_div_pow_succ (x m : Nat) :
   have hdiv_eq := Nat.div_add_mod (2 * x) (2 ^ (m + 1))
   have hmod_even : ((2 * x) % 2 ^ (m + 1)) % 2 = 0 := by
     have h1 := hdiv_eq
-    rw [hp] at h1
+    rw [hp, Nat.mul_assoc] at h1
     omega
   have hmod_lt : (2 * x) % 2 ^ (m + 1) + 1 < 2 ^ (m + 1) := by
     have hlt := Nat.mod_lt (2 * x) hpos
@@ -2481,8 +2481,7 @@ private theorem two_mul_add_one_div_pow_succ (x m : Nat) :
       ((2 * x) % 2 ^ (m + 1) + 1) + 2 ^ (m + 1) * ((2 * x) / 2 ^ (m + 1)) := by
     omega
   rw [hsum,
-      Nat.add_mul_div_left ((2 * x) % 2 ^ (m + 1) + 1) (2 ^ (m + 1))
-        ((2 * x) / 2 ^ (m + 1)) hpos,
+      Nat.add_mul_div_left (2 ^ (m + 1)) ((2 * x) / 2 ^ (m + 1)) hpos,
       Nat.div_eq_of_lt hmod_lt, Nat.zero_add]
 
 /-- Сдвиг на `1` (`a = 0`) переводит `2^n - 1` (`eqLowIdx`) в `2^n - 2` (`lastLowIdx`). -/
@@ -2526,7 +2525,7 @@ theorem one_xor_two_pow {n : Nat} (hn : 2 ≤ n) :
     (1 <<< 0) ^^^ (2 ^ n) = 2 ^ n + 1 := by
   have hpow : 4 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
   rw [Nat.shiftLeft_zero, Nat.xor_comm,
-      ← add_two_pow_eq_xor (a := n) (y := 1) (by omega : 1 < 2 ^ n)]
+      ← add_two_pow_eq_xor (n := n) (y := 1) (by omega : 1 < 2 ^ n)]
   omega
 
 /-- Значение кубической коцепи на генераторе `L_0` всегда равно `+1` или `-1` (`c * c = 1`). -/
@@ -2534,13 +2533,11 @@ theorem cubicCochainGe4_zero_sq_one {n : Nat} (y : CubeIdx (n + 1)) :
     cubicCochainGe4 (n + 1) (basisVec (n + 1) ⟨0, Nat.zero_lt_succ n⟩) y *
     cubicCochainGe4 (n + 1) (basisVec (n + 1) ⟨0, Nat.zero_lt_succ n⟩) y = 1 := by
   dsimp only [cubicCochainGe4]
-  by_cases h : ((basisVec (n + 1) ⟨0, Nat.zero_lt_succ n⟩).val &&& 1) &&&
-      ((y.val >>> 1) &&& 1) &&& ((y.val >>> 2) &&& 1) = 0
-  · rw [ite_eq_left h]; rfl
-  · rw [ite_eq_right h]; rfl
+  cases hb : (((basisVec (n + 1) ⟨0, Nat.zero_lt_succ n⟩).val &&& 1) &&&
+      ((y.val >>> 1) &&& 1) &&& ((y.val >>> 2) &&& 1)) == 1
+  · rfl
+  · rfl
 
 -- === [TRANSPORT-BLOCK 7.8A END] ===
 
 end CliffordOdd.SkewTransport
-
-
