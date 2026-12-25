@@ -2838,7 +2838,7 @@ theorem comm_isolated_edge_elemDiag {m : Nat} (X : Mat m) (e v w : Fin m) (c : I
 
 namespace CliffordOdd.SkewTransport
 
--- === [TRANSPORT-BLOCK 7.8D START: Двойной коммутатор вырезания ребра вращения] ===
+-- === [TRANSPORT-BLOCK 7.8D START: Двойной коммутатор вырезания симметрического моста] ===
 
 /-- Поэлементная формула коммутатора `[X, elemDiag v w] p q`. -/
 theorem matComm_elemDiag_apply {m : Nat} (X : Mat m) (v w p q : Fin m) :
@@ -2850,27 +2850,30 @@ theorem matComm_elemDiag_apply {m : Nat} (X : Mat m) (v w p q : Fin m) :
       matMul_elemE_right_elem, matMul_elemE_right_elem,
       matMul_elemE_left_elem, matMul_elemE_left_elem]
 
-private theorem mul_one_sub_zero (c : Int) : (-c) * ((1 : Int) - 0) = -c := by
-  have h : (1 : Int) - 0 = 1 := by omega
+private theorem mul_one_add_zero (c : Int) : (-c) * ((1 : Int) + 0) = -c := by
+  have h : (1 : Int) + 0 = 1 := by omega
   rw [h, Int.mul_one]
 
-private theorem mul_zero_sub_one (c : Int) : (-c) * ((0 : Int) - 1) = c := by
-  rw [Int.mul_sub, Int.mul_zero, Int.mul_one]
-  omega
+private theorem mul_zero_add_one (c : Int) : (-c) * ((0 : Int) + 1) = -c := by
+  have h : (0 : Int) + 1 = 1 := by omega
+  rw [h, Int.mul_one]
 
-private theorem mul_zero_sub_zero (c : Int) : (-c) * ((0 : Int) - 0) = 0 := by
-  have h : (0 : Int) - 0 = 0 := by omega
+private theorem mul_zero_add_zero (c : Int) : (-c) * ((0 : Int) + 0) = 0 := by
+  have h : (0 : Int) + 0 = 0 := by omega
   rw [h, Int.mul_zero]
 
-/-- Универсальное вырезание любого матричного ребра `(e, v)` из произвольной матрицы `X`:
-    если `e, v, w, u` попарно различны, а `X e v = c` и `X v e = c`, то
-    `[[X, elemDiag v w], elemDiag e u] p q = -c * elemSkew e v p q`. -/
+/-- Универсальное вырезание симметрического ребра `(e, v)` из произвольной матрицы `X`:
+    если `e, v, w, u` попарно различны, `X e v = c`, `X v e = c`, а пара `{w}` не связана
+    с `{e, u}` (`X w e = 0`, `X e w = 0`, `X w u = 0`, `X u w = 0`), то
+    `[[X, elemDiag v w], elemDiag e u] p q = (-c) * elemSym e v p q`. -/
 theorem double_comm_elemDiag_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c : Int)
     (hev : e ≠ v) (hew : e ≠ w) (heu : e ≠ u)
     (hvw : v ≠ w) (hvu : v ≠ u) (hwu : w ≠ u)
-    (hX_ev : X e v = c) (hX_ve : X v e = c) :
+    (hX_ev : X e v = c) (hX_ve : X v e = c)
+    (hX_we : X w e = 0) (hX_ew : X e w = 0)
+    (hX_wu : X w u = 0) (hX_uw : X u w = 0) :
     matComm (matComm X (elemDiag v w)) (elemDiag e u) =
-      fun p q => (-c) * elemSkew e v p q := by
+      fun p q => (-c) * elemSym e v p q := by
   funext p q
   rw [matComm_elemDiag_apply,
       matComm_elemDiag_apply X v w p e,
@@ -2881,7 +2884,7 @@ theorem double_comm_elemDiag_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c 
       ite_eq_right hvu.symm, ite_eq_right hwu.symm,
       ite_eq_right hev, ite_eq_right hew,
       ite_eq_right hvu.symm, ite_eq_right hwu.symm]
-  dsimp only [elemSkew, matSub, elemE]
+  dsimp only [elemSym, matAdd, elemE]
   by_cases hqe : q = e
   · have hqu : q ≠ u := fun h => heu (hqe.symm.trans h)
     have hqv : q ≠ v := fun h => hev (hqe.symm.trans h)
@@ -2894,7 +2897,7 @@ theorem double_comm_elemDiag_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c 
       have hpw : p ≠ w := fun h => hew (hpe.symm.trans h)
       rw [ite_eq_left hpe, ite_eq_right hpu, ite_eq_right hpv, ite_eq_right hpw,
           ite_eq_right (fun h : p = v ∧ q = e => hpv h.1),
-          mul_zero_sub_zero]
+          mul_zero_add_zero]
       omega
     · rw [ite_eq_right hpe]
       by_cases hpv : p = v
@@ -2902,18 +2905,17 @@ theorem double_comm_elemDiag_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c 
         have hpw : p ≠ w := fun h => hvw (hpv.symm.trans h)
         rw [ite_eq_left hpv, ite_eq_right hpu, ite_eq_right hpw,
             ite_eq_left (And.intro hpv hqe),
-            mul_zero_sub_one]
-        have hp_c : X v e = c := hX_ve
-        rw [hp_c]; omega
+            mul_zero_add_one, hX_ve]
+        omega
       · rw [ite_eq_right hpv,
             ite_eq_right (fun h : p = v ∧ q = e => hpv h.1),
-            mul_zero_sub_zero]
+            mul_zero_add_zero]
         by_cases hpu : p = u
         · have hpw : p ≠ w := fun h => hwu.symm (hpu.symm.trans h)
           rw [ite_eq_left hpu, ite_eq_right hpw]; omega
         · rw [ite_eq_right hpu]
           by_cases hpw : p = w
-          · rw [ite_eq_left hpw]; omega
+          · rw [ite_eq_left hpw, hX_we]; omega
           · rw [ite_eq_right hpw]; omega
   · rw [ite_eq_right hqe, ite_eq_right (fun h : p = v ∧ q = e => hqe h.2)]
     by_cases hpe : p = e
@@ -2926,28 +2928,34 @@ theorem double_comm_elemDiag_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c 
         have hqw : q ≠ w := fun h => hvw (hqv.symm.trans h)
         rw [ite_eq_left hqv, ite_eq_right hqu, ite_eq_right hqw,
             ite_eq_left (And.intro hpe hqv),
-            mul_one_sub_zero]
-        rw [hX_ev]; omega
+            mul_one_add_zero, hX_ev]
+        omega
       · rw [ite_eq_right hqv,
             ite_eq_right (fun h : p = e ∧ q = v => hqv h.2),
-            mul_zero_sub_zero]
+            mul_zero_add_zero]
         by_cases hqu : q = u
         · have hqw : q ≠ w := fun h => hwu.symm (hqu.symm.trans h)
           rw [ite_eq_left hqu, ite_eq_right hqw]; omega
         · rw [ite_eq_right hqu]
           by_cases hqw : q = w
-          · rw [ite_eq_left hqw]; omega
+          · rw [ite_eq_left hqw, hX_ew]; omega
           · rw [ite_eq_right hqw]; omega
     · rw [ite_eq_right hpe, ite_eq_right (fun h : p = e ∧ q = v => hpe h.1),
-          mul_zero_sub_zero]
+          mul_zero_add_zero]
       by_cases hqu : q = u
       · rw [ite_eq_left hqu]
         by_cases hpu : p = u
         · rw [ite_eq_left hpu]; omega
-        · rw [ite_eq_right hpu]; omega
+        · rw [ite_eq_right hpu]
+          by_cases hpw : p = w
+          · rw [ite_eq_left hpw, hX_wu]; omega
+          · rw [ite_eq_right hpw]; omega
       · rw [ite_eq_right hqu]
         by_cases hpu : p = u
-        · rw [ite_eq_left hpu]; omega
+        · rw [ite_eq_left hpu]
+          by_cases hqw : q = w
+          · rw [ite_eq_left hqw, hX_uw]; omega
+          · rw [ite_eq_right hqw]; omega
         · rw [ite_eq_right hpu]; omega
 
 -- === [TRANSPORT-BLOCK 7.8D END] ===
