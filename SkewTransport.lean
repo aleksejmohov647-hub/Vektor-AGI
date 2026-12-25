@@ -1564,13 +1564,13 @@ theorem compressedL_lower_eq {n : Nat} (a : Fin n) (i j : WorkIdx n) :
     let a' : Fin (n + 1) := ⟨a.val, Nat.lt_succ_of_lt a.isLt⟩
     compressedL (cubicCochainGe4 (n + 1)) a' (embedLower i) (embedLower j) =
       compressedL (cubicCochainGe4 n) a i j := by
-  dsimp only [compressedL, embedLower, cubicCochainGe4]; rfl
+  dsimp only [compressedL, embedLower, cubicCochainGe4]
 
 theorem compressedR_lower_eq {n : Nat} (b : Fin n) (i j : WorkIdx n) :
     let b' : Fin (n + 1) := ⟨b.val, Nat.lt_succ_of_lt b.isLt⟩
     compressedR (cubicCochainGe4 (n + 1)) b' (embedLower i) (embedLower j) =
       compressedR (cubicCochainGe4 n) b i j := by
-  dsimp only [compressedR, embedLower, cubicCochainGe4]; rfl
+  dsimp only [compressedR, embedLower, cubicCochainGe4]
 
 private theorem cubicCochainGe4_first_upper {n : Nat} (hn : 1 ≤ n) (x y : Nat)
     (hx : x < 2 ^ n) (hy : y < 2 ^ n) :
