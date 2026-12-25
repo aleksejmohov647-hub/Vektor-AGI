@@ -2231,7 +2231,8 @@ theorem comm_topL_elemSkew_lower {n : Nat} {hn : 1 ≤ n} (u v : WorkIdx n) :
            (elemSkew (embedLower u) (embedUpper v)) p q
   rw [matComm_elemSkew_apply]
   have hc1 : (if q = embedLower v then Ltop p (embedLower u) else 0) =
-      if p = embedUpper u ∧ q = embedLower v then 1 else 0 := by
+      elemE (embedUpper u) (embedLower v) p q := by
+    dsimp only [elemE]
     by_cases hq : q = embedLower v
     · rw [ite_eq_left hq]; dsimp only [Ltop]; rw [@compressedL_top_apply n hn, hsu]
       by_cases hp : p = embedUpper u
@@ -2239,7 +2240,8 @@ theorem comm_topL_elemSkew_lower {n : Nat} {hn : 1 ≤ n} (u v : WorkIdx n) :
       · rw [ite_eq_right (fun hx => hp (Fin.ext (by omega))), ite_eq_right (fun hx => hp hx.1)]
     · rw [ite_eq_right hq, ite_eq_right (fun hx => hq hx.2)]
   have hc2 : (if q = embedLower u then Ltop p (embedLower v) else 0) =
-      if p = embedUpper v ∧ q = embedLower u then 1 else 0 := by
+      elemE (embedUpper v) (embedLower u) p q := by
+    dsimp only [elemE]
     by_cases hq : q = embedLower u
     · rw [ite_eq_left hq]; dsimp only [Ltop]; rw [@compressedL_top_apply n hn, hsv]
       by_cases hp : p = embedUpper v
@@ -2247,7 +2249,8 @@ theorem comm_topL_elemSkew_lower {n : Nat} {hn : 1 ≤ n} (u v : WorkIdx n) :
       · rw [ite_eq_right (fun hx => hp (Fin.ext (by omega))), ite_eq_right (fun hx => hp hx.1)]
     · rw [ite_eq_right hq, ite_eq_right (fun hx => hq hx.2)]
   have hc3 : (if p = embedLower u then Ltop (embedLower v) q else 0) =
-      if p = embedLower u ∧ q = embedUpper v then 1 else 0 := by
+      elemE (embedLower u) (embedUpper v) p q := by
+    dsimp only [elemE]
     by_cases hp : p = embedLower u
     · rw [ite_eq_left hp]; dsimp only [Ltop]; rw [@compressedL_top_apply n hn]
       by_cases hq : q = embedUpper v
@@ -2256,7 +2259,8 @@ theorem comm_topL_elemSkew_lower {n : Nat} {hn : 1 ≤ n} (u v : WorkIdx n) :
             ite_eq_right (fun hx => hq hx.2)]
     · rw [ite_eq_right hp, ite_eq_right (fun hx => hp hx.1)]
   have hc4 : (if p = embedLower v then Ltop (embedLower u) q else 0) =
-      if p = embedLower v ∧ q = embedUpper u then 1 else 0 := by
+      elemE (embedLower v) (embedUpper u) p q := by
+    dsimp only [elemE]
     by_cases hp : p = embedLower v
     · rw [ite_eq_left hp]; dsimp only [Ltop]; rw [@compressedL_top_apply n hn]
       by_cases hq : q = embedUpper u
@@ -2265,7 +2269,7 @@ theorem comm_topL_elemSkew_lower {n : Nat} {hn : 1 ≤ n} (u v : WorkIdx n) :
             ite_eq_right (fun hx => hq hx.2)]
     · rw [ite_eq_right hp, ite_eq_right (fun hx => hp hx.1)]
   rw [hc1, hc2, hc3, hc4]
-  dsimp only [elemSkew, matSub, elemE]
+  dsimp only [elemSkew, matSub]
   omega
 
 -- === [TRANSPORT-BLOCK 7.7C END] ===
