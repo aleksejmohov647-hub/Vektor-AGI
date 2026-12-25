@@ -3439,7 +3439,18 @@ theorem matComm_liftLower_of_supp_isolated {n : Nat} (hn : 2 ≤ n)
       dsimp only [liftLower]; rw [dite_eq_right hp, Int.zero_mul]
     rw [hz1, hz2]; exact Int.sub_self 0
 
--- === [TRANSPORT-BLOCK 7.9A-2 START: Редукция коммутатора с liftUpper на носителе M] ===
+
+private theorem embedUpper_ge_two_pow {n : Nat} (k : WorkIdx n) :
+    2 ^ n ≤ (embedUpper k).val := by
+  change 2 ^ n ≤ k.val + 2 ^ n
+  exact Nat.le_add_left (2 ^ n) k.val
+
+private theorem embedUpper_sub_eq {n : Nat} (k : WorkIdx n)
+    (hk_lt : (embedUpper k).val - 2 ^ n < workDim n) :
+    (⟨(embedUpper k).val - 2 ^ n, hk_lt⟩ : WorkIdx n) = k := by
+  apply Fin.ext
+  change k.val + 2 ^ n - 2 ^ n = k.val
+  exact Nat.add_sub_cancel k.val (2 ^ n)
 
 /-- Если на носителе матрицы `M` матрица `X` не выходит за пределы верхнего полукуба
     (`2^n ≤ idx.val`) и совпадает на нём с `X₀`, то
@@ -3453,10 +3464,9 @@ theorem matComm_liftUpper_of_supp_isolated {n : Nat} (hn : 2 ≤ n)
       M i k ≠ 0 → ¬(2 ^ n ≤ p.val) → X p (embedUpper i) = 0) :
     matComm X (liftUpper M) = liftUpper (matComm X₀ M) := by
   funext p q
-  have hembed_val : ∀ x : WorkIdx n, (embedUpper x).val = x.val + 2 ^ n := fun _ => rfl
   have hdim_eq : workDim (n + 1) = 2 ^ n + workDim n := by
     dsimp only [workDim]; rw [Nat.pow_succ, Nat.mul_two]
-    have hp4 : 4 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+    have hp2 : 2 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) (by omega : 1 ≤ n)
     omega
   by_cases hp : 2 ^ n ≤ p.val
   · by_cases hq : 2 ^ n ≤ q.val
@@ -3467,28 +3477,26 @@ theorem matComm_liftUpper_of_supp_isolated {n : Nat} (hn : 2 ≤ n)
         have h := p.isLt; have hd := hdim_eq; omega⟩
       let q₀ : WorkIdx n := ⟨q.val - 2 ^ n, by
         have h := q.isLt; have hd := hdim_eq; omega⟩
-      have hp_eq : p = embedUpper p₀ := by
-        apply Fin.ext; have hv := hembed_val p₀; dsimp only [p₀] at hv ⊢; omega
-      have hq_eq : q = embedUpper q₀ := by
-        apply Fin.ext; have hv := hembed_val q₀; dsimp only [q₀] at hv ⊢; omega
+      have hp_eq : p = embedUpper p₀ :=
+        Fin.ext (by change p.val = (p.val - 2 ^ n) + 2 ^ n; omega)
+      have hq_eq : q = embedUpper q₀ :=
+        Fin.ext (by change q.val = (q.val - 2 ^ n) + 2 ^ n; omega)
       have hmul1 :
           Fin.foldl (workDim (n + 1)) (fun acc k => acc + X p k * liftUpper M k q) 0 =
           Fin.foldl (workDim n) (fun acc k => acc + X₀ p₀ k * M k q₀) 0 := by
         rw [foldl_shift_upper n hn _ (fun k hk => by
           dsimp only [liftUpper]; rw [dite_eq_right hk, Int.mul_zero])]
         congr 1; funext acc k
-        have hk_val := hembed_val k
-        have hk : 2 ^ n ≤ (embedUpper k).val := by omega
+        have hk : 2 ^ n ≤ (embedUpper k).val := embedUpper_ge_two_pow k
         dsimp only [liftUpper]
         rw [dite_eq_left hk, dite_eq_left hq]
         have hk_lt : (embedUpper k).val - 2 ^ n < workDim n := by
-          have h := k.isLt; omega
-        have hk_eq : (⟨(embedUpper k).val - 2 ^ n, hk_lt⟩ : WorkIdx n) = k := by
-          apply Fin.ext; dsimp only; omega
+          change k.val + 2 ^ n - 2 ^ n < workDim n
+          rw [Nat.add_sub_cancel]; exact k.isLt
         have hX : X p (embedUpper k) = X₀ p₀ k :=
           (congrArg (fun idx => X idx (embedUpper k)) hp_eq).trans (hblock p₀ k)
         have hM : M ⟨(embedUpper k).val - 2 ^ n, hk_lt⟩ q₀ = M k q₀ :=
-          congrArg (fun idx => M idx q₀) hk_eq
+          congrArg (fun idx => M idx q₀) (embedUpper_sub_eq k hk_lt)
         rw [hX, hM]
       have hmul2 :
           Fin.foldl (workDim (n + 1)) (fun acc k => acc + liftUpper M p k * X k q) 0 =
@@ -3496,18 +3504,16 @@ theorem matComm_liftUpper_of_supp_isolated {n : Nat} (hn : 2 ≤ n)
         rw [foldl_shift_upper n hn _ (fun k hk => by
           dsimp only [liftUpper]; rw [dite_eq_left hp, dite_eq_right hk, Int.zero_mul])]
         congr 1; funext acc k
-        have hk_val := hembed_val k
-        have hk : 2 ^ n ≤ (embedUpper k).val := by omega
+        have hk : 2 ^ n ≤ (embedUpper k).val := embedUpper_ge_two_pow k
         dsimp only [liftUpper]
         rw [dite_eq_left hp, dite_eq_left hk]
         have hk_lt : (embedUpper k).val - 2 ^ n < workDim n := by
-          have h := k.isLt; omega
-        have hk_eq : (⟨(embedUpper k).val - 2 ^ n, hk_lt⟩ : WorkIdx n) = k := by
-          apply Fin.ext; dsimp only; omega
+          change k.val + 2 ^ n - 2 ^ n < workDim n
+          rw [Nat.add_sub_cancel]; exact k.isLt
         have hX : X (embedUpper k) q = X₀ k q₀ :=
           (congrArg (fun idx => X (embedUpper k) idx) hq_eq).trans (hblock k q₀)
         have hM : M p₀ ⟨(embedUpper k).val - 2 ^ n, hk_lt⟩ = M p₀ k :=
-          congrArg (M p₀) hk_eq
+          congrArg (M p₀) (embedUpper_sub_eq k hk_lt)
         rw [hM, hX]
       rw [hmul1, hmul2]
     · dsimp only [liftUpper, matComm, matSub]
@@ -3521,7 +3527,19 @@ theorem matComm_liftUpper_of_supp_isolated {n : Nat} (hn : 2 ≤ n)
         · dsimp only [liftUpper]; rw [dite_eq_left hk, dite_eq_right hq, Int.mul_zero]
         · dsimp only [liftUpper]; rw [dite_eq_right hk, Int.mul_zero]
       have hz2 : Fin.foldl (workDim (n + 1)) (fun acc k => acc + liftUpper M p k * X k q) 0 = 0 := by
-
+        apply foldl_add_zero; intro k
+        by_cases hk : 2 ^ n ≤ k.val
+        · dsimp only [liftUpper]; rw [dite_eq_left hp, dite_eq_left hk]
+          let k₀ : WorkIdx n := ⟨k.val - 2 ^ n, by
+            have h := k.isLt; have hd := hdim_eq; omega⟩
+          by_cases hM0 : M p₀ k₀ = 0
+          · rw [hM0, Int.zero_mul]
+          · have hk_eq : k = embedUpper k₀ :=
+              Fin.ext (by change k.val = (k.val - 2 ^ n) + 2 ^ n; omega)
+            have hX0 : X k q = 0 :=
+              (congrArg (fun idx => X idx q) hk_eq).trans (hsupp_row p₀ k₀ q hM0 hq)
+            rw [hX0, Int.mul_zero]
+        · dsimp only [liftUpper]; rw [dite_eq_left hp, dite_eq_right hk, Int.zero_mul]
 -- === [TRANSPORT-BLOCK 7.9A-2 START: Редукция коммутатора с liftUpper на носителе M] ===
 
 private theorem embedUpper_ge_two_pow {n : Nat} (k : WorkIdx n) :
@@ -3652,4 +3670,3 @@ theorem matComm_liftUpper_of_supp_isolated {n : Nat} (hn : 2 ≤ n)
     rw [hz1, hz2]; exact Int.sub_self 0
 
 -- === [TRANSPORT-BLOCK 7.9A-2 END] ===
-
