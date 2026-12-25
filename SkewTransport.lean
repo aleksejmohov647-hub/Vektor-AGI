@@ -3553,7 +3553,7 @@ theorem matComm_liftUpper_of_supp_isolated {n : Nat} (hn : 2 ≤ n)
               apply Fin.ext; have hv := hembed_val k₀; dsimp only [k₀] at hv ⊢; omega
             have hX0 : X p k = 0 :=
               (congrArg (X p) hk_eq).trans (hsupp_col k₀ q₀ p hM0 hp)
-            rw [hX0, Int.mul_zero]
+            rw [hX0, Int.Int.zero_mul]
         · dsimp only [liftUpper]; rw [dite_eq_left hk, dite_eq_right hq, Int.mul_zero]
       · dsimp only [liftUpper]; rw [dite_eq_right hk, Int.mul_zero]
     have hz2 : Fin.foldl (workDim (n + 1)) (fun acc k => acc + liftUpper M p k * X k q) 0 = 0 := by
