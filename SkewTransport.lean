@@ -3129,6 +3129,7 @@ private theorem reach4_5_12 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 12) := by
       (dyadic_reach_trans gen4_nonempty reach4_1_12 reach4_12_6)).2.1
   exact dyadic_reach_trans gen4_nonempty (dyadic_reach_symm hreach_1_5) reach4_1_12
 
+
 private theorem reach4_5_6 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 6) :=
   dyadic_reach_trans gen4_nonempty reach4_5_12 reach4_12_6
 
