@@ -1987,6 +1987,7 @@ private theorem foldl_shift_upper (n : Nat) (hn : 2 ≤ n) (g : WorkIdx (n + 1) 
         acc + g (embedUpper ⟨k.val, hm ▸ k.isLt⟩)) 0 =
       Fin.foldl (workDim n) (fun acc k => acc + g (embedUpper k)) 0 := by
     intro m hm; subst hm; rfl
-  exact h0.trans (hfin (workDim (n + 1) - 2 ^ n) (by omega))
+    exact h0.trans (hfin (workDim (n + 1) - 2 ^ n) (by rw [hdim, Nat.add_sub_cancel_left]))
+
 
 -- === [TRANSPORT-BLOCK 7.4C END] ===
