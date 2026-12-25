@@ -1981,13 +1981,14 @@ private theorem foldl_shift_upper (n : Nat) (hn : 2 ≤ n) (g : WorkIdx (n + 1) 
             rw [hidx]
           exact (hstep (d + 1 - 2 ^ n) hsub (by omega)).symm
   have h0 := gen (workDim (n + 1)) (Nat.le_refl _)
-  have hnot : ¬(workDim (n + 1) ≤ 2 ^ n) := by omega
+  have hnot : ¬(workDim (n + 1) ≤ 2 ^ n) := by
+    dsimp only [workDim] at hdim ⊢; omega
   rw [dite_eq_right hnot] at h0
   have hfin : ∀ (m : Nat) (hm : m = workDim n),
       Fin.foldl m (fun acc (k : Fin m) =>
         acc + g (embedUpper ⟨k.val, hm ▸ k.isLt⟩)) 0 =
       Fin.foldl (workDim n) (fun acc k => acc + g (embedUpper k)) 0 := by
     intro m hm; subst hm; rfl
-  exact h0.trans (hfin (workDim (n + 1) - 2 ^ n) (by omega))
+  exact h0.trans (hfin (workDim (n + 1) - 2 ^ n) (by dsimp only [workDim] at hdim ⊢; omega))
 
 -- === [TRANSPORT-BLOCK 7.4C END] ===
