@@ -2274,7 +2274,6 @@ theorem comm_topL_elemSkew_lower {n : Nat} {hn : 1 ≤ n} (u v : WorkIdx n) :
 
 -- === [TRANSPORT-BLOCK 7.7C END] ===
 
-
 namespace CliffordOdd.SkewTransport
 
 -- === [TRANSPORT-BLOCK 7.7D START: Выделение чистого ребра вращения Low ↔ High] ===
@@ -2338,10 +2337,10 @@ theorem matComm_elemSym_diag_zero {m : Nat} (a b c p q : Fin m)
     · rw [ite_eq_right hp]
   rw [hz1, hz2]; omega
 
-/-- Если `x`, `b`, `c` попарно различны, то `[elemSym x b, elemDiag b c] = elemSkew b x`. -/
+/-- Если `x`, `b`, `c` попарно различны, то `[elemSym x b, elemDiag b c] = elemSkew x b`. -/
 theorem matComm_elemSym_elemDiag_single {m : Nat} (x b c : Fin m)
     (hxb : x ≠ b) (hxc : x ≠ c) (hbc : b ≠ c) :
-    matComm (elemSym x b) (elemDiag b c) = elemSkew b x := by
+    matComm (elemSym x b) (elemDiag b c) = elemSkew x b := by
   dsimp only [elemDiag]
   funext p q
   rw [matComm_sub_right_elem,
@@ -2393,4 +2392,5 @@ theorem matComm_elemSym_elemDiag_disjoint {m : Nat} (a x b c : Fin m)
 -- === [TRANSPORT-BLOCK 7.7D END] ===
 
 end CliffordOdd.SkewTransport
+
           
