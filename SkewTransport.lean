@@ -3193,10 +3193,9 @@ private theorem reach4_10_13 : DyadicSkewReach Gen4 (wIdx4 10) (wIdx4 13) :=
     (wIdx4 9) (wIdx4 13) (wIdx4 10) 1 (Or.inl rfl)
     elemSym4_9_13 (by decide) (by decide) (by decide) (by decide)
 
-namespace CliffordOdd.SkewTransport
+-- === [TRANSPORT-BLOCK 6I-3 START: Полная связность базы n = 4 (reach4_all)] ===
 
--- === [TRANSPORT-BLOCK 6I-3A START: Вывод 5 ~ 7, 5 ~ 6 и рёбер в вершину 12] ===
-
+-- 1. Выводим ребро 3 ~ 5 и 5 ~ 12 из elemSym 3 5 и elemSym 5 6:
 private theorem reach4_3_5 : DyadicSkewReach Gen4 (wIdx4 3) (wIdx4 5) := by
   have h3_6 : DyadicLieSpan Gen4 (elemSym (wIdx4 3) (wIdx4 6)) :=
     dyadic_sym_transport (a := wIdx4 3) (b := wIdx4 5) (c := wIdx4 6)
@@ -3211,6 +3210,7 @@ private theorem reach4_3_5 : DyadicSkewReach Gen4 (wIdx4 3) (wIdx4 5) := by
 private theorem reach4_5_12 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 12) :=
   dyadic_reach_trans gen4_nonempty (dyadic_reach_symm reach4_3_5) reach4_3_12
 
+-- 2. Выводим ребро 5 ~ 7 через полюс v = 7 по оси a = 3 (u = 13 -> u' = 5):
 private theorem elemSym4_1_3 : DyadicLieSpan Gen4 (elemSym (wIdx4 1) (wIdx4 3)) :=
   dyadic_sym_transport_left (a := wIdx4 5) (b := wIdx4 3) (c := wIdx4 1)
     (by decide) (by decide) (by decide)
@@ -3239,6 +3239,7 @@ private theorem reach4_5_7 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 7) :=
     (wIdx4 13) (wIdx4 7) (wIdx4 5) 1 (Or.inl rfl)
     elemSym4_13_7 (by decide) (by decide) (by decide) (by decide)
 
+-- 3. Из 5 ~ 7 и elemSym 5 6 получаем 5 ~ 6 и все рёбра в вершину 12:
 private theorem elemSym4_5_7 : DyadicLieSpan Gen4 (elemSym (wIdx4 5) (wIdx4 7)) :=
   dyadic_sym_transport (a := wIdx4 5) (b := wIdx4 6) (c := wIdx4 7)
     (by decide) (by decide) (by decide) elemSym4_5_6_in_span
@@ -3268,7 +3269,37 @@ private theorem reach4_11_12 : DyadicSkewReach Gen4 (wIdx4 11) (wIdx4 12) :=
   dyadic_reach_of_two_sym (a := wIdx4 11) (b := wIdx4 6) (c := wIdx4 12)
     (by decide) (by decide) (by decide) elemSym4_11_6_in_span elemSym4_6_12
 
--- === [TRANSPORT-BLOCK 6I-3A END] ===
+-- 4. Выходы по оси a = 0 (полюс v = 13): пары 1 -> 2, 3 -> 4, 7 -> 8, 9 -> 10 (знак F(1, ·) = +1):
+private theorem elemSym4_1_13 : DyadicLieSpan Gen4 (elemSym (wIdx4 1) (wIdx4 13)) :=
+  dyadic_sym_transport_left (a := wIdx4 7) (b := wIdx4 13) (c := wIdx4 1)
+    (by decide) (by decide) (by decide)
+    (by rw [elemSym_symm]; exact elemSym4_13_7)
+    (dyadic_reach_trans gen4_nonempty reach4_7_12 (dyadic_reach_symm reach4_1_12))
 
-end CliffordOdd.SkewTransport
-  
+private theorem reach4_2_13 : DyadicSkewReach Gen4 (wIdx4 2) (wIdx4 13) :=
+  dyadic_reach_of_sym_L_pole_same (@cubicCochain 4 (by decide)) 0
+    (wIdx4 1) (wIdx4 13) (wIdx4 2) 1 (Or.inl rfl)
+    elemSym4_1_13 (by decide) (by decide) (by decide) (by decide)
+
+private theorem elemSym4_3_13 : DyadicLieSpan Gen4 (elemSym (wIdx4 3) (wIdx4 13)) :=
+  dyadic_sym_transport_left (a := wIdx4 1) (b := wIdx4 13) (c := wIdx4 3)
+    (by decide) (by decide) (by decide) elemSym4_1_13 reach4_1_3
+
+private theorem reach4_4_13 : DyadicSkewReach Gen4 (wIdx4 4) (wIdx4 13) :=
+  dyadic_reach_of_sym_L_pole_same (@cubicCochain 4 (by decide)) 0
+    (wIdx4 3) (wIdx4 13) (wIdx4 4) 1 (Or.inl rfl)
+    elemSym4_3_13 (by decide) (by decide) (by decide) (by decide)
+
+private theorem reach4_8_13 : DyadicSkewReach Gen4 (wIdx4 8) (wIdx4 13) :=
+  dyadic_reach_of_sym_L_pole_same (@cubicCochain 4 (by decide)) 0
+    (wIdx4 7) (wIdx4 13) (wIdx4 8) 1 (Or.inl rfl)
+    (by rw [elemSym_symm]; exact elemSym4_13_7) (by decide) (by decide) (by decide) (by decide)
+
+private theorem elemSym4_9_13 : DyadicLieSpan Gen4 (elemSym (wIdx4 9) (wIdx4 13)) :=
+  dyadic_sym_transport_left (a := wIdx4 1) (b := wIdx4 13) (c := wIdx4 9)
+    (by decide) (by decide) (by decide) elemSym4_1_13 (dyadic_reach_symm reach4_9_1)
+
+private theorem reach4_10_13 : DyadicSkewReach Gen4 (wIdx4 10) (wIdx4 13) :=
+  dyadic_reach_of_sym_L_pole_same (@cubicCochain 4 (by decide)) 0
+    (wIdx4 9) (wIdx4 13) (wIdx4 10) 1 (Or.inl rfl)
+    elemSym4_9_13 (by decide) (by decide) (by decide) (by decide)
