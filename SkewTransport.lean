@@ -3092,10 +3092,16 @@ theorem double_comm_pivot_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c : I
 
 -- 1. Выводим ребро 3 ~ 5 и 5 ~ 12 из elemSym 3 5 и elemSym 5 6:
 private theorem reach4_3_5 : DyadicSkewReach Gen4 (wIdx4 3) (wIdx4 5) := by
-  have h3_6 : DyadicLieSpan Gen4 (elemSym (wIdx4 3) (wIdx4 6)) :=
-    dyadic_sym_transport (a := wIdx4 3) (b := wIdx4 5) (c := wIdx4 6)
-      (by decide) (by decide) (by decide) elemSym4_3_5_in_span
-      (dyadic_reach_symm reach4_3_6)
+  have h5_3 : DyadicLieSpan Gen4 (elemSym (wIdx4 5) (wIdx4 3)) := by
+    rw [elemSym_symm]; exact elemSym4_3_5_in_span
+  have h6_3 : DyadicLieSpan Gen4 (elemSym (wIdx4 6) (wIdx4 3)) :=
+    dyadic_sym_transport_left (a := wIdx4 5) (b := wIdx4 3) (c := wIdx4 6)
+      (by decide) (by decide) (by decide) h5_3
+      (dyadic_reach_symm (dyadic_reach_of_two_sym (a := wIdx4 6) (b := wIdx4 5) (c := wIdx4 3)
+        (by decide) (by decide) (by decide)
+        (by rw [elemSym_symm]; exact elemSym4_5_6_in_span) h5_3))
+  have h3_6 : DyadicLieSpan Gen4 (elemSym (wIdx4 3) (wIdx4 6)) := by
+    rw [elemSym_symm]; exact h6_3
   have h6_5 : DyadicLieSpan Gen4 (elemSym (wIdx4 6) (wIdx4 5)) :=
     dyadic_sym_transport_left (a := wIdx4 3) (b := wIdx4 5) (c := wIdx4 6)
       (by decide) (by decide) (by decide) elemSym4_3_5_in_span reach4_3_6
@@ -3198,3 +3204,7 @@ private theorem reach4_10_13 : DyadicSkewReach Gen4 (wIdx4 10) (wIdx4 13) :=
   dyadic_reach_of_sym_L_pole_same (@cubicCochain 4 (by decide)) 0
     (wIdx4 9) (wIdx4 13) (wIdx4 10) 1 (Or.inl rfl)
     elemSym4_9_13 (by decide) (by decide) (by decide) (by decide)
+
+-- === [TRANSPORT-BLOCK 6I-3 END] ===
+
+end CliffordOdd.SkewTransport
