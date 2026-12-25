@@ -3251,6 +3251,7 @@ theorem equator_high_skew_edge {n : Nat} (hn : 4 ≤ n)
   rw [matComm_elemSym_elemDiag_single e v u hev heu hvu] at hskew
   exact hskew
 
+
 namespace CliffordOdd.SkewTransport
 
 -- === [TRANSPORT-BLOCK 7.9A START: Редукция коммутатора с liftLower на носителе M] ===
@@ -3283,8 +3284,9 @@ theorem matComm_liftLower_of_supp_isolated {n : Nat} (hn : 2 ≤ n)
         dsimp only [liftLower]
         rw [dite_eq_left hk, dite_eq_left hq]
         have hp_eq : p = embedLower ⟨p.val, hp⟩ := Fin.ext (by rw [hembed_val])
-        rw [hp_eq, hblock ⟨p.val, hp⟩ k]
-        rfl
+        have hk_eq : (⟨(embedLower k).val, hk⟩ : WorkIdx n) = k := Fin.ext (hembed_val k)
+        conv_lhs => rw [hp_eq]
+        rw [hblock ⟨p.val, hp⟩ k, hk_eq]
       have hmul2 :
           Fin.foldl (workDim (n + 1)) (fun acc k => acc + liftLower M p k * X k q) 0 =
           Fin.foldl (workDim n) (fun acc k => acc + M ⟨p.val, hp⟩ k * X₀ k ⟨q.val, hq⟩) 0 := by
@@ -3295,8 +3297,9 @@ theorem matComm_liftLower_of_supp_isolated {n : Nat} (hn : 2 ≤ n)
         dsimp only [liftLower]
         rw [dite_eq_left hp, dite_eq_left hk]
         have hq_eq : q = embedLower ⟨q.val, hq⟩ := Fin.ext (by rw [hembed_val])
-        rw [hq_eq, hblock k ⟨q.val, hq⟩]
-        rfl
+        have hk_eq : (⟨(embedLower k).val, hk⟩ : WorkIdx n) = k := Fin.ext (hembed_val k)
+        conv_lhs => rw [hq_eq]
+        rw [hblock k ⟨q.val, hq⟩, hk_eq]
       rw [hmul1, hmul2]
     · dsimp only [liftLower, matComm, matSub]
       rw [dite_eq_left hp, dite_eq_right hq]
@@ -3309,10 +3312,12 @@ theorem matComm_liftLower_of_supp_isolated {n : Nat} (hn : 2 ≤ n)
       have hz2 : Fin.foldl (workDim (n + 1)) (fun acc k => acc + liftLower M p k * X k q) 0 = 0 := by
         apply foldl_add_zero; intro k
         by_cases hk : k.val < workDim n
-        · by_cases hM0 : M ⟨p.val, hp⟩ ⟨k.val, hk⟩ = 0
-          · dsimp only [liftLower]; rw [dite_eq_left hp, dite_eq_left hk, hM0, Int.zero_mul]
+        · dsimp only [liftLower]; rw [dite_eq_left hp, dite_eq_left hk]
+          by_cases hM0 : M ⟨p.val, hp⟩ ⟨k.val, hk⟩ = 0
+          · rw [hM0, Int.zero_mul]
           · have hk_eq : k = embedLower ⟨k.val, hk⟩ := Fin.ext (by rw [hembed_val])
-            rw [hk_eq, hsupp_row ⟨p.val, hp⟩ ⟨k.val, hk⟩ q hM0 hq, Int.mul_zero]
+            conv_lhs => arg 2; rw [hk_eq]
+            rw [hsupp_row ⟨p.val, hp⟩ ⟨k.val, hk⟩ q hM0 hq, Int.mul_zero]
         · dsimp only [liftLower]; rw [dite_eq_left hp, dite_eq_right hk, Int.zero_mul]
       rw [hz1, hz2]; omega
   · dsimp only [liftLower, matComm, matSub]
@@ -3322,10 +3327,12 @@ theorem matComm_liftLower_of_supp_isolated {n : Nat} (hn : 2 ≤ n)
       apply foldl_add_zero; intro k
       by_cases hk : k.val < workDim n
       · by_cases hq : q.val < workDim n
-        · by_cases hM0 : M ⟨k.val, hk⟩ ⟨q.val, hq⟩ = 0
-          · dsimp only [liftLower]; rw [dite_eq_left hk, dite_eq_left hq, hM0, Int.zero_mul]
+        · dsimp only [liftLower]; rw [dite_eq_left hk, dite_eq_left hq]
+          by_cases hM0 : M ⟨k.val, hk⟩ ⟨q.val, hq⟩ = 0
+          · rw [hM0, Int.mul_zero]
           · have hk_eq : k = embedLower ⟨k.val, hk⟩ := Fin.ext (by rw [hembed_val])
-            rw [hk_eq, hsupp_col ⟨k.val, hk⟩ ⟨q.val, hq⟩ p hM0 hp, Int.zero_mul]
+            conv_lhs => arg 1; rw [hk_eq]
+            rw [hsupp_col ⟨k.val, hk⟩ ⟨q.val, hq⟩ p hM0 hp, Int.zero_mul]
         · dsimp only [liftLower]; rw [dite_eq_left hk, dite_eq_right hq, Int.mul_zero]
       · dsimp only [liftLower]; rw [dite_eq_right hk, Int.mul_zero]
     have hz2 : Fin.foldl (workDim (n + 1)) (fun acc k => acc + liftLower M p k * X k q) 0 = 0 := by
@@ -3336,3 +3343,4 @@ theorem matComm_liftLower_of_supp_isolated {n : Nat} (hn : 2 ≤ n)
 -- === [TRANSPORT-BLOCK 7.9A END] ===
 
 end CliffordOdd.SkewTransport
+
