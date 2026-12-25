@@ -2863,15 +2863,15 @@ private theorem mul_zero_add_zero (c : Int) : (-c) * ((0 : Int) + 0) = 0 := by
   rw [h, Int.mul_zero]
 
 /-- Универсальное вырезание симметрического ребра `(e, v)` из произвольной матрицы `X`:
-    если `e, v, w, u` попарно различны, `X e v = c`, `X v e = c`, а пара `{w}` не связана
-    с `{e, u}` (`X w e = 0`, `X e w = 0`, `X w u = 0`, `X u w = 0`), то
-    `[[X, elemDiag v w], elemDiag e u] p q = (-c) * elemSym e v p q`. -/
+    если `e, v, w, u` попарно различны, `X e v = c`, `X v e = c`, а вспомогательные
+    перекрёстные элементы равны нулю, то `[[X, elemDiag v w], elemDiag e u] p q = -c * elemSym e v p q`. -/
 theorem double_comm_elemDiag_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c : Int)
     (hev : e ≠ v) (hew : e ≠ w) (heu : e ≠ u)
     (hvw : v ≠ w) (hvu : v ≠ u) (hwu : w ≠ u)
     (hX_ev : X e v = c) (hX_ve : X v e = c)
     (hX_we : X w e = 0) (hX_ew : X e w = 0)
-    (hX_wu : X w u = 0) (hX_uw : X u w = 0) :
+    (hX_wu : X w u = 0) (hX_uw : X u w = 0)
+    (hX_vu : X v u = 0) (hX_uv : X u v = 0) :
     matComm (matComm X (elemDiag v w)) (elemDiag e u) =
       fun p q => (-c) * elemSym e v p q := by
   funext p q
@@ -2947,15 +2947,23 @@ theorem double_comm_elemDiag_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c 
         by_cases hpu : p = u
         · rw [ite_eq_left hpu]; omega
         · rw [ite_eq_right hpu]
-          by_cases hpw : p = w
-          · rw [ite_eq_left hpw, hX_wu]; omega
-          · rw [ite_eq_right hpw]; omega
+          by_cases hpv : p = v
+          · have hpw : p ≠ w := fun h => hvw (hpv.symm.trans h)
+            rw [ite_eq_left hpv, ite_eq_right hpw, hX_vu]; omega
+          · rw [ite_eq_right hpv]
+            by_cases hpw : p = w
+            · rw [ite_eq_left hpw, hX_wu]; omega
+            · rw [ite_eq_right hpw]; omega
       · rw [ite_eq_right hqu]
         by_cases hpu : p = u
         · rw [ite_eq_left hpu]
-          by_cases hqw : q = w
-          · rw [ite_eq_left hqw, hX_uw]; omega
-          · rw [ite_eq_right hqw]; omega
+          by_cases hqv : q = v
+          · have hqw : q ≠ w := fun h => hvw (hqv.symm.trans h)
+            rw [ite_eq_left hqv, ite_eq_right hqw, hX_uv]; omega
+          · rw [ite_eq_right hqv]
+            by_cases hqw : q = w
+            · rw [ite_eq_left hqw, hX_uw]; omega
+            · rw [ite_eq_right hqw]; omega
         · rw [ite_eq_right hpu]; omega
 
 -- === [TRANSPORT-BLOCK 7.8D END] ===
