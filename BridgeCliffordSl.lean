@@ -1259,26 +1259,30 @@ theorem slTwist_breaks_D_invariance (n : Nat) (hn : 4 ≤ n) :
   refine ⟨i6, i5, ?_⟩
   have h65 : L0 i6 i5 = -1 := by
     dsimp only [L0, compressedL, monomialShift, xorIdx, genIdx, embedWork, i6, i5, e0]
-    have hlt65 : 2 ^ 0 ^^^ (5 + 1) < 2 ^ n := Nat.xor_lt_two_pow (by omega) (by omega)
-    have hlt7 : 6 + 1 < 2 ^ n := by omega
-    have hxor : (⟨2 ^ 0 ^^^ (5 + 1), hlt65⟩ : CubeIdx n) = ⟨6 + 1, hlt7⟩ := by
-      apply Fin.ext; change 2 ^ 0 ^^^ (5 + 1) = 6 + 1; decide
-    rw [ite_eq_left hxor]
-    dsimp only [slTwistCochain]
-    change (if (((1 &&& 1) &&& (6 &&& 1)) ^^^
-      (((1 &&& 1) &&& ((6 >>> 1) &&& 1)) &&& ((6 >>> 2) &&& 1))) == 1 then (-1 : Int) else 1) = -1
-    decide
+    split
+    · dsimp only [slTwistCochain]
+      change (if (((1 &&& 1) &&& (6 &&& 1)) ^^^
+        (((1 &&& 1) &&& ((6 >>> 1) &&& 1)) &&& ((6 >>> 2) &&& 1))) == 1 then (-1 : Int) else 1) = -1
+      decide
+    · next hneq =>
+      exfalso
+      apply hneq
+      apply Fin.ext
+      change 2 ^ 0 ^^^ (5 + 1) = 6 + 1
+      decide
   have h56 : L0 i5 i6 = 1 := by
     dsimp only [L0, compressedL, monomialShift, xorIdx, genIdx, embedWork, i6, i5, e0]
-    have hlt56 : 2 ^ 0 ^^^ (6 + 1) < 2 ^ n := Nat.xor_lt_two_pow (by omega) (by omega)
-    have hlt6 : 5 + 1 < 2 ^ n := by omega
-    have hxor : (⟨2 ^ 0 ^^^ (6 + 1), hlt56⟩ : CubeIdx n) = ⟨5 + 1, hlt6⟩ := by
-      apply Fin.ext; change 2 ^ 0 ^^^ (6 + 1) = 5 + 1; decide
-    rw [ite_eq_left hxor]
-    dsimp only [slTwistCochain]
-    change (if (((1 &&& 1) &&& (7 &&& 1)) ^^^
-      (((1 &&& 1) &&& ((7 >>> 1) &&& 1)) &&& ((7 >>> 2) &&& 1))) == 1 then (-1 : Int) else 1) = 1
-    decide
+    split
+    · dsimp only [slTwistCochain]
+      change (if (((1 &&& 1) &&& (7 &&& 1)) ^^^
+        (((1 &&& 1) &&& ((7 >>> 1) &&& 1)) &&& ((7 >>> 2) &&& 1))) == 1 then (-1 : Int) else 1) = 1
+      decide
+    · next hneq =>
+      exfalso
+      apply hneq
+      apply Fin.ext
+      change 2 ^ 0 ^^^ (6 + 1) = 5 + 1
+      decide
   rw [h65, h56]; decide
 
 private theorem slTwist_bit3_eq (n : Nat) (a : Fin n) (ha : 2 ^ a.val < 8)
@@ -1301,6 +1305,7 @@ private theorem slTwist_lt7_eq_n4 (n : Nat) (_hn : 4 ≤ n) (b : Fin n) (hb : b.
       dsimp only [xorIdx, genIdx, embedWork, b4, i4, j4] at hv ⊢
       exact hv
     rw [ite_eq_left h1, ite_eq_left h2]
+    dsimp only [slTwistCochain, genIdx, embedWork, b4, j4]
   · have h2 : xorIdx (embedWork j4) (genIdx b4) ≠ embedWork i4 := by
       intro heq; apply h1; apply Fin.ext
       have hv := congrArg Fin.val heq
