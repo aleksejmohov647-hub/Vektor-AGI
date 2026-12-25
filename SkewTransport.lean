@@ -2459,4 +2459,88 @@ theorem bridge_skew_upper_lower {n : Nat} {hn : 4 ≤ n} (u v w : WorkIdx n)
 
 -- === [TRANSPORT-BLOCK 7.7E END] ===
 
+namespace CliffordOdd.SkewTransport
+
+-- === [TRANSPORT-BLOCK 7.8A START: Экваториальные переходы генератора L_0] ===
+
+private theorem two_mul_add_one_div_pow_succ (x m : Nat) :
+    (2 * x + 1) / 2 ^ (m + 1) = (2 * x) / 2 ^ (m + 1) := by
+  have hp : 2 ^ (m + 1) = 2 * 2 ^ m := by
+    rw [Nat.pow_succ, Nat.mul_comm]
+  have hpos : 0 < 2 ^ (m + 1) := Nat.two_pow_pos (m + 1)
+  have hdiv_eq := Nat.div_add_mod (2 * x) (2 ^ (m + 1))
+  have hmod_even : ((2 * x) % 2 ^ (m + 1)) % 2 = 0 := by
+    have h1 := hdiv_eq
+    rw [hp] at h1
+    omega
+  have hmod_lt : (2 * x) % 2 ^ (m + 1) + 1 < 2 ^ (m + 1) := by
+    have hlt := Nat.mod_lt (2 * x) hpos
+    rw [hp] at hlt ⊢
+    omega
+  have hsum : 2 * x + 1 =
+      ((2 * x) % 2 ^ (m + 1) + 1) + 2 ^ (m + 1) * ((2 * x) / 2 ^ (m + 1)) := by
+    omega
+  rw [hsum,
+      Nat.add_mul_div_left ((2 * x) % 2 ^ (m + 1) + 1) (2 ^ (m + 1))
+        ((2 * x) / 2 ^ (m + 1)) hpos,
+      Nat.div_eq_of_lt hmod_lt, Nat.zero_add]
+
+/-- Сдвиг на `1` (`a = 0`) переводит `2^n - 1` (`eqLowIdx`) в `2^n - 2` (`lastLowIdx`). -/
+theorem one_xor_two_pow_sub_one {n : Nat} (hn : 2 ≤ n) :
+    (1 <<< 0) ^^^ (2 ^ n - 1) = 2 ^ n - 2 := by
+  have hpow : 4 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+  have hsum : (2 ^ n - 2) ^^^ 1 = (2 ^ n - 2) + 1 := by
+    apply Nat.eq_of_testBit_eq; intro k
+    rw [Nat.testBit_xor]
+    obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_lt (by omega : 1 < n)
+    have hev : 2 ^ n - 2 = 2 * (2 ^ (d + 1) - 1) := by
+      rw [hd, Nat.add_comm 1, Nat.pow_succ, Nat.mul_comm (2 ^ (d + 1)) 2]
+      have hd_pos : 1 ≤ 2 ^ (d + 1) := Nat.two_pow_pos (d + 1)
+      omega
+    cases k with
+    | zero =>
+      rw [Nat.testBit_eq_decide_div_mod_eq, Nat.testBit_eq_decide_div_mod_eq,
+          Nat.testBit_eq_decide_div_mod_eq, Nat.pow_zero,
+          Nat.div_one, Nat.div_one, Nat.div_one, hev]
+      have hm0 : (2 * (2 ^ (d + 1) - 1)) % 2 = 0 := Nat.mul_mod_right 2 _
+      have hm1 : (2 * (2 ^ (d + 1) - 1) + 1) % 2 = 1 := by omega
+      have h1 : (1 : Nat) % 2 = 1 := rfl
+      rw [decide_eq_false (by omega : ¬((2 * (2 ^ (d + 1) - 1)) % 2 = 1)),
+          decide_eq_true h1, decide_eq_true hm1]
+      rfl
+    | succ m =>
+      have hlt : 1 < 2 ^ (m + 1) :=
+        Nat.lt_of_lt_of_le (by decide : 1 < 2)
+          (Nat.pow_le_pow_right (by decide : 1 ≤ 2) (by omega : 1 ≤ m + 1))
+      have h1m : (1 : Nat).testBit (m + 1) = false := by
+        rw [Nat.testBit_eq_decide_div_mod_eq, Nat.div_eq_of_lt hlt]; rfl
+      rw [h1m, Bool.xor_false, hev,
+          Nat.testBit_eq_decide_div_mod_eq, Nat.testBit_eq_decide_div_mod_eq,
+          two_mul_add_one_div_pow_succ]
+  rw [Nat.shiftLeft_zero]
+  have h1 : (2 ^ n - 2) + 1 = 2 ^ n - 1 := by omega
+  rw [← h1, ← hsum, Nat.xor_comm (2 ^ n - 2) 1, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+
+/-- Сдвиг на `1` (`a = 0`) переводит `2^n` (`eqHighIdx`) в `2^n + 1` (`firstHighIdx`). -/
+theorem one_xor_two_pow {n : Nat} (hn : 2 ≤ n) :
+    (1 <<< 0) ^^^ (2 ^ n) = 2 ^ n + 1 := by
+  have hpow : 4 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+  rw [Nat.shiftLeft_zero, Nat.xor_comm,
+      ← add_two_pow_eq_xor (a := n) (y := 1) (by omega : 1 < 2 ^ n)]
+  omega
+
+/-- Значение кубической коцепи на генераторе `L_0` всегда равно `+1` или `-1` (`c * c = 1`). -/
+theorem cubicCochainGe4_zero_sq_one {n : Nat} (y : CubeIdx (n + 1)) :
+    cubicCochainGe4 (n + 1) (basisVec (n + 1) ⟨0, Nat.zero_lt_succ n⟩) y *
+    cubicCochainGe4 (n + 1) (basisVec (n + 1) ⟨0, Nat.zero_lt_succ n⟩) y = 1 := by
+  dsimp only [cubicCochainGe4]
+  by_cases h : ((basisVec (n + 1) ⟨0, Nat.zero_lt_succ n⟩).val &&& 1) &&&
+      ((y.val >>> 1) &&& 1) &&& ((y.val >>> 2) &&& 1) = 0
+  · rw [ite_eq_left h]; rfl
+  · rw [ite_eq_right h]; rfl
+
+-- === [TRANSPORT-BLOCK 7.8A END] ===
+
 end CliffordOdd.SkewTransport
+
+
