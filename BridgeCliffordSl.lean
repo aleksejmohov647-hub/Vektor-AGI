@@ -1231,6 +1231,97 @@ theorem cubic_twist_generates_chevalley_basis_for_all_n_ge_4 (n : Nat) (hn : 4 �
   rw [hK2_uv] at hres
   exact ⟨hres.1, hres.2.1, hres.2.2.2⟩
 
--- === [BRIDGE-BLOCK 5.2D-2 END] ===
+-- === ===
+-- === [BRIDGE-BLOCK 6A START: Коцепь F_sl (ε = 1), пробой D-формы и редукция слоя 0..6] ===
 
-end CliffordOdd.BridgeCliffordSl
+/-- Коцепь Фазы III (`ε = 1`) с нарушением D-инвариантности:
+    `F_sl(x, y) = (-1)^{x_0 y_0 ⊕ x_0 y_1 y_2}`. -/
+def slTwistCochain (n : Nat) : SignCochain n :=
+  fun x y =>
+    let b0 := (x.val &&& 1) &&& (y.val &&& 1)
+    let b1 := (x.val &&& 1) &&& ((y.val >>> 1) &&& 1) &&& ((y.val >>> 2) &&& 1)
+    if (b0 ^^^ b1) == 1 then -1 else 1
+
+/-- Нарушение D-инвариантности (`L_0^T D + D L_0 ≠ 0`):
+    поскольку `D_{ii} = (-1)^{wt(i+1)}` меняет знак при сдвиге на `e_0` (`D_{66} = -D_{55}`),
+    условие `(L_0^T D + D L_0)_{6,5} = 0` равносильно симметрии `L_0 6 5 = L_0 5 6`.
+    Однако для `slTwistCochain` имеем `L_0 6 5 = -1`, а `L_0 5 6 = 1`, поэтому `L_0 6 5 - L_0 5 6 = -2 ≠ 0`. -/
+theorem slTwist_breaks_D_invariance (n : Nat) (hn : 4 ≤ n) :
+    let e0 : Fin n := ⟨0, by omega⟩
+    let L0 := compressedL (slTwistCochain n) e0
+    ∃ i j : WorkIdx n, L0 i j - L0 j i ≠ 0 := by
+  intro e0 L0
+  have hpow : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 0 < 2) hn
+  let i6 : WorkIdx n := ⟨6, by dsimp [workDim]; omega⟩
+  let i5 : WorkIdx n := ⟨5, by dsimp [workDim]; omega⟩
+  refine ⟨i6, i5, ?_⟩
+  have h65 : L0 i6 i5 = -1 := by
+    dsimp only [L0, compressedL, monomialShift, xorIdx, genIdx, embedWork, i6, i5, e0]
+    have hlt65 : 2 ^ 0 ^^^ (5 + 1) < 2 ^ n := Nat.xor_lt_two_pow (by omega) (by omega)
+    have hxor : (⟨2 ^ 0 ^^^ (5 + 1), hlt65⟩ : CubeIdx n) = ⟨6 + 1, by omega⟩ := by
+      apply Fin.ext; change 2 ^ 0 ^^^ (5 + 1) = 6 + 1; decide
+    rw [if_pos hxor]
+    dsimp only [slTwistCochain]
+    change (if (((1 &&& 1) &&& (6 &&& 1)) ^^^
+      (((1 &&& 1) &&& ((6 >>> 1) &&& 1)) &&& ((6 >>> 2) &&& 1))) == 1 then (-1 : Int) else 1) = -1
+    decide
+  have h56 : L0 i5 i6 = 1 := by
+    dsimp only [L0, compressedL, monomialShift, xorIdx, genIdx, embedWork, i6, i5, e0]
+    have hlt56 : 2 ^ 0 ^^^ (6 + 1) < 2 ^ n := Nat.xor_lt_two_pow (by omega) (by omega)
+    have hxor : (⟨2 ^ 0 ^^^ (6 + 1), hlt56⟩ : CubeIdx n) = ⟨5 + 1, by omega⟩ := by
+      apply Fin.ext; change 2 ^ 0 ^^^ (6 + 1) = 5 + 1; decide
+    rw [if_pos hxor]
+    dsimp only [slTwistCochain]
+    change (if (((1 &&& 1) &&& (7 &&& 1)) ^^^
+      (((1 &&& 1) &&& ((7 >>> 1) &&& 1)) &&& ((7 >>> 2) &&& 1))) == 1 then (-1 : Int) else 1) = 1
+    decide
+  rw [h65, h56]; decide
+
+private theorem slTwist_bit3_eq (n : Nat) (a : Fin n) (ha : 2 ^ a.val < 8)
+    (i j : WorkIdx n) (hneq : (i.val + 1) >>> 3 ≠ (j.val + 1) >>> 3) :
+    compressedR (slTwistCochain n) a i j = 0 :=
+  compressedR_bit3_eq (slTwistCochain n) a ha i j hneq
+
+private theorem slTwist_lt7_eq_n4 (n : Nat) (_hn : 4 ≤ n) (b : Fin n) (hb : b.val < 3)
+    (i j : WorkIdx n) (hi : i.val < 7) (hj : j.val < 7) :
+    let b4 : Fin 4 := ⟨b.val, by omega⟩
+    let i4 : WorkIdx 4 := ⟨i.val, by dsimp [workDim]; omega⟩
+    let j4 : WorkIdx 4 := ⟨j.val, by dsimp [workDim]; omega⟩
+    compressedR (slTwistCochain n) b i j = compressedR (slTwistCochain 4) b4 i4 j4 := by
+  intro b4 i4 j4
+  dsimp only [compressedR, monomialShift]
+  by_cases h1 : xorIdx (embedWork j) (genIdx b) = embedWork i
+  · have h2 : xorIdx (embedWork j4) (genIdx b4) = embedWork i4 := by
+      apply Fin.ext
+      have hv := congrArg Fin.val h1
+      dsimp only [xorIdx, genIdx, embedWork, b4, i4, j4] at hv ⊢
+      exact hv
+    rw [if_pos h1, if_pos h2]
+    dsimp only [slTwistCochain, genIdx, embedWork, b4, j4]
+    rfl
+  · have h2 : xorIdx (embedWork j4) (genIdx b4) ≠ embedWork i4 := by
+      intro heq; apply h1; apply Fin.ext
+      have hv := congrArg Fin.val heq
+      dsimp only [xorIdx, genIdx, embedWork, b4, i4, j4] at hv ⊢
+      exact hv
+    rw [if_neg h1, if_neg h2]
+
+private theorem elemSkew13_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n)
+    (i j : WorkIdx n) (_hi : i.val < 7) (_hj : j.val < 7) :
+    let hpow : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 0 < 2) hn
+    let u : WorkIdx n := ⟨1, by dsimp [workDim]; omega⟩
+    let v : WorkIdx n := ⟨3, by dsimp [workDim]; omega⟩
+    let u4 : WorkIdx 4 := ⟨1, by decide⟩
+    let v4 : WorkIdx 4 := ⟨3, by decide⟩
+    let i4 : WorkIdx 4 := ⟨i.val, by dsimp [workDim]; omega⟩
+    let j4 : WorkIdx 4 := ⟨j.val, by dsimp [workDim]; omega⟩
+    elemSkew u v i j = elemSkew u4 v4 i4 j4 := by
+  intro hpow u v u4 v4 i4 j4
+  dsimp only [elemSkew, matSub, elemE, u, v, u4, v4, i4, j4]
+  simp only [Fin.ext_iff]
+  by_cases hi1 : i.val = 1 <;> by_cases hi3 : i.val = 3 <;>
+    by_cases hj1 : j.val = 1 <;> by_cases hj3 : j.val = 3 <;> simp_all
+
+-- === [BRIDGE-BLOCK 6A END] ===
+
+
