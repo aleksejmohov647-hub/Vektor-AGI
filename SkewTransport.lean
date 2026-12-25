@@ -3088,14 +3088,15 @@ theorem double_comm_pivot_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c : I
             try rw [ite_eq_right (Ne.symm hpu)]
             omega
 
--- === [TRANSPORT-BLOCK 6I-3 START: Полная связность базы n = 4 (reach4_all)] ===
+ -- === [TRANSPORT-BLOCK 6I-3 START: Полная связность базы n = 4 (reach4_all)] ===
 
 -- 1. Выводим ребро 5 ~ 7 через полюс v = 7 по оси a = 3 (u = 13 -> u' = 5):
 private theorem elemSym4_1_3 : DyadicLieSpan Gen4 (elemSym (wIdx4 1) (wIdx4 3)) :=
-  dyadic_sym_transport_left (a := wIdx4 5) (b := wIdx4 3) (c := wIdx4 1)
-    (by decide) (by decide) (by decide)
-    (by rw [elemSym_symm]; exact elemSym4_3_5_in_span)
-    (dyadic_reach_symm reach4_1_3)
+  dyadic_sym_transport_left (a := wIdx4 3) (b := wIdx4 5) (c := wIdx4 1)
+    (by decide) (by decide) (by decide) elemSym4_3_5_in_span
+    (dyadic_reach_trans gen4_nonempty (dyadic_reach_symm reach4_3_6)
+      (dyadic_reach_trans gen4_nonempty (dyadic_reach_symm reach4_12_6)
+        (dyadic_reach_symm reach4_1_12)))
 
 private theorem elemSym4_7_1 : DyadicLieSpan Gen4 (elemSym (wIdx4 7) (wIdx4 1)) := by
   have h17 : DyadicLieSpan Gen4 (elemSym (wIdx4 1) (wIdx4 7)) :=
@@ -3125,13 +3126,13 @@ private theorem elemSym4_5_7 : DyadicLieSpan Gen4 (elemSym (wIdx4 5) (wIdx4 7)) 
     (by decide) (by decide) (by decide) elemSym4_5_6_in_span
     (dyadic_reach_trans gen4_nonempty (dyadic_reach_symm reach4_12_6) (dyadic_reach_symm reach4_7_12))
 
+private theorem elemSym4_7_6 : DyadicLieSpan Gen4 (elemSym (wIdx4 7) (wIdx4 6)) :=
+  dyadic_sym_transport_left (a := wIdx4 5) (b := wIdx4 6) (c := wIdx4 7)
+    (by decide) (by decide) (by decide) elemSym4_5_6_in_span reach4_5_7
+
 private theorem reach4_5_6 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 6) :=
-  (dyadic_triangle_closure_of_two_sym_and_reach_ab
-    (a := wIdx4 5) (b := wIdx4 7) (c := wIdx4 6)
-    (by decide) (by decide) (by decide)
-    elemSym4_5_7
-    (by rw [elemSym_symm]; exact elemSym4_5_6_in_span)
-    reach4_5_7).2.1
+  dyadic_reach_of_two_sym (a := wIdx4 5) (b := wIdx4 7) (c := wIdx4 6)
+    (by decide) (by decide) (by decide) elemSym4_5_7 elemSym4_7_6
 
 private theorem reach4_3_5 : DyadicSkewReach Gen4 (wIdx4 3) (wIdx4 5) :=
   (dyadic_triangle_closure_of_two_sym_and_reach
@@ -3266,4 +3267,4 @@ theorem reach4_all (u v : WorkIdx 4) : DyadicSkewReach Gen4 u v := by
 -- === [TRANSPORT-BLOCK 6I-3 END] ===
 
 end CliffordOdd.SkewTransport
-
+ 
