@@ -1410,4 +1410,40 @@ private theorem elemSym4_9_7_in_span : DyadicLieSpan Gen4 (elemSym (wIdx4 9) (wI
     (by decide) (by decide) (by decide) elemSym4_9_1_in_span reach4_1_7
 
 -- === [TRANSPORT-BLOCK 6I-2B END] ===
-  end CliffordOdd.SkewTransport  
+ -- === [TRANSPORT-BLOCK 7.1 START: Вложение слоёв W_n -> W_{n+1}] ===
+
+private theorem two_pow_lt_two_pow_succ (n : Nat) : 2 ^ n < 2 ^ (n + 1) := by
+  rw [Nat.pow_succ]; have hp := Nat.two_pow_pos n; omega
+
+/-- Вложение нижнего полукуба `W_n → W_{n+1}` (`u ↦ u`). -/
+def embedLower {n : Nat} (u : WorkIdx n) : WorkIdx (n + 1) :=
+  ⟨u.val, by
+    have hu := u.isLt; dsimp only [workDim] at hu ⊢
+    have hp := two_pow_lt_two_pow_succ n; omega⟩
+
+/-- Вложение верхнего полукуба `W_n → W_{n+1}` (`u ↦ u + 2^n`). -/
+def embedUpper {n : Nat} (u : WorkIdx n) : WorkIdx (n + 1) :=
+  ⟨u.val + 2 ^ n, by
+    have hu := u.isLt; dsimp only [workDim] at hu ⊢
+    have hp := Nat.two_pow_pos n; rw [Nat.pow_succ]; omega⟩
+
+/-- Экваториальная вершина `x = 2^n - 1` (`index = 2^n - 2`) в `W_{n+1}` при `0 < n`. -/
+def eqLowIdx (n : Nat) (hn : 0 < n) : WorkIdx (n + 1) :=
+  ⟨2 ^ n - 2, by
+    have hp : 2 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+    dsimp only [workDim]; rw [Nat.pow_succ]; omega⟩
+
+/-- Экваториальная вершина `x = 2^n` (`index = 2^n - 1`) в `W_{n+1}` при `0 < n`. -/
+def eqHighIdx (n : Nat) (hn : 0 < n) : WorkIdx (n + 1) :=
+  ⟨2 ^ n - 1, by
+    have hp : 2 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+    dsimp only [workDim]; rw [Nat.pow_succ]; omega⟩
+
+theorem embedLower_ne_embedUpper {n : Nat} (u v : WorkIdx n) :
+    embedLower u ≠ embedUpper v := by
+  intro h; have hv := congrArg Fin.val h
+  dsimp only [embedLower, embedUpper] at hv
+  have hu := u.isLt; dsimp only [workDim] at hu; omega
+
+-- === [TRANSPORT-BLOCK 7.1 END] ===
+ 
