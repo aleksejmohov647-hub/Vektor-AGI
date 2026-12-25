@@ -1993,8 +1993,6 @@ private theorem foldl_shift_upper (n : Nat) (hn : 2 ≤ n) (g : WorkIdx (n + 1) 
 
 -- === [TRANSPORT-BLOCK 7.4C END] ===
 
-
-  · by_cases hq : 2 ^ n ≤ q.val
   
 -- === [TRANSPORT-BLOCK 7.4D START: Гомоморфизмы скобки Ли для liftLower и liftUpper] ===
 
