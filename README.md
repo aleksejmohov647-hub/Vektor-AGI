@@ -20,7 +20,7 @@ In quantum computation (**Gottesman–Knill theorem**) and representation theory
 2. **Projective Fano Threshold & Rank-Jump Cascade ($n \ge 4$ and $\partial F \not\equiv +1$):**
    * At $n = 4$ ($\dim W_4 = 14 = \dim \mathfrak{g}_2$), an unscreened Fano plane $\mathrm{PG}(2, 2)$ embeds into $W_n$ without touching the boundary (*fanoEmbeddingGe4*). Under the cubic 2-cocycle $F(x, y) = (-1)^{x_0 y_1 y_2}$, compressed bit-axis inversions $\lbrace L_a^{(F)}, R_b^{(F)} \rbrace$ generate the full universal Lie algebra cascade:
 
-$$\mathfrak{g}_n(F) = \operatorname{Lie}_{\mathbb{Z}[\frac{1}{2}]}\lbrace L_a^{(F)}, R_b^{(F)} \rbrace = \mathfrak{sl}\!\left(2^n - 2, \mathbb{Z}\!\left[\tfrac{1}{2}\right]\right) \;\xrightarrow{\;\mathrm{Tr}(S_2^2) > 0\;}\; \mathfrak{gl}\!\left(2^n - 2, \mathbb{Z}\!\left[\tfrac{1}{2}\right]\right) \;\xrightarrow{\;\mathbb{Z}[i]\;}\; \mathfrak{u}\!\left(2^n - 2, \mathbb{Z}\!\left[\tfrac{1}{2}, i\right]\right)$$
+$$\mathfrak{g}_n(F) = \mathrm{Lie}_{\mathbb{Z}[\frac{1}{2}]}\lbrace L_a^{(F)}, R_b^{(F)} \rbrace = \mathfrak{sl}\!\left(2^n - 2, \mathbb{Z}\!\left[\tfrac{1}{2}\right]\right) \;\xrightarrow{\;\mathrm{Tr}(S_2^2) > 0\;}\; \mathfrak{gl}\!\left(2^n - 2, \mathbb{Z}\!\left[\tfrac{1}{2}\right]\right) \;\xrightarrow{\;\mathbb{Z}[i]\;}\; \mathfrak{u}\!\left(2^n - 2, \mathbb{Z}\!\left[\tfrac{1}{2}, i\right]\right)$$
 
 3. **Bypassing Dynkin Maximality:**
    * Since $\mathfrak{so}(m)$ is maximal in $\mathfrak{sl}(m)$ for $m \ge 3$ ($m \neq 4$), adding $\mathfrak{so}(W_n)$ manually would make the rank jump trivial. Here, **no orthogonal generators are assumed**: the entire rotation transport layer $E_{u,v} - E_{v,u}$ is derived constructively from boundary truncation of $\lbrace L_a^{(F)}, R_b^{(F)} \rbrace$ on $\lbrace 0, \omega \rbrace$ alone.
@@ -34,6 +34,7 @@ $$\mathfrak{g}_n(F) = \operatorname{Lie}_{\mathbb{Z}[\frac{1}{2}]}\lbrace L_a^{(
 > * **Zero External Dependencies:** No Mathlib, no external packages — every theorem is verified directly against the Lean 4 **Init** kernel specified in [**lean-toolchain**](./lean-toolchain).
 > * **Strict CI Gate:** Automated verification checks zero *sorry* / *admit*, zero custom axioms beyond standard *[propext, Classical.choice, Quot.sound]*, and zero linter warnings (**-DwarningAsError=true**).
 > * **Local Verification:** Run **lean Z4Transition.lean**, **lean SlGeneration.lean**, **lean SkewTransport.lean**, or **lean BridgeCliffordSl.lean** directly from the repository root.
+
 ---
 
 ## Verified Modules & Architecture
@@ -80,3 +81,4 @@ Beyond the verified core above, this architecture opens several deeper mathemati
 * **Non-Peano Boundary Inversion Arithmetic & Shifted Magmas** (*PreArithDistinction*, *ShiftedMagma*): Axiomatic zero-based distinction carrier without built-in **Nat**, shifted magmas $a \circ_\varepsilon b = ab + \varepsilon|a-b|$, Diophantine associativity islands (*primitive\_ray\_full\_assoc*), and classical Peano arithmetic emerging strictly as the flat associative limit ($\varepsilon = 0, \partial F = 1$).
 * **Projective Horizon Dynamics & Catalan Renormalization** (*Chronogenesis*): Discrete dynamics on $\mathrm{PG}(n-1, 2) \setminus \lbrace \omega \rbrace$ and modulo $q^2 + q + 1$, vacuum history reset (*vacuum\_absorbs\_history*), and exact Catalan tree charge convergence.
 * **Boolean Construction of Exceptional Lie Algebras & Černý Synchronization**: Restricting $n = 4$ shifts to $\mathrm{PSL}(3,2)$ invariants to isolate the 14-dimensional exceptional Lie algebra $\mathfrak{g}_2 \subset \mathfrak{sl}(14)$ without octonions, and modeling synchronizing automata via rank-1 absorbing transitions over $\mathbb{F}_1$.
+
