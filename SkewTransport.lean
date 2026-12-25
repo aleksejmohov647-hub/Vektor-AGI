@@ -2268,10 +2268,23 @@ theorem comm_topL_elemSkew_lower {n : Nat} {hn : 1 ≤ n} (u v : WorkIdx n) :
       · rw [ite_eq_right (fun hx => hq ((top_xor_eq_embedUpper_iff u q).mp hx)),
             ite_eq_right (fun hx => hq hx.2)]
     · rw [ite_eq_right hp, ite_eq_right (fun hx => hp hx.1)]
-  rw [hc1, hc2, hc3, hc4]
+  have hcomb :
+      ((if q = embedLower v then
+          compressedL (cubicCochainGe4 (n + 1)) ⟨n, Nat.lt_succ_self n⟩ p (embedLower u) else 0) -
+       (if q = embedLower u then
+          compressedL (cubicCochainGe4 (n + 1)) ⟨n, Nat.lt_succ_self n⟩ p (embedLower v) else 0)) -
+      ((if p = embedLower u then
+          compressedL (cubicCochainGe4 (n + 1)) ⟨n, Nat.lt_succ_self n⟩ (embedLower v) q else 0) -
+       (if p = embedLower v then
+          compressedL (cubicCochainGe4 (n + 1)) ⟨n, Nat.lt_succ_self n⟩ (embedLower u) q else 0)) =
+      (elemE (embedUpper u) (embedLower v) p q - elemE (embedUpper v) (embedLower u) p q) -
+      (elemE (embedLower u) (embedUpper v) p q - elemE (embedLower v) (embedUpper u) p q) :=
+    congrArg₂ (· - ·) (congrArg₂ (· - ·) hc1 hc2) (congrArg₂ (· - ·) hc3 hc4)
+  rw [hcomb]
   dsimp only [elemSkew, matSub]
   omega
 
 -- === [TRANSPORT-BLOCK 7.7C END] ===
 
 end CliffordOdd.SkewTransport
+
