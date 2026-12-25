@@ -1928,3 +1928,65 @@ private theorem foldl_trunc_lower (n : Nat) (hn : 2 ≤ n) (g : WorkIdx (n + 1) 
   exact h0
 
 -- === [TRANSPORT-BLOCK 7.4B END] ===
+-- === [TRANSPORT-BLOCK 7.4C START: Свёртка верхнего полукуба и гомоморфизмы умножения] ===
+
+private theorem foldl_shift_upper (n : Nat) (hn : 2 ≤ n) (g : WorkIdx (n + 1) → Int)
+    (hz : ∀ k : WorkIdx (n + 1), ¬(2 ^ n ≤ k.val) → g k = 0) :
+    Fin.foldl (workDim (n + 1)) (fun acc k => acc + g k) 0 =
+    Fin.foldl (workDim n) (fun acc k => acc + g (embedUpper k)) 0 := by
+  have hp4 : 4 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+  have hdim : workDim (n + 1) = 2 ^ n + workDim n := by
+    dsimp only [workDim]; rw [Nat.pow_succ, Nat.mul_two]; omega
+  have gen : ∀ (lim : Nat) (hl : lim ≤ workDim (n + 1)),
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + g ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 =
+      if h : lim ≤ 2 ^ n then 0
+      else
+        Fin.foldl (lim - 2 ^ n) (fun acc (k : Fin (lim - 2 ^ n)) =>
+          acc + g (embedUpper ⟨k.val, by omega⟩)) 0 := by
+    intro lim; induction lim with
+    | zero => intro _; rw [dite_eq_left (Nat.zero_le _)]; rfl
+    | succ d ih =>
+      intro hl; rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl)]
+      by_cases hsd : d + 1 ≤ 2 ^ n
+      · rw [dite_eq_left (Nat.le_of_succ_le hsd), dite_eq_left hsd,
+            hz ⟨d, hl⟩ (by dsimp only; omega), Int.zero_add]
+      · rw [dite_eq_right hsd]
+        by_cases hd : d ≤ 2 ^ n
+        · rw [dite_eq_left hd, Int.zero_add]
+          have heq1 : d + 1 - 2 ^ n = 1 := by omega
+          have h1 : ∀ (m : Nat) (hm : m = 1) (hm2 : 2 ^ n + m ≤ workDim (n + 1)),
+              Fin.foldl m (fun acc (k : Fin m) =>
+                acc + g (embedUpper ⟨k.val, by omega⟩)) 0 = g ⟨d, hl⟩ := by
+            intro m hm _; subst hm
+            rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
+            have hz0 : Fin.foldl 0 (fun acc (k : Fin 0) =>
+                acc + g (embedUpper ⟨k.val, by omega⟩)) 0 = 0 := rfl
+            have hidx : embedUpper ⟨0, by omega⟩ = ⟨d, hl⟩ := by
+              apply Fin.ext; dsimp only [embedUpper]; omega
+            rw [hz0, hidx, Int.zero_add]
+          exact (h1 (d + 1 - 2 ^ n) heq1 (by omega)).symm
+        · rw [dite_eq_right hd]
+          have hsub : d + 1 - 2 ^ n = (d - 2 ^ n) + 1 := by omega
+          have hstep : ∀ (m : Nat) (hm : m = (d - 2 ^ n) + 1) (hm2 : 2 ^ n + m ≤ workDim (n + 1)),
+              Fin.foldl m (fun acc (k : Fin m) =>
+                acc + g (embedUpper ⟨k.val, by omega⟩)) 0 =
+              Fin.foldl (d - 2 ^ n) (fun acc (k : Fin (d - 2 ^ n)) =>
+                acc + g (embedUpper ⟨k.val, by omega⟩)) 0 + g ⟨d, hl⟩ := by
+            intro m hm _; subst hm
+            rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
+            have hidx : embedUpper ⟨d - 2 ^ n, by omega⟩ = ⟨d, hl⟩ := by
+              apply Fin.ext; dsimp only [embedUpper]; omega
+            rw [hidx]
+          exact (hstep (d + 1 - 2 ^ n) hsub (by omega)).symm
+  have h0 := gen (workDim (n + 1)) (Nat.le_refl _)
+  rw [dite_eq_right (by omega : ¬(workDim (n + 1) ≤ 2 ^ n))] at h0
+  have hfin : ∀ (m : Nat) (hm : m = workDim n),
+      Fin.foldl m (fun acc (k : Fin m) =>
+        acc + g (embedUpper ⟨k.val, hm ▸ k.isLt⟩)) 0 =
+      Fin.foldl (workDim n) (fun acc k => acc + g (embedUpper k)) 0 := by
+    intro m hm; subst hm; rfl
+  exact h0.trans (hfin (workDim (n + 1) - 2 ^ n) (by omega))
+
+-- === [TRANSPORT-BLOCK 7.4C END] ===
