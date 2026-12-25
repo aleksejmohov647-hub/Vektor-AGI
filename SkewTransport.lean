@@ -1515,7 +1515,7 @@ private theorem shiftRight_add_two_pow_of_lt {s n : Nat} (hs : s < n) (y : Nat) 
   have hmul : 2 ^ n = 2 ^ s * 2 ^ (d + 1) := by
     rw [hd, Nat.add_assoc, Nat.pow_add]
   rw [Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow, hsub, Nat.add_comm y (2 ^ n),
-      hmul, Nat.mul_add_div (Nat.two_pow_pos s)]
+      hmul, Nat.mul_add_div (Nat.two_pow_pos s), Nat.add_comm]
 
 private theorem and_one_add_two_pow_succ (z d : Nat) :
     (z + 2 ^ (d + 1)) &&& 1 = z &&& 1 := by
@@ -1524,13 +1524,15 @@ private theorem and_one_add_two_pow_succ (z d : Nat) :
   rw [Nat.testBit_and, Nat.testBit_and]
   cases k with
   | zero =>
-    rw [Nat.testBit_zero, Nat.testBit_zero, Bool.and_true, Bool.and_true]
+    rw [Nat.testBit_zero, Nat.testBit_zero]
+    have h1 : decide ((1 : Nat) % 2 = 1) = true := by decide
+    rw [h1, Bool.and_true, Bool.and_true]
     rw [Nat.add_comm z _, Nat.pow_succ, Nat.mul_comm (2 ^ d) 2, Nat.mul_add_mod_self_left]
   | succ m =>
+    have hlt : 1 < 2 ^ (m + 1) :=
+      Nat.lt_of_lt_of_le (by decide : 1 < 2) (Nat.pow_le_pow_right (by decide : 1 ≤ 2) (by omega))
     have h1 : (1 : Nat).testBit (m + 1) = false := by
-      rw [Nat.testBit_eq_decide_div_mod_eq, Nat.div_eq_of_lt (by
-        have hp : 2 ≤ 2 ^ (m + 1) := Nat.pow_le_pow_right (by decide : 1 ≤ 2) (by omega)
-        omega)]
+      rw [Nat.testBit_eq_decide_div_mod_eq, Nat.div_eq_of_lt hlt]
       rfl
     rw [h1, Bool.and_false, Bool.and_false]
 
