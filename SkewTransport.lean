@@ -3456,16 +3456,17 @@ theorem matComm_liftUpper_of_supp_isolated {n : Nat} (hn : 2 ≤ n)
   have hembed_val : ∀ x : WorkIdx n, (embedUpper x).val = x.val + 2 ^ n := fun _ => rfl
   have hdim_eq : workDim (n + 1) = 2 ^ n + workDim n := by
     dsimp only [workDim]; rw [Nat.pow_succ, Nat.mul_two]
-    have hp := Nat.two_pow_pos n; omega
+    have hp4 : 4 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+    omega
   by_cases hp : 2 ^ n ≤ p.val
   · by_cases hq : 2 ^ n ≤ q.val
     · dsimp only [liftUpper, matComm, matSub]
       rw [dite_eq_left hp, dite_eq_left hq]
       dsimp only [matMul]
       let p₀ : WorkIdx n := ⟨p.val - 2 ^ n, by
-        have h := p.isLt; rw [hdim_eq] at h; omega⟩
+        have h := p.isLt; have hd := hdim_eq; omega⟩
       let q₀ : WorkIdx n := ⟨q.val - 2 ^ n, by
-        have h := q.isLt; rw [hdim_eq] at h; omega⟩
+        have h := q.isLt; have hd := hdim_eq; omega⟩
       have hp_eq : p = embedUpper p₀ := by
         apply Fin.ext; have hv := hembed_val p₀; dsimp only [p₀] at hv ⊢; omega
       have hq_eq : q = embedUpper q₀ := by
@@ -3513,7 +3514,7 @@ theorem matComm_liftUpper_of_supp_isolated {n : Nat} (hn : 2 ≤ n)
       rw [dite_eq_left hp, dite_eq_right hq]
       dsimp only [matMul]
       let p₀ : WorkIdx n := ⟨p.val - 2 ^ n, by
-        have h := p.isLt; rw [hdim_eq] at h; omega⟩
+        have h := p.isLt; have hd := hdim_eq; omega⟩
       have hz1 : Fin.foldl (workDim (n + 1)) (fun acc k => acc + X p k * liftUpper M k q) 0 = 0 := by
         apply foldl_add_zero; intro k
         by_cases hk : 2 ^ n ≤ k.val
@@ -3524,7 +3525,7 @@ theorem matComm_liftUpper_of_supp_isolated {n : Nat} (hn : 2 ≤ n)
         by_cases hk : 2 ^ n ≤ k.val
         · dsimp only [liftUpper]; rw [dite_eq_left hp, dite_eq_left hk]
           let k₀ : WorkIdx n := ⟨k.val - 2 ^ n, by
-            have h := k.isLt; rw [hdim_eq] at h; omega⟩
+            have h := k.isLt; have hd := hdim_eq; omega⟩
           by_cases hM0 : M p₀ k₀ = 0
           · rw [hM0, Int.zero_mul]
           · have hk_eq : k = embedUpper k₀ := by
@@ -3543,16 +3544,16 @@ theorem matComm_liftUpper_of_supp_isolated {n : Nat} (hn : 2 ≤ n)
       · by_cases hq : 2 ^ n ≤ q.val
         · dsimp only [liftUpper]; rw [dite_eq_left hk, dite_eq_left hq]
           let k₀ : WorkIdx n := ⟨k.val - 2 ^ n, by
-            have h := k.isLt; rw [hdim_eq] at h; omega⟩
+            have h := k.isLt; have hd := hdim_eq; omega⟩
           let q₀ : WorkIdx n := ⟨q.val - 2 ^ n, by
-            have h := q.isLt; rw [hdim_eq] at h; omega⟩
+            have h := q.isLt; have hd := hdim_eq; omega⟩
           by_cases hM0 : M k₀ q₀ = 0
           · rw [hM0, Int.mul_zero]
           · have hk_eq : k = embedUpper k₀ := by
               apply Fin.ext; have hv := hembed_val k₀; dsimp only [k₀] at hv ⊢; omega
             have hX0 : X p k = 0 :=
               (congrArg (X p) hk_eq).trans (hsupp_col k₀ q₀ p hM0 hp)
-            rw [hX0, Int.zero_mul]
+            rw [hX0, Int.mul_zero]
         · dsimp only [liftUpper]; rw [dite_eq_left hk, dite_eq_right hq, Int.mul_zero]
       · dsimp only [liftUpper]; rw [dite_eq_right hk, Int.mul_zero]
     have hz2 : Fin.foldl (workDim (n + 1)) (fun acc k => acc + liftUpper M p k * X k q) 0 = 0 := by
