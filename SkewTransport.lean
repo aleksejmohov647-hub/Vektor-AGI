@@ -1890,13 +1890,13 @@ theorem liftUpper_smul {n : Nat} (c : Int) (A : Mat (workDim n)) :
   · dsimp only [liftUpper, matSmul]
     rw [dite_eq_right hp, dite_eq_right hp, Int.mul_zero]
 
-private theorem foldl_trunc_lower (n : Nat) (g : WorkIdx (n + 1) → Int)
+private theorem foldl_trunc_lower (n : Nat) (hn : 2 ≤ n) (g : WorkIdx (n + 1) → Int)
     (hz : ∀ k : WorkIdx (n + 1), ¬(k.val < workDim n) → g k = 0) :
     Fin.foldl (workDim (n + 1)) (fun acc k => acc + g k) 0 =
     Fin.foldl (workDim n) (fun acc k => acc + g (embedLower k)) 0 := by
+  have hp4 : 4 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
   have hlt : workDim n < workDim (n + 1) := by
-    dsimp only [workDim]; rw [Nat.pow_succ, Nat.mul_two]
-    have := Nat.two_pow_pos n; omega
+    dsimp only [workDim]; rw [Nat.pow_succ, Nat.mul_two]; omega
   have gen : ∀ (lim : Nat) (hl : lim ≤ workDim (n + 1)),
       Fin.foldl lim (fun acc (k : Fin lim) =>
         acc + g ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 =
