@@ -2869,7 +2869,8 @@ theorem double_comm_elemDiag_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c 
 
 -- === [TRANSPORT-BLOCK 7.8D END] ===
 
--- === [TRANSPORT-BLOCK 7.8E START: Вырезание симметрического моста с опорой в полукубе] ===
+
+  -- === [TRANSPORT-BLOCK 7.8E START: Вырезание симметрического моста с опорой в полукубе] ===
 
 private theorem int_sq_eq_one_cases {c : Int} (hc : c * c = 1) : c = 1 ∨ c = -1 := by
   cases c with
@@ -2914,18 +2915,6 @@ theorem dyadic_of_unit_smul {m : Nat} {G : Mat m → Prop} {M : Mat m} {c : Int}
     rw [hid2] at hsmul
     exact hsmul
 
-private theorem pos_mul_one_add_zero (c : Int) : c * ((1 : Int) + 0) = c := by
-  have h : (1 : Int) + 0 = 1 := by omega
-  rw [h, Int.mul_one]
-
-private theorem pos_mul_zero_add_one (c : Int) : c * ((0 : Int) + 1) = c := by
-  have h : (0 : Int) + 1 = 1 := by omega
-  rw [h, Int.mul_one]
-
-private theorem pos_mul_zero_add_zero (c : Int) : c * ((0 : Int) + 0) = 0 := by
-  have h : (0 : Int) + 0 = 0 := by omega
-  rw [h, Int.mul_zero]
-
 /-- Вырезание симметрического моста `c * elemSym e v` с опорой только на диагонали
     `elemDiag v w` и `elemDiag v u` (все три вершины `v, w, u` лежат в полукубе!):
     если `e, v, w, u` попарно различны, `X e v = c`, `X v e = c`, а `v` не имеет других
@@ -2938,69 +2927,133 @@ theorem double_comm_pivot_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c : I
     (hX_row : ∀ z : Fin m, z ≠ e → X v z = 0) :
     matComm (matComm X (elemDiag v w)) (elemDiag v u) =
       fun p q => c * elemSym e v p q := by
-  have hX_wv : X w v = 0 := hX_col w hew.symm
-  have hX_vw : X v w = 0 := hX_row w hew.symm
-  have hX_uv : X u v = 0 := hX_col u heu.symm
-  have hX_vu : X v u = 0 := hX_row u heu.symm
-  have hX_vv : X v v = 0 := hX_col v hev.symm
   funext p q
   rw [matComm_elemDiag_apply,
       matComm_elemDiag_apply X v w p v,
       matComm_elemDiag_apply X v w p u,
       matComm_elemDiag_apply X v w v q,
       matComm_elemDiag_apply X v w u q]
-  simp only [rfl, hvw, hvu.symm, hwu.symm, hX_wv, hX_vw, hX_uv, hX_vu, hX_vv, ↓reduceIte]
+  rw [ite_eq_left (rfl : v = v), ite_eq_right hvw,
+      ite_eq_right hvu.symm, ite_eq_right hwu.symm,
+      ite_eq_left (rfl : v = v), ite_eq_right hvw,
+      ite_eq_right hvu.symm, ite_eq_right hwu.symm]
   dsimp only [elemSym, matAdd, elemE]
+  try rw [hX_col w hew.symm]
+  try rw [hX_row w hew.symm]
+  try rw [hX_col u heu.symm]
+  try rw [hX_row u heu.symm]
+  try rw [hX_col v hev.symm]
   by_cases hqv : q = v
-  · have hqu : q ≠ u := fun h => hvu (hqv.symm.trans h)
-    have hqw : q ≠ w := fun h => hvw (hqv.symm.trans h)
-    have hqe : q ≠ e := fun h => hev (hqv.symm.trans h).symm
-    simp only [hqv, hqu, hqw, hqe, and_false, ↓reduceIte, pos_mul_zero_add_zero]
+  · subst hqv
+    try rw [ite_eq_left (rfl : v = v)]
+    try rw [ite_eq_right hvu]
+    try rw [ite_eq_right hvu.symm]
+    try rw [ite_eq_right hvw]
+    try rw [ite_eq_right hvw.symm]
+    try rw [ite_eq_right (fun h : p = v ∧ v = e => hev h.2.symm)]
     by_cases hpv : p = v
-    · simp only [hpv, hvw, hvu, hev.symm, and_false, ↓reduceIte,
-                 pos_mul_zero_add_zero, hX_vv]; omega
-    · by_cases hpe : p = e
-      · have hpv_c : X p v = c := by rw [hpe]; exact hX_ev
-        simp only [hpv, hpe, heu, hew, true_and, ↓reduceIte,
-                   pos_mul_one_add_zero, hpv_c]; omega
-      · have hXp : X p v = 0 := hX_col p hpe
-        simp only [hpv, hpe, false_and, ↓reduceIte, pos_mul_zero_add_zero, hXp]
+    · subst hpv
+      try rw [ite_eq_left (rfl : v = v)]
+      try rw [ite_eq_right hvu]
+      try rw [ite_eq_right hvu.symm]
+      try rw [ite_eq_right hvw]
+      try rw [ite_eq_right hvw.symm]
+      try rw [ite_eq_right (fun h : v = e ∧ v = v => hev h.1.symm)]
+      try rw [hX_col v hev.symm]
+      rw [Int.add_zero, Int.mul_zero]; omega
+    · try rw [ite_eq_right hpv]
+      try rw [ite_eq_right (Ne.symm hpv)]
+      by_cases hpe : p = e
+      · subst hpe
+        try rw [ite_eq_right heu]
+        try rw [ite_eq_right heu.symm]
+        try rw [ite_eq_right hew]
+        try rw [ite_eq_right hew.symm]
+        try rw [ite_eq_left (And.intro (rfl : e = e) (rfl : v = v))]
+        rw [hX_ev, Int.add_zero, Int.mul_one]; omega
+      · try rw [ite_eq_right (fun h : p = e ∧ v = v => hpe h.1)]
+        rw [hX_col p hpe, Int.add_zero, Int.mul_zero]
         by_cases hpu : p = u
-        · simp only [hpu, hwu.symm, ↓reduceIte]; omega
-        · by_cases hpw : p = w
-          · simp only [hpu, hpw, ↓reduceIte]; omega
-          · simp only [hpu, hpw, ↓reduceIte]; omega
-  · by_cases hpv : p = v
-    · have hpu : p ≠ u := fun h => hvu (hpv.symm.trans h)
-      have hpw : p ≠ w := fun h => hvw (hpv.symm.trans h)
-      have hpe : p ≠ e := fun h => hev (hpv.symm.trans h).symm
-      simp only [hqv, hpv, hpu, hpw, hpe, and_false, ↓reduceIte, pos_mul_zero_add_zero]
+        · subst hpu
+          try rw [ite_eq_left (rfl : u = u)]
+          try rw [ite_eq_right hwu]
+          try rw [ite_eq_right hwu.symm]
+          omega
+        · try rw [ite_eq_right hpu]
+          by_cases hpw : p = w
+          · subst hpw
+            try rw [ite_eq_left (rfl : w = w)]
+            omega
+          · try rw [ite_eq_right hpw]
+            omega
+  · try rw [ite_eq_right hqv]
+    try rw [ite_eq_right (Ne.symm hqv)]
+    try rw [ite_eq_right (fun h : p = e ∧ q = v => hqv h.2)]
+    by_cases hpv : p = v
+    · subst hpv
+      try rw [ite_eq_left (rfl : v = v)]
+      try rw [ite_eq_right hvu]
+      try rw [ite_eq_right hvu.symm]
+      try rw [ite_eq_right hvw]
+      try rw [ite_eq_right hvw.symm]
       by_cases hqe : q = e
-      · have hvq_c : X v q = c := by rw [hqe]; exact hX_ve
-        simp only [hqe, heu, hew, true_and, ↓reduceIte,
-                   pos_mul_zero_add_one, hvq_c]; omega
-      · have hXq : X v q = 0 := hX_row q hqe
-        simp only [hqe, and_false, ↓reduceIte, pos_mul_zero_add_zero, hXq]
+      · subst hqe
+        try rw [ite_eq_right heu]
+        try rw [ite_eq_right heu.symm]
+        try rw [ite_eq_right hew]
+        try rw [ite_eq_right hew.symm]
+        try rw [ite_eq_left (And.intro (rfl : v = v) (rfl : e = e))]
+        rw [hX_ve, Int.zero_add, Int.mul_one]; omega
+      · try rw [ite_eq_right (fun h : v = v ∧ q = e => hqe h.2)]
+        rw [hX_row q hqe, Int.add_zero, Int.mul_zero]
         by_cases hqu : q = u
-        · simp only [hqu, hwu.symm, ↓reduceIte]; omega
-        · by_cases hqw : q = w
-          · simp only [hqu, hqw, ↓reduceIte]; omega
-          · simp only [hqu, hqw, ↓reduceIte]; omega
-    · simp only [hqv, hpv, false_and, and_false, ↓reduceIte, pos_mul_zero_add_zero]
+        · subst hqu
+          try rw [ite_eq_left (rfl : u = u)]
+          try rw [ite_eq_right hwu]
+          try rw [ite_eq_right hwu.symm]
+          omega
+        · try rw [ite_eq_right hqu]
+          by_cases hqw : q = w
+          · subst hqw
+            try rw [ite_eq_left (rfl : w = w)]
+            omega
+          · try rw [ite_eq_right hqw]
+            omega
+    · try rw [ite_eq_right hpv]
+      try rw [ite_eq_right (Ne.symm hpv)]
+      try rw [ite_eq_right (fun h : p = v ∧ q = e => hpv h.1)]
+      rw [Int.add_zero, Int.mul_zero]
       by_cases hqu : q = u
-      · simp only [hqu, hwu.symm, ↓reduceIte]
+      · subst hqu
+        try rw [ite_eq_left (rfl : u = u)]
+        try rw [ite_eq_right hwu]
+        try rw [ite_eq_right hwu.symm]
         by_cases hpu : p = u
-        · simp only [hpu, ↓reduceIte]; omega
-        · simp only [hpu, ↓reduceIte]; omega
-      · by_cases hqw : q = w
-        · simp only [hqu, hqw, ↓reduceIte]
+        · subst hpu
+          try rw [ite_eq_left (rfl : u = u)]
+          omega
+        · try rw [ite_eq_right hpu]
+          omega
+      · try rw [ite_eq_right hqu]
+        by_cases hqw : q = w
+        · subst hqw
+          try rw [ite_eq_left (rfl : w = w)]
           by_cases hpu : p = u
-          · simp only [hpu, ↓reduceIte]; omega
-          · simp only [hpu, ↓reduceIte]; omega
-        · simp only [hqu, hqw, ↓reduceIte]
+          · subst hpu
+            try rw [ite_eq_left (rfl : u = u)]
+            try rw [ite_eq_right hwu]
+            try rw [ite_eq_right hwu.symm]
+            omega
+          · try rw [ite_eq_right hpu]
+            omega
+        · try rw [ite_eq_right hqw]
           by_cases hpu : p = u
-          · simp only [hpu, ↓reduceIte]; omega
-          · simp only [hpu, ↓reduceIte]; omega
+          · subst hpu
+            try rw [ite_eq_left (rfl : u = u)]
+            try rw [ite_eq_right hwu]
+            try rw [ite_eq_right hwu.symm]
+            omega
+          · try rw [ite_eq_right hpu]
+            omega
 
 -- === [TRANSPORT-BLOCK 7.8E END] ===
-
