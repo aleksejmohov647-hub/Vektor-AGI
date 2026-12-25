@@ -1993,7 +1993,7 @@ private theorem foldl_shift_upper (n : Nat) (hn : 2 ≤ n) (g : WorkIdx (n + 1) 
 
 -- === [TRANSPORT-BLOCK 7.4C END] ===
 
-  by_cases hp : 2 ^ n ≤ p.val
+
   · by_cases hq : 2 ^ n ≤ q.val
     · dsimp only [liftUpper, matMul]; rw [dite_eq_left hp, dite_eq_left hq]
       rw [foldl_shift_upper n hn _ (fun k hk => by
