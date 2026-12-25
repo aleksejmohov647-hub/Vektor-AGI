@@ -1992,6 +1992,35 @@ private theorem foldl_shift_upper (n : Nat) (hn : 2 ≤ n) (g : WorkIdx (n + 1) 
   exact h0.trans (hfin (workDim (n + 1) - 2 ^ n) (by dsimp only [workDim] at hdim ⊢; omega))
 
 -- === [TRANSPORT-BLOCK 7.4C END] ===
+
+  by_cases hp : 2 ^ n ≤ p.val
+  · by_cases hq : 2 ^ n ≤ q.val
+    · dsimp only [liftUpper, matMul]; rw [dite_eq_left hp, dite_eq_left hq]
+      rw [foldl_shift_upper n hn _ (fun k hk => by
+        rw [dite_eq_right hk, Int.mul_zero])]
+      congr 1; funext acc k
+      have hk : 2 ^ n ≤ (embedUpper k).val := Nat.le_add_left _ _
+      rw [dite_eq_left hp, dite_eq_left hk, dite_eq_left hk, dite_eq_left hq]
+      dsimp only [embedUpper]
+      have hsub : (⟨k.val + 2 ^ n - 2 ^ n, by
+          have := k.isLt; dsimp only [workDim] at *; omega⟩ : WorkIdx n) = k :=
+        Fin.ext (Nat.add_sub_cancel k.val (2 ^ n))
+      rw [hsub]
+    · dsimp only [liftUpper, matMul]; rw [dite_eq_left hp, dite_eq_right hq]
+      symm; exact foldl_add_zero (workDim (n + 1)) _ (fun k => by
+        by_cases hk : 2 ^ n ≤ k.val
+        · rw [dite_eq_left hk, dite_eq_right hq, Int.mul_zero]
+        · rw [dite_eq_right hk, Int.zero_mul])
+  · dsimp only [liftUpper, matMul]; rw [dite_eq_right hp]
+    symm; exact foldl_add_zero (workDim (n + 1)) _ (fun _ => by
+      rw [dite_eq_right hp, Int.zero_mul])
+
+theorem liftUpper_comm {n : Nat} (hn : 2 ≤ n) (A B : Mat (workDim n)) :
+    liftUpper (matComm A B) = matComm (liftUpper A) (liftUpper B) := by
+  dsimp only [matComm]
+  rw [liftUpper_sub, liftUpper_mul hn A B, liftUpper_mul hn B A]
+
+-- === [TRANSPORT-BLOCK 7.4D END] ===
 -- === [TRANSPORT-BLOCK 7.4D START: Гомоморфизмы скобки Ли для liftLower и liftUpper] ===
 
 private theorem foldl_add_zero (m : Nat) (g : Fin m → Int) (hz : ∀ k : Fin m, g k = 0) :
@@ -2000,7 +2029,8 @@ private theorem foldl_add_zero (m : Nat) (g : Fin m → Int) (hz : ∀ k : Fin m
   | zero => rfl
   | succ d ih =>
     rw [Fin.foldl_succ_last, hz (Fin.last d), Int.add_zero]
-    exact ih (fun k => hz ⟨k.val, Nat.lt_succ_of_lt k.isLt⟩)
+    exact ih (fun k => g ⟨k.val, Nat.lt_succ_of_lt k.isLt⟩)
+             (fun k => hz ⟨k.val, Nat.lt_succ_of_lt k.isLt⟩)
 
 theorem liftLower_sub {n : Nat} (A B : Mat (workDim n)) :
     liftLower (matSub A B) = matSub (liftLower A) (liftLower B) := by
@@ -2076,7 +2106,7 @@ theorem liftUpper_mul {n : Nat} (hn : 2 ≤ n) (A B : Mat (workDim n)) :
       symm; exact foldl_add_zero (workDim (n + 1)) _ (fun k => by
         by_cases hk : 2 ^ n ≤ k.val
         · rw [dite_eq_left hk, dite_eq_right hq, Int.mul_zero]
-        · rw [dite_eq_right hk, Int.zero_mul])
+        · rw [dite_eq_right hk, Int.mul_zero])
   · dsimp only [liftUpper, matMul]; rw [dite_eq_right hp]
     symm; exact foldl_add_zero (workDim (n + 1)) _ (fun _ => by
       rw [dite_eq_right hp, Int.zero_mul])
