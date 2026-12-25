@@ -3088,6 +3088,7 @@ theorem double_comm_pivot_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c : I
             try rw [ite_eq_right (Ne.symm hpu)]
             omega
 
+
 -- === [TRANSPORT-BLOCK 6I-3 START: Полная связность базы n = 4 (reach4_all)] ===
 
 private theorem comm_L0_elemSym_12_5 :
@@ -3119,18 +3120,20 @@ private theorem reach4_6_12 : DyadicSkewReach Gen4 (wIdx4 6) (wIdx4 12) :=
   dyadic_reach_symm reach4_12_6
 
 private theorem reach4_5_12 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 12) := by
-  have hskew_5_6 : DyadicLieSpan Gen4 (elemSkew (wIdx4 5) (wIdx4 6)) := by
+  have hneg : DyadicLieSpan Gen4 (matSmul (-1) (elemSkew (wIdx4 5) (wIdx4 6))) := by
     have hval : matComm (elemSym (wIdx4 5) (wIdx4 12)) (elemSkew (wIdx4 12) (wIdx4 6)) =
-        elemSkew (wIdx4 5) (wIdx4 6) := by
+        matSmul (-1) (elemSkew (wIdx4 5) (wIdx4 6)) := by
       funext i j; revert i j; decide
     rw [← hval]
     exact DyadicLieSpan.comm elemSym4_5_12_in_span (dyadic_reach_implies_unit reach4_12_6)
   have hreach_5_6 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 6) := by
     refine ⟨0, ?_⟩
-    have h1 : matSmul (Int.ofNat (2 ^ 0)) (elemSkew (wIdx4 5) (wIdx4 6)) =
-        elemSkew (wIdx4 5) (wIdx4 6) := by
-      funext i j; dsimp only [matSmul]; change (1 : Int) * _ = _; omega
-    rw [h1]; exact hskew_5_6
+    have hpos : matSmul (-1) (matSmul (-1) (elemSkew (wIdx4 5) (wIdx4 6))) =
+        matSmul (Int.ofNat (2 ^ 0)) (elemSkew (wIdx4 5) (wIdx4 6)) := by
+      funext i j; dsimp only [matSmul]; change (-1 : Int) * ((-1 : Int) * _) = (1 : Int) * _; omega
+    have hc2 := DyadicLieSpan.smul (-1) hneg
+    rw [hpos] at hc2
+    exact hc2
   exact dyadic_reach_trans gen4_nonempty hreach_5_6 reach4_6_12
 
 private theorem reach4_5_6 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 6) :=
@@ -3285,3 +3288,4 @@ theorem reach4_all (u v : WorkIdx 4) : DyadicSkewReach Gen4 u v := by
   exact dyadic_reach_trans gen4_nonempty (to12 u) (dyadic_reach_symm (to12 v))
 
 -- === [TRANSPORT-BLOCK 6I-3 END] ===
+
