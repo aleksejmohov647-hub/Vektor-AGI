@@ -1527,10 +1527,12 @@ private theorem and_one_add_two_pow_succ (z d : Nat) :
     rw [Nat.testBit_zero, Nat.testBit_zero]
     have h1 : decide ((1 : Nat) % 2 = 1) = true := by decide
     rw [h1, Bool.and_true, Bool.and_true]
-    rw [Nat.add_comm z _, Nat.pow_succ, Nat.mul_comm (2 ^ d) 2, Nat.mul_add_mod_self_left]
+    rw [Nat.add_comm z _, Nat.pow_succ, Nat.mul_comm (2 ^ d) 2, Nat.mul_add_mod_self_left,
+        Nat.testBit_zero]
   | succ m =>
     have hlt : 1 < 2 ^ (m + 1) :=
-      Nat.lt_of_lt_of_le (by decide : 1 < 2) (Nat.pow_le_pow_right (by decide : 1 ≤ 2) (by omega))
+      Nat.lt_of_lt_of_le (by decide : 1 < 2)
+        (Nat.pow_le_pow_right (by decide : 1 ≤ 2) (by omega : 1 ≤ m + 1))
     have h1 : (1 : Nat).testBit (m + 1) = false := by
       rw [Nat.testBit_eq_decide_div_mod_eq, Nat.div_eq_of_lt hlt]
       rfl
