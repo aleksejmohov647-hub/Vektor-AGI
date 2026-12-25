@@ -1447,3 +1447,58 @@ theorem embedLower_ne_embedUpper {n : Nat} (u v : WorkIdx n) :
 
 -- === [TRANSPORT-BLOCK 7.1 END] ===
  
+-- === [TRANSPORT-BLOCK 7.2 START: Побитовая локализация полукубов и редукция коцепи] ===
+
+/-- Кубическая 2-коцепь `D_{0,1,2}` на произвольной размерности `n ≥ 4`. -/
+def cubicCochainGe4 (n : Nat) : Cochain2 n :=
+  fun x y =>
+    let bit := (x.val &&& 1) &&& ((y.val >>> 1) &&& 1) &&& ((y.val >>> 2) &&& 1)
+    if bit == 1 then -1 else 1
+
+private theorem shiftLeft_lt_two_pow_of_lt {a n : Nat} (ha : a < n) : 1 <<< a < 2 ^ n := by
+  rw [Nat.shiftLeft_eq, Nat.one_mul]
+  exact Nat.pow_lt_pow_right (by decide : 1 < 2) ha
+
+private theorem two_pow_add_of_lt {k n : Nat} (hkn : k < n) :
+    ∃ d : Nat, 2 ^ n = 2 ^ k * (2 * 2 ^ d) := by
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_lt hkn
+  refine ⟨d, ?_⟩
+  rw [hd, Nat.add_assoc, Nat.pow_add, Nat.pow_succ, Nat.mul_comm (2 ^ k) 2, Nat.mul_assoc]
+
+/-- Разложение `y + 2^n = y ^^^ 2^n` при `y < 2^n`. -/
+private theorem add_two_pow_eq_xor {n y : Nat} (hy : y < 2 ^ n) :
+    y + 2 ^ n = y ^^^ 2 ^ n := by
+  apply Nat.eq_of_testBit_eq
+  intro k
+  rw [Nat.testBit_xor]
+  by_cases hkn : k < n
+  · obtain ⟨d, hmul⟩ := two_pow_add_of_lt hkn
+    have h2 : (2 ^ n).testBit k = false := by
+      rw [Nat.testBit_eq_decide_div_mod_eq, hmul, Nat.mul_div_cancel_left _ (Nat.two_pow_pos k),
+          Nat.mul_mod_right]
+      rfl
+    have hdiv : (y + 2 ^ n) / 2 ^ k = 2 * 2 ^ d + y / 2 ^ k := by
+      rw [Nat.add_comm, hmul, Nat.mul_add_div (Nat.two_pow_pos k)]
+    have hmod : ((y + 2 ^ n) / 2 ^ k) % 2 = (y / 2 ^ k) % 2 := by
+      rw [hdiv, Nat.add_mul_mod_self_left]
+    rw [h2, Bool.xor_false, Nat.testBit_eq_decide_div_mod_eq, Nat.testBit_eq_decide_div_mod_eq, hmod]
+  · have hge : n ≤ k := by omega
+    have hpow_le : 2 ^ n ≤ 2 ^ k := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hge
+    have hyk : y.testBit k = false := by
+      rw [Nat.testBit_eq_decide_div_mod_eq, Nat.div_eq_of_lt (by omega)]
+      rfl
+    rw [hyk, Bool.false_xor, Nat.testBit_eq_decide_div_mod_eq, Nat.testBit_eq_decide_div_mod_eq]
+    rcases Nat.eq_or_lt_of_le hge with rfl | hlt
+    · rw [Nat.add_comm, Nat.add_div_right _ (Nat.two_pow_pos n), Nat.div_self (Nat.two_pow_pos n),
+          Nat.div_eq_of_lt hy, Nat.zero_add]
+    · have hpow_lt : 2 ^ n < 2 ^ k := Nat.pow_lt_pow_right (by decide : 1 < 2) hlt
+      rw [Nat.div_eq_of_lt (by omega : y + 2 ^ n < 2 ^ k), Nat.div_eq_of_lt hpow_lt]
+
+/-- При `a < n` и `y < 2^n` старший бит `2^n` коммутирует со сдвигом `2^a`. -/
+theorem xor_add_two_pow_of_lt {a n y : Nat} (ha : a < n) (hy : y < 2 ^ n) :
+    (1 <<< a) ^^^ (y + 2 ^ n) = ((1 <<< a) ^^^ y) + 2 ^ n := by
+  have hea : 1 <<< a < 2 ^ n := shiftLeft_lt_two_pow_of_lt ha
+  have hxor_lt : (1 <<< a) ^^^ y < 2 ^ n := Nat.xor_lt_two_pow hea hy
+  rw [add_two_pow_eq_xor hy, add_two_pow_eq_xor hxor_lt, Nat.xor_assoc]
+
+-- === [TRANSPORT-BLOCK 7.2 END] ===
