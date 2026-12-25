@@ -3157,6 +3157,7 @@ private theorem reach4_9_12 : DyadicSkewReach Gen4 (wIdx4 9) (wIdx4 12) := by
     (by decide) (by decide) (by decide)
     hsym_9_7 hsym_7_12
 
+
 private theorem reach4_9_1 : DyadicSkewReach Gen4 (wIdx4 9) (wIdx4 1) :=
   dyadic_reach_trans gen4_nonempty reach4_9_12 (dyadic_reach_symm reach4_1_12)
 
