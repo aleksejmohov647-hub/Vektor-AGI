@@ -3340,9 +3340,110 @@ theorem matComm_liftLower_of_supp_isolated {n : Nat} (hn : 2 ≤ n)
       dsimp only [liftLower]; rw [dite_eq_right hp, Int.zero_mul]
     rw [hz1, hz2]; omega
 
--- === [TRANSPORT-BLOCK 7.9A END] ===
+
+namespace CliffordOdd.SkewTransport
+
+-- === [TRANSPORT-BLOCK 7.9A-1 START: Редукция коммутатора с liftLower на носителе M] ===
+
+/-- Если на носителе матрицы `M` (`M k i ≠ 0` / `M i k ≠ 0`) матрица `X` не выходит
+    за пределы нижнего полукуба и совпадает на нём с `X₀`, то
+    `[X, liftLower M] = liftLower [X₀, M]`. -/
+theorem matComm_liftLower_of_supp_isolated {n : Nat} (hn : 2 ≤ n)
+    (X : Mat (workDim (n + 1))) (X₀ : Mat (workDim n)) (M : Mat (workDim n))
+    (hblock : ∀ i j : WorkIdx n, X (embedLower i) (embedLower j) = X₀ i j)
+    (hsupp_row : ∀ (k i : WorkIdx n) (q : WorkIdx (n + 1)),
+      M k i ≠ 0 → ¬(q.val < workDim n) → X (embedLower i) q = 0)
+    (hsupp_col : ∀ (i k : WorkIdx n) (p : WorkIdx (n + 1)),
+      M i k ≠ 0 → ¬(p.val < workDim n) → X p (embedLower i) = 0) :
+    matComm X (liftLower M) = liftLower (matComm X₀ M) := by
+  funext p q
+  have hembed_val : ∀ x : WorkIdx n, (embedLower x).val = x.val := fun _ => rfl
+  by_cases hp : p.val < workDim n
+  · by_cases hq : q.val < workDim n
+    · dsimp only [liftLower, matComm, matSub]
+      rw [dite_eq_left hp, dite_eq_left hq]
+      dsimp only [matMul]
+      have hmul1 :
+          Fin.foldl (workDim (n + 1)) (fun acc k => acc + X p k * liftLower M k q) 0 =
+          Fin.foldl (workDim n) (fun acc k => acc + X₀ ⟨p.val, hp⟩ k * M k ⟨q.val, hq⟩) 0 := by
+        rw [foldl_trunc_lower n hn _ (fun k hk => by
+          dsimp only [liftLower]; rw [dite_eq_right hk, Int.mul_zero])]
+        congr 1; funext acc k
+        have hk : (embedLower k).val < workDim n := by rw [hembed_val]; exact k.isLt
+        dsimp only [liftLower]
+        rw [dite_eq_left hk, dite_eq_left hq]
+        have hp_eq : p = embedLower ⟨p.val, hp⟩ := Fin.ext (by rw [hembed_val])
+        have hk_eq : (⟨(embedLower k).val, hk⟩ : WorkIdx n) = k := Fin.ext (hembed_val k)
+        have hX : X p (embedLower k) = X₀ ⟨p.val, hp⟩ k :=
+          (congrArg (fun idx => X idx (embedLower k)) hp_eq).trans (hblock ⟨p.val, hp⟩ k)
+        have hM : M ⟨(embedLower k).val, hk⟩ ⟨q.val, hq⟩ = M k ⟨q.val, hq⟩ :=
+          congrArg (fun idx => M idx ⟨q.val, hq⟩) hk_eq
+        exact congrArg (acc + ·) (congrArg₂ (· * ·) hX hM)
+      have hmul2 :
+          Fin.foldl (workDim (n + 1)) (fun acc k => acc + liftLower M p k * X k q) 0 =
+          Fin.foldl (workDim n) (fun acc k => acc + M ⟨p.val, hp⟩ k * X₀ k ⟨q.val, hq⟩) 0 := by
+        rw [foldl_trunc_lower n hn _ (fun k hk => by
+          dsimp only [liftLower]; rw [dite_eq_left hp, dite_eq_right hk, Int.zero_mul])]
+        congr 1; funext acc k
+        have hk : (embedLower k).val < workDim n := by rw [hembed_val]; exact k.isLt
+        dsimp only [liftLower]
+        rw [dite_eq_left hp, dite_eq_left hk]
+        have hq_eq : q = embedLower ⟨q.val, hq⟩ := Fin.ext (by rw [hembed_val])
+        have hk_eq : (⟨(embedLower k).val, hk⟩ : WorkIdx n) = k := Fin.ext (hembed_val k)
+        have hX : X (embedLower k) q = X₀ k ⟨q.val, hq⟩ :=
+          (congrArg (fun idx => X (embedLower k) idx) hq_eq).trans (hblock k ⟨q.val, hq⟩)
+        have hM : M ⟨p.val, hp⟩ ⟨(embedLower k).val, hk⟩ = M ⟨p.val, hp⟩ k :=
+          congrArg (M ⟨p.val, hp⟩) hk_eq
+        exact congrArg (acc + ·) (congrArg₂ (· * ·) hM hX)
+      rw [hmul1, hmul2]
+    · dsimp only [liftLower, matComm, matSub]
+      rw [dite_eq_left hp, dite_eq_right hq]
+      dsimp only [matMul]
+      have hz1 : Fin.foldl (workDim (n + 1)) (fun acc k => acc + X p k * liftLower M k q) 0 = 0 := by
+        apply foldl_add_zero; intro k
+        by_cases hk : k.val < workDim n
+        · dsimp only [liftLower]; rw [dite_eq_left hk, dite_eq_right hq, Int.mul_zero]
+        · dsimp only [liftLower]; rw [dite_eq_right hk, Int.mul_zero]
+      have hz2 : Fin.foldl (workDim (n + 1)) (fun acc k => acc + liftLower M p k * X k q) 0 = 0 := by
+        apply foldl_add_zero; intro k
+        by_cases hk : k.val < workDim n
+        · dsimp only [liftLower]; rw [dite_eq_left hp, dite_eq_left hk]
+          by_cases hM0 : M ⟨p.val, hp⟩ ⟨k.val, hk⟩ = 0
+          · rw [hM0, Int.zero_mul]
+          · have hk_eq : k = embedLower ⟨k.val, hk⟩ := Fin.ext (by rw [hembed_val])
+            have hX0 : X k q = 0 :=
+              (congrArg (fun idx => X idx q) hk_eq).trans
+                (hsupp_row ⟨p.val, hp⟩ ⟨k.val, hk⟩ q hM0 hq)
+            rw [hX0, Int.mul_zero]
+        · dsimp only [liftLower]; rw [dite_eq_left hp, dite_eq_right hk, Int.zero_mul]
+      rw [hz1, hz2]; exact Int.sub_self 0
+  · dsimp only [liftLower, matComm, matSub]
+    rw [dite_eq_right hp]
+    dsimp only [matMul]
+    have hz1 : Fin.foldl (workDim (n + 1)) (fun acc k => acc + X p k * liftLower M k q) 0 = 0 := by
+      apply foldl_add_zero; intro k
+      by_cases hk : k.val < workDim n
+      · by_cases hq : q.val < workDim n
+        · dsimp only [liftLower]; rw [dite_eq_left hk, dite_eq_left hq]
+          by_cases hM0 : M ⟨k.val, hk⟩ ⟨q.val, hq⟩ = 0
+          · rw [hM0, Int.mul_zero]
+          · have hk_eq : k = embedLower ⟨k.val, hk⟩ := Fin.ext (by rw [hembed_val])
+            have hX0 : X p k = 0 :=
+              (congrArg (X p) hk_eq).trans
+                (hsupp_col ⟨k.val, hk⟩ ⟨q.val, hq⟩ p hM0 hp)
+            rw [hX0, Int.zero_mul]
+        · dsimp only [liftLower]; rw [dite_eq_left hk, dite_eq_right hq, Int.mul_zero]
+      · dsimp only [liftLower]; rw [dite_eq_right hk, Int.mul_zero]
+    have hz2 : Fin.foldl (workDim (n + 1)) (fun acc k => acc + liftLower M p k * X k q) 0 = 0 := by
+      apply foldl_add_zero; intro k
+      dsimp only [liftLower]; rw [dite_eq_right hp, Int.zero_mul]
+    rw [hz1, hz2]; exact Int.sub_self 0
+
+-- === [TRANSPORT-BLOCK 7.9A-1 END] ===
 
 end CliffordOdd.SkewTransport
+
+
 
 
 
