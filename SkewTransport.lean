@@ -2090,3 +2090,47 @@ theorem liftUpper_comm {n : Nat} (hn : 2 ≤ n) (A B : Mat (workDim n)) :
   rw [liftUpper_sub, liftUpper_mul hn A B, liftUpper_mul hn B A]
 
 -- === [TRANSPORT-BLOCK 7.4D END] ===
+namespace CliffordOdd.SkewTransport
+
+-- === [TRANSPORT-BLOCK 7.7A START: Блочно-диагональная изоляция половин для L_{a'}, R_{b'}] ===
+
+private theorem xor_shift_ne_of_half {a n p q : Nat} (ha : a < n)
+    (hp : p ≤ 2 ^ n - 2) (hq : 2 ^ n - 1 ≤ q) :
+    ((1 <<< a) ^^^ (q + 1)) ≠ p + 1 ∧ ((1 <<< a) ^^^ (p + 1)) ≠ q + 1 := by
+  have ha1 : 1 ≤ n := by omega
+  have hpow : 2 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) ha1
+  have hlt := xor_lt_two_pow_of_lt ha (by omega : p + 1 < 2 ^ n)
+  refine ⟨fun heq => ?_, fun heq => by omega⟩
+  have hinv : q + 1 = (1 <<< a) ^^^ (p + 1) := by
+    rw [← heq, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+  omega
+
+/-- При `a < n` генератор `L_{a'}` в `W_{n+1}` обнуляет переходы между нижней
+    (`p.val ≤ 2^n - 2`) и верхней (`q.val ≥ 2^n - 1`) половинами. -/
+theorem compressedL_half_isolated {n : Nat} (a : Fin n) (p q : WorkIdx (n + 1))
+    (hp : p.val ≤ 2 ^ n - 2) (hq : 2 ^ n - 1 ≤ q.val) :
+    let a' : Fin (n + 1) := ⟨a.val, Nat.lt_succ_of_lt a.isLt⟩
+    compressedL (cubicCochainGe4 (n + 1)) a' p q = 0 ∧
+    compressedL (cubicCochainGe4 (n + 1)) a' q p = 0 := by
+  intro a'
+  obtain ⟨hne1, hne2⟩ := xor_shift_ne_of_half a.isLt hp hq
+  dsimp only [compressedL, a']
+  exact ⟨ite_eq_right (fun h => hne1 (beq_iff_eq.mp h)),
+         ite_eq_right (fun h => hne2 (beq_iff_eq.mp h))⟩
+
+/-- При `b < n` генератор `R_{b'}` в `W_{n+1}` обнуляет переходы между нижней
+    (`p.val ≤ 2^n - 2`) и верхней (`q.val ≥ 2^n - 1`) половинами. -/
+theorem compressedR_half_isolated {n : Nat} (b : Fin n) (p q : WorkIdx (n + 1))
+    (hp : p.val ≤ 2 ^ n - 2) (hq : 2 ^ n - 1 ≤ q.val) :
+    let b' : Fin (n + 1) := ⟨b.val, Nat.lt_succ_of_lt b.isLt⟩
+    compressedR (cubicCochainGe4 (n + 1)) b' p q = 0 ∧
+    compressedR (cubicCochainGe4 (n + 1)) b' q p = 0 := by
+  intro b'
+  obtain ⟨hne1, hne2⟩ := xor_shift_ne_of_half b.isLt hp hq
+  dsimp only [compressedR, b']
+  exact ⟨ite_eq_right (fun h => hne1 ((Nat.xor_comm (1 <<< b.val) _).trans (beq_iff_eq.mp h))),
+         ite_eq_right (fun h => hne2 ((Nat.xor_comm (1 <<< b.val) _).trans (beq_iff_eq.mp h)))⟩
+
+-- === [TRANSPORT-BLOCK 7.7A END] ===
+
+end CliffordOdd.SkewTransport
