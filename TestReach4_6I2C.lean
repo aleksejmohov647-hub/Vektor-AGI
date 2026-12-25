@@ -383,7 +383,7 @@ theorem reach14_4_5 : DReach14 4 5 := by
 
 theorem sym14_12_6_in_span : InDyadicSpan (dElemSym 12 6) :=
   dSym_transport (by decide) (by decide) (by decide) sym14_12_5_in_span
-    (dReach_of_two_sym (by decide) (by decide) (by decide) sym14_12_5_in_span sym14_5_6_in_span)
+    (dReach_of_two_sym (by decide) (by decide) (by decide) sym14_5_12_in_span sym14_5_6_in_span)
 
 theorem reach14_5_12 : DReach14 5 12 := by
   have h12_5 : DReach14 12 5 := by
