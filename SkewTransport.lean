@@ -2869,7 +2869,6 @@ theorem double_comm_elemDiag_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c 
 
 -- === [TRANSPORT-BLOCK 7.8D END] ===
 
-
 -- === [TRANSPORT-BLOCK 7.8E START: Вырезание симметрического моста с опорой в полукубе] ===
 
 private theorem int_sq_eq_one_cases {c : Int} (hc : c * c = 1) : c = 1 ∨ c = -1 := by
@@ -2918,13 +2917,15 @@ theorem dyadic_of_unit_smul {m : Nat} {G : Mat m → Prop} {M : Mat m} {c : Int}
 /-- Вырезание симметрического моста `c * elemSym e v` с опорой только на диагонали
     `elemDiag v w` и `elemDiag v u` (все три вершины `v, w, u` лежат в полукубе!):
     если `e, v, w, u` попарно различны, `X e v = c`, `X v e = c`, а `v` не имеет других
-    соседей в `X` кроме `e`, то `[[X, elemDiag v w], elemDiag v u] p q = c * elemSym e v p q`. -/
+    соседей в `X` кроме `e` и `X w u = 0`, `X u w = 0`,
+    то `[[X, elemDiag v w], elemDiag v u] p q = c * elemSym e v p q`. -/
 theorem double_comm_pivot_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c : Int)
     (hev : e ≠ v) (hew : e ≠ w) (heu : e ≠ u)
     (hvw : v ≠ w) (hvu : v ≠ u) (hwu : w ≠ u)
     (hX_ev : X e v = c) (hX_ve : X v e = c)
     (hX_col : ∀ z : Fin m, z ≠ e → X z v = 0)
-    (hX_row : ∀ z : Fin m, z ≠ e → X v z = 0) :
+    (hX_row : ∀ z : Fin m, z ≠ e → X v z = 0)
+    (hX_wu : X w u = 0) (hX_uw : X u w = 0) :
     matComm (matComm X (elemDiag v w)) (elemDiag v u) =
       fun p q => c * elemSym e v p q := by
   funext p q
@@ -2943,6 +2944,8 @@ theorem double_comm_pivot_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c : I
   try rw [hX_col u heu.symm]
   try rw [hX_row u heu.symm]
   try rw [hX_col v hev.symm]
+  try rw [hX_wu]
+  try rw [hX_uw]
   by_cases hqv : q = v
   · rw [hqv]
     try rw [ite_eq_left (rfl : v = v)]
