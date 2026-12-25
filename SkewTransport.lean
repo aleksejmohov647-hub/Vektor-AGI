@@ -2133,4 +2133,46 @@ theorem compressedR_half_isolated {n : Nat} (b : Fin n) (p q : WorkIdx (n + 1))
 
 -- === [TRANSPORT-BLOCK 7.7A END] ===
 
+namespace CliffordOdd.SkewTransport
+
+-- === [TRANSPORT-BLOCK 7.7B START: Значение старшего генератора L_n] ===
+
+private theorem cubicCochainGe4_top_bit_one {n : Nat} (hn : 1 ≤ n) (y : CubeIdx (n + 1)) :
+    cubicCochainGe4 (n + 1) (basisVec (n + 1) ⟨n, Nat.lt_succ_self n⟩) y = 1 := by
+  dsimp only [cubicCochainGe4, basisVec]
+  have h1 : (1 <<< n) &&& 1 = 0 := by
+    apply Nat.eq_of_testBit_eq; intro k
+    rw [Nat.testBit_and, Nat.testBit_zero]
+    cases k with
+    | zero =>
+      rw [Nat.testBit_zero, Nat.shiftLeft_eq, Nat.one_mul]
+      obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_lt (by omega : 0 < n)
+      rw [hd, Nat.add_comm 0, Nat.pow_succ, Nat.mul_comm (2 ^ d) 2, Nat.mul_mod_right]
+      rfl
+    | succ m =>
+      have hlt : 1 < 2 ^ (m + 1) :=
+        Nat.lt_of_lt_of_le (by decide : 1 < 2)
+          (Nat.pow_le_pow_right (by decide : 1 ≤ 2) (by omega : 1 ≤ m + 1))
+      have hbit : (1 : Nat).testBit (m + 1) = false := by
+        rw [Nat.testBit_eq_decide_div_mod_eq, Nat.div_eq_of_lt hlt]; rfl
+      rw [hbit, Bool.and_false]
+  have hzero : ((1 <<< n) &&& 1) &&& ((y.val >>> 1) &&& 1) &&& ((y.val >>> 2) &&& 1) = 0 := by
+    rw [h1]; rfl
+  rw [hzero]; rfl
+
+/-- Поэлементное значение генератора `L_n` в размерности `n + 1` (`n ≥ 1`). -/
+theorem compressedL_top_apply {n : Nat} (hn : 1 ≤ n) (p q : WorkIdx (n + 1)) :
+    compressedL (cubicCochainGe4 (n + 1)) ⟨n, Nat.lt_succ_self n⟩ p q =
+      if ((1 <<< n) ^^^ (q.val + 1)) = p.val + 1 then 1 else 0 := by
+  dsimp only [compressedL]
+  cases hbeq : (((1 <<< n) ^^^ (q.val + 1)) == p.val + 1)
+  · have hne : ((1 <<< n) ^^^ (q.val + 1)) ≠ p.val + 1 := Nat.ne_of_beq_eq_false hbeq
+    rw [ite_eq_right Bool.false_ne_true, ite_eq_right hne]
+  · have heq : ((1 <<< n) ^^^ (q.val + 1)) = p.val + 1 := Nat.eq_of_beq_eq_true hbeq
+    rw [ite_eq_left (rfl : true = true), ite_eq_left heq]
+    exact cubicCochainGe4_top_bit_one hn _
+
+-- === [TRANSPORT-BLOCK 7.7B END] ===
+
 end CliffordOdd.SkewTransport
+
