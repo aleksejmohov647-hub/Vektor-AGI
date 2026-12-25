@@ -1,50 +1,29 @@
-# Vektor-AGI
+# Non-Peano Boundary Inversion Arithmetic & Universal Lie Algebras
 
-| CI Status | Core | Dependencies | Axioms | Main Result | Specification |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| [🟢 **GitHub Actions**](../../actions) | [🔵 **Lean 4 Init**](./lean-toolchain) | [🟢 **Zero Mathlib**](#verification-standards) | [🟢 **Zero Sorry**](#verification-standards) | [🟡 **Main Theorem**](#main-result-cohomological-phase-transition) | [🟣 **Specification PDF**](./Research_Program_PrePeano_F1_Lean4.pdf) |
+| CI Status | Core | Dependencies | Axioms |
+| :---: | :---: | :---: | :---: |
+| [🟢 **GitHub Actions**](../../actions) | [🔵 **Lean 4 Init**](./lean-toolchain) | [🟢 **Zero Mathlib**](#-verification-standards) | [🟢 **Zero Sorry**](#-verification-standards) |
 
 > **Repository Navigation:**  
-> [🟡 **Main Theorem**](#main-result-cohomological-phase-transition) · [🟢 **Z4Transition.lean**](./Z4Transition.lean) · [🟢 **SlGeneration.lean**](./SlGeneration.lean) · [🟣 **BridgeCliffordSl.lean**](./BridgeCliffordSl.lean) · [🟣 **SkewTransport.lean**](./SkewTransport.lean) · [🔵 **Specification PDF**](./Research_Program_PrePeano_F1_Lean4.pdf) · [⚙️ **lean-toolchain**](./lean-toolchain)
+> [🟢 **Z4Transition.lean**](./Z4Transition.lean) · [🟢 **SlGeneration.lean**](./SlGeneration.lean) · [🟣 **SkewTransport.lean**](./SkewTransport.lean) · [🟣 **BridgeCliffordSl.lean**](./BridgeCliffordSl.lean) · [⚙️ **lean-toolchain**](./lean-toolchain)
 
-Constructive formalization of non-associative shifted magmas, projective threshold phenomena, and Lie algebra rank-jump cascades in pure Lean 4 (`Init`, without Mathlib or `sorry`).
-
----
-
-## Main Result: Cohomological Phase Transition
-
-Рассмотрим выколотый булев гиперкуб $`W_n = \mathbb{F}_2^n \setminus \{0, \omega\}`$ ($`\omega = 2^n - 1`$, $`\dim W_n = 2^n - 2`$) с поглощающими граничными полюсами ($`e_0 = e_\omega = 0`$). Для нормализованной 2-коцепи $`F : \mathbb{F}_2^n \times \mathbb{F}_2^n \to \{\pm 1\}`$ ($`F(0,x) = F(x,0) = 1`$) определим сжатые операторы левого и правого сдвига на $`W_n`$:
-
-$$(L_a)_{i,j} = F(e_a, j)\,\delta_{e_a \oplus j,\, i}, \qquad (R_b)_{i,j} = F(j, e_b)\,\delta_{j \oplus e_b,\, i} \qquad (i,j \in W_n).$$
-
-Для порождённой ими алгебры Ли $`\mathfrak{g}_n(F) = \mathrm{Lie}_{\mathbb{Z}[1/2]}\{L_a, R_b\}_{a,b=0}^{n-1}`$ в зависимости от размерности $`n`$ и 3-кограницы $`(\partial F)(x,y,z) = F(y,z)\,F(x\oplus y, z)\,F(x, y\oplus z)\,F(x,y)`$ выполняется следующая дихотомия:
-
-$$\mathfrak{g}_n(F) \begin{cases} \subseteq \mathfrak{so}\!\left(2^n - 2,\, \mathbb{Z}\!\left[\tfrac{1}{2}\right]\right), & \text{если } \partial F \equiv +1 \;\text{ на } W_n \;\text{ или }\; n \le 3 \quad (\text{экранирование: } \mathrm{PG}(2,2) \not\hookrightarrow W_n), \\[8pt] = \mathfrak{sl}\!\left(2^n - 2,\, \mathbb{Z}\!\left[\tfrac{1}{2}\right]\right), & \text{если } F(x,y) = (-1)^{x_0 y_1 y_2}\; (\partial F = -1) \;\text{ и }\; n \ge 4 \quad (\text{порог вложения } \mathrm{PG}(2,2) \hookrightarrow W_n). \end{cases}$$
-
-При $`n \ge 4`$ переход в ассоциативную оболочку (за счёт ненулевого следа квадрата симметрического дефекта $`\mathrm{Tr}(S^2) > 0`$) и расширение скаляров до $`\mathbb{Z}[\tfrac{1}{2}, i]`$ дают полную унитарную алгебру Ли:
-
-$$\mathfrak{so}(2^n - 2) \xrightarrow{\;\partial F = -1,\; n \ge 4\;} \mathfrak{sl}\!\left(2^n - 2, \mathbb{Z}\!\left[\tfrac{1}{2}\right]\right) \xrightarrow{\;\mathrm{Tr}(S^2) > 0\;} \mathfrak{gl}\!\left(2^n - 2, \mathbb{Z}\!\left[\tfrac{1}{2}\right]\right) \xrightarrow{\;\otimes \mathbb{Z}[i]\;} \mathfrak{u}\!\left(2^n - 2, \mathbb{Z}\!\left[\tfrac{1}{2}, i\right]\right)$$
-
-**Основные математические следствия:**
-* **Размерностный порог $`n = 4`$:** Проективная плоскость Фано $`\mathrm{PG}(2,2)`$ ($`7`$ точек) не вкладывается в $`W_3`$ ($`\dim W_3 = 6`$), поэтому при $`n \le 3`$ любая неассоциативность гасится поглощающей границей $`\{0, \omega\}`$. При $`n = 4`$ ($`\dim W_4 = 14 = \dim \mathfrak{g}_2`$) $`\mathrm{PG}(2,2)`$ впервые вкладывается в $`W_n`$ без касания полюсов.
-* **Линейное число генераторов:** $`2n`$ элементарных побитовых сдвигов $`\{L_a, R_b\}_{a,b=0}^{n-1}`$ при $`F(x,y) = (-1)^{x_0 y_1 y_2}`$ ($`n \ge 4`$) порождают над $`\mathbb{Z}[\tfrac{1}{2}]`$ алгебру Ли размерности $`(2^n - 2)^2 - 1`$.
-* **Разрушение инвариантной метрики:** Стандартная евклидова форма на $`W_n`$ инвариантна относительно $`\mathfrak{g}_n(F)`$ тогда и только тогда, когда $`\partial F \equiv +1`$ на $`W_n`$ или $`n \le 3`$.
+**Machine-checked foundations of Non-Peano Boundary Inversion Arithmetic $\lbrace 0, 1, \bot \rbrace$ and dimensional phase transitions ($n = 3 \to n \ge 4$) from classically simulable Clifford symmetries to universal Lie algebras $\mathfrak{sl}(2^n - 2, \mathbb{Z}[\tfrac{1}{2}])$ and $\mathfrak{u}(2^n - 2, \mathbb{Z}[\tfrac{1}{2}, i])$, formalized on the pure Lean 4 core (*Init*, Zero-Mathlib, Zero-Sorry).**
 
 ---
 
-## Overview of the Formalization
+## Why This Matters
 
-Репозиторий объединяет четыре связанных раздела в единую проверяемую цепочку на чистом ядре Lean 4 (**Init**):
+In quantum computation (**Gottesman–Knill theorem**) and representation theory, there is a sharp boundary between the **associative Clifford regime** (efficiently simulable on classical hardware) and **universal non-Clifford computation** ("quantum magic", e.g., the $\mathrm{CCZ}$ gate). Instead of infinite additive successor chains ($0 \to S(0) \to S(S(0)) \dots$), this framework constructs arithmetic and geometry inside a **doubly-punctured boolean hypercube** $W_n = \mathbb{F}_2^n \setminus \lbrace 0, \omega \rbrace$ ($\omega = 2^n - 1$, $\dim W_n = 2^n - 2$) bounded by two absorbing poles—the vacuum $0$ and the antipode $\omega$:
 
-1. **Pre-Peano Distinction & Shifted Magmas** (*PreArithCore*, *PeanoLimit*, *ShiftedMagma*):
-   * Беспризнаковая (без использования `Nat` в аксиомах) структура различения и вывод аксиом Дедекинда — Пеано в плоском пределе ($`\varepsilon = 0`$).
-   * Неассоциативные деформации $`a \circ_\varepsilon b = ab + \varepsilon|a-b|`$ и $`a \star_\varepsilon b = ab + \varepsilon(a-b)`$, диофантова классификация ассоциативных лучей (*primitive_ray_full_assoc*), неприводимых атомов (*atom_shift_classification_pure*) и теоремы запрета глобальной ассоциативизации (*no_global_associative_relabeling*).
-2. **Projective Observer Dynamics** (*Chronogenesis*):
-   * Дискретная динамика по модулю $`|\mathrm{PG}(2, q)| = q^2 + q + 1`$, вакуумное обнуление истории (*vacuum_absorbs_history*) и сходимость к числам Каталана (*countTreeCharges_eq_cnt*, *linOp_eigenVec_exact*).
-3. **Fano Threshold & 3-Cocycle Tomography** (*TwistedCliffordN4*, *GeneralParity*, *GaugeRecovery*, *ProjectiveFano*):
-   * Формализация порога $`n = 3`$ против $`n \ge 4`$ без `Mathlib.Data.Finset` (*no_fano_in_W3*, *exists_fano_in_W_ge4*), калибровочная инвариантность $`\partial F`$ и точное восстановление 3-кограницы по матричному коммутатору (*recoverDefect_eq_coboundary3*).
-4. **Rank-Jump Cascades** (*RankJump*, *SlGeneration*, *Z4Transition*, *SkewTransport*, *BridgeCliffordSl*):
-   * Конструктивное доказательство перехода $`\mathfrak{so}(2^n - 2) \to \mathfrak{sl}(2^n - 2, \mathbb{Z}[\tfrac{1}{2}]) \to \mathfrak{gl}(2^n - 2) \to \mathfrak{u}(2^n - 2, \mathbb{Z}[i])`$.
+1. **Boundary Screening ($n \le 3$ or $\partial F \equiv +1$):**
+   * At $n = 3$ ($\dim W_3 = 6 < 7 = |\mathrm{PG}(2, 2)|$), every 7-point Fano plane collides with an absorbing boundary pole $\bot$ (*no\_fano\_in\_W3*), locking the dynamics inside compact orthogonal symmetry $\mathfrak{so}(2^n - 2)$.
+2. **Projective Fano Threshold & Rank-Jump Cascade ($n \ge 4$ and $\partial F \not\equiv +1$):**
+   * At $n = 4$ ($\dim W_4 = 14 = \dim \mathfrak{g}_2$), an unscreened Fano plane $\mathrm{PG}(2, 2)$ embeds into $W_n$ without touching the boundary (*fanoEmbeddingGe4*). Under the cubic 2-cocycle $F(x, y) = (-1)^{x_0 y_1 y_2}$, compressed bit-axis inversions $\lbrace L_a^{(F)}, R_b^{(F)} \rbrace$ generate the full universal Lie algebra cascade:
+
+$$\mathfrak{g}_n(F) = \operatorname{Lie}_{\mathbb{Z}[\frac{1}{2}]}\lbrace L_a^{(F)}, R_b^{(F)} \rbrace = \mathfrak{sl}\!\left(2^n - 2, \mathbb{Z}\!\left[\tfrac{1}{2}\right]\right) \;\xrightarrow{\;\mathrm{Tr}(S_2^2) > 0\;}\; \mathfrak{gl}\!\left(2^n - 2, \mathbb{Z}\!\left[\tfrac{1}{2}\right]\right) \;\xrightarrow{\;\mathbb{Z}[i]\;}\; \mathfrak{u}\!\left(2^n - 2, \mathbb{Z}\!\left[\tfrac{1}{2}, i\right]\right)$$
+
+3. **Bypassing Dynkin Maximality:**
+   * Since $\mathfrak{so}(m)$ is maximal in $\mathfrak{sl}(m)$ for $m \ge 3$ ($m \neq 4$), adding $\mathfrak{so}(W_n)$ manually would make the rank jump trivial. Here, **no orthogonal generators are assumed**: the entire rotation transport layer $E_{u,v} - E_{v,u}$ is derived constructively from boundary truncation of $\lbrace L_a^{(F)}, R_b^{(F)} \rbrace$ on $\lbrace 0, \omega \rbrace$ alone.
 
 ---
 
@@ -53,38 +32,51 @@ $$\mathfrak{so}(2^n - 2) \xrightarrow{\;\partial F = -1,\; n \ge 4\;} \mathfrak{
 > [!NOTE]
 > ### 🔵 Pure Lean 4 Init Core & Audit Guarantees
 > * **Zero External Dependencies:** No Mathlib, no external packages — every theorem is verified directly against the Lean 4 **Init** kernel specified in [**lean-toolchain**](./lean-toolchain).
-> * **Strict CI Gate:** Automated verification checks zero *sorry* / *admit*, zero custom axioms beyond standard *[propext, Classical.choice, Quot.sound]*, and zero linter warnings (*-DwarningAsError=true*).
-> * **Local Verification:** Run `lean Z4Transition.lean`, `lean SlGeneration.lean`, `lean BridgeCliffordSl.lean`, or `lean SkewTransport.lean` directly from the repository root.
+> * **Strict CI Gate:** Automated verification checks zero *sorry* / *admit*, zero custom axioms beyond standard *[propext, Classical.choice, Quot.sound]*, and zero linter warnings (**-DwarningAsError=true**).
+> * **Local Verification:** Run **lean Z4Transition.lean**, **lean SlGeneration.lean**, **lean SkewTransport.lean**, or **lean BridgeCliffordSl.lean** directly from the repository root.
+---
+
+## Verified Modules & Architecture
+
+> [!TIP]
+> ### 🟢 [Z4Transition.lean](./Z4Transition.lean) — Cubic Symmetry Breaking & Unitarization over $\mathbb{Z}[i]$ · **VERIFIED**
+> Autonomous module on the pure Lean 4 core (**Init**, **Zero-Mathlib**, **Zero-Sorry**), formalizing the commutator spectrum and the escape from $\mathfrak{so}(2^n - 2)$ to $\mathfrak{u}(2^n - 2, \mathbb{Z}[i])$ for all $n \ge 4$:
+> 1. **Gauge Invariance & Commutator Spectrum** (*coboundary3\_applyGauge*, *matComm\_LR\_entry\_spectrum*): Proves invariance of the 3-coboundary $\partial F$ under arbitrary sign gauges and localizes all entries of $[L_a^{(F)}, R_b^{(F)}]$ to $\lbrace 0, \pm 1, \pm 2 \rbrace$.
+> 2. **Constructive Escape from $\mathfrak{so}(2^n - 2)$** (*cubicCochain\_symDefect\_and\_escapes\_so*, *cubic\_C2\_symPart\_trace\_sq\_ne\_zero*): For $D_{0,1,2}(x,y) = (-1)^{x_0 y_1 y_2}$ and all $n \ge 4$, the second commutator $C_2 = [[L_0, R_2], L_1]$ acquires a non-zero symmetric part $S_2 = C_2 + C_2^T$ with $S_2(2,3) = 6$ and strictly positive trace $\mathrm{tr}(S_2^2) > 0$, lifting the envelope into $\mathfrak{gl}(2^n - 2)$.
+> 3. **Unitarization over $\mathbb{Z}[i]$ ($\mathbb{Z}_4 = \lbrace \pm 1, \pm i \rbrace$) & Closure of $\mathfrak{u}(2^n - 2)$** (*smulI\_isSkewHermitian\_of\_symm*, *cmatComm\_isSkewHermitian*): Proves $\mathfrak{so}(W_n) \subset \mathfrak{u}(W_n)$, skew-Hermiticity of $i \cdot S_2^2$ with non-zero imaginary trace, and Lie bracket closure over Gaussian integers $\mathbb{Z}[i]$.
+>
+> 🔗 **[Open Z4Transition.lean](./Z4Transition.lean)**
+
+> [!TIP]
+> ### 🟢 [SlGeneration.lean](./SlGeneration.lean) — Chevalley Basis Generation of $\mathfrak{sl}(m, \mathbb{Z}[\tfrac{1}{2}])$ · **VERIFIED**
+> Autonomous module on the pure Lean 4 core (**Init**, **Zero-Mathlib**, **Zero-Sorry**), formalizing the transitive generation of $\mathfrak{sl}(m)$ from any non-zero symmetric defect in dimension $m \ge 5$ (covering all $W_n$ for $n \ge 3$):
+> 1. **Triple-Commutator Root Extraction** (*extract\_symRoot\_from\_equal\_entries*, *exists\_free\_triple\_ge5*): Isolates a clean symmetric root $M_{u,v} \cdot S_{w,z}$ from any symmetric defect entry $M_{u,v} = M_{v,u} \neq 0$ with isolated rows/columns $w, w'$.
+> 2. **Transitive Closure & Chevalley Basis** (*full\_chevalley\_basis\_in\_alg*, *full\_sl\_basis\_from\_matrix\_defect*): Generates all $m(m-1)$ root units $2c \cdot E_{x,y}$ ($x \neq y$) and Cartan diagonals $2c \cdot H_{y,x} = 2c(E_{y,y} - E_{x,x})$ over $\mathbb{Z}[1/2]$.
+> 3. **Strict Tracelessness & Center Separation** (*trace\_zero\_of\_in\_alg*, *id\_not\_in\_span*): Proves $\mathrm{tr}(X) = 0$ across the generated Lie subalgebra and strict separation of the identity matrix $I_m \notin \mathrm{InDefectLieAlg}$ for $m > 0$.
+>
+> 🔗 **[Open SlGeneration.lean](./SlGeneration.lean)**
+
+> [!IMPORTANT]
+> ### 🟣 [SkewTransport.lean](./SkewTransport.lean) — Boundary-Induced Rotation Graph $\mathfrak{so}(2^n - 2)$ & Inductive Lift · **VERIFIED · EXPANDING**
+> Autonomous module on the pure **Init** core (green CI, zero *sorry*) deriving the skew-symmetric transport layer directly from pole absorption on $\lbrace 0, \omega \rbrace$ without external $\mathfrak{so}(W_n)$ generators:
+> * **Verified Core ($n = 4$ Base & Half-Cube Homomorphisms):** Proves bidirectional pole-reflection transport (*comm\_compressedL\_elemSkew\_pole*, *comm\_compressedQ\_elemSym\_pole\_entry*, *comm\_compressedL\_elemSym\_pole\_same*), full connectivity of all 14 vertices of $W_4$ (*reach4\_all*, *reach14\_all*), block-diagonal Lie homomorphisms for lower/upper subcubes $W_n \hookrightarrow W_{n+1}$ (*liftLower\_comm*, *liftUpper\_comm*), and cross-hemisphere bridging via $L_n$ (*bridge\_skew\_upper\_lower*).
+> * **Active Expansion:** Completing the global inductive step $n \to n + 1$ across equatorial vertices and extending boundary transport to reduced $\mathrm{PSL}(3,2)$-invariant sectors ($\mathfrak{g}_2$).
+>
+> 🔗 **[Open SkewTransport.lean](./SkewTransport.lean)**
+
+> [!IMPORTANT]
+> ### 🟣 [BridgeCliffordSl.lean](./BridgeCliffordSl.lean) — End-to-End Chevalley Basis Proof & Cohomological Dichotomy · **VERIFIED · EXPANDING**
+> Autonomous module on the pure **Init** core (green CI, zero *sorry*) connecting the cubic 3-cocycle witness directly to the non-degenerate Chevalley basis of $\mathfrak{sl}(2^n - 2, \mathbb{Z}[\tfrac{1}{2}])$ for every $n \ge 4$:
+> * **Verified Core (All $n \ge 4$):** Proves unconditional tracelessness (*trace\_compressedL\_zero*, *trace\_zero\_of\_cliffordLieAlg*), the 3-bit block invariant (*cubic\_C2\_bit3\_block\_zero*) isolating $\mathrm{PG}(2,2)$ inside $\lbrace 0, \dots, 6 \rbrace \subset W_n$, $7 \times 7$ kernel reduction (*witnessC2\_mat7\_2\_3*), and full Chevalley basis generation $6 \cdot E_{x,y}$, $6 \cdot H_{y,x}$ (*cubic\_twist\_generates\_chevalley\_basis\_for\_all\_n\_ge\_4*).
+> * **Active Expansion:** Integrating the boundary-screening branch ($\partial F \equiv +1$ or $n \le 3 \implies \mathfrak{g}_n(F) \subseteq \mathfrak{so}(2^n - 2)$), general non-trivial classes $[\omega_3] \neq 0 \in H^3(\mathbb{Z}_2^n, \mathbb{Z}_2)$, and Reed–Muller orbit invariants.
+>
+> 🔗 **[Open BridgeCliffordSl.lean](./BridgeCliffordSl.lean)**
 
 ---
 
-## Modules & Architecture
+## Broader Research Horizons
 
-> [!TIP]
-> ### 🟢 [Z4Transition.lean](./Z4Transition.lean) — От кубического пробоя $`\mathfrak{so}(W_n)`$ к унитарной алгебре $`\mathfrak{u}(2^n - 2)`$ над $`\mathbb{Z}[i]`$ · **VERIFIED**
-> Автономный модуль на чистом ядре Lean 4 (**Init**, **Zero-Mathlib**, **Zero-Sorry**), формализующий динамический каскад расширения алгебры Ли на $`W_n = \mathbb{F}_2^n \setminus \{0, \omega\}`$ при $`n \ge 4`$:
-> 1. **Калибровочная инвариантность и спектр коммутатора** (*coboundary3_applyGauge*, *matComm_LR_entry_spectrum*): Инвариантность $`\partial F`$ относительно знаковых замен базиса и локализация элементов $`[L_a^{(F)}, R_b^{(F)}]`$ в $`\{0, \pm 1, \pm 2\}`$.
-> 2. **Пробой $`\mathfrak{so}(2^n - 2)`$ и выход в $`\mathfrak{gl}(2^n - 2)`$** (*cubicCochain_symDefect_and_escapes_so*, *cubic_C2_symPart_trace_sq_ne_zero*): Для $`D_{0,1,2}(x,y) = (-1)^{x_0 y_1 y_2}`$ ($`n \ge 4`$) симметрическая часть $`S_2 = C_2 + C_2^T`$ коммутатора $`C_2 = [[L_0, R_2], L_1]`$ имеет элемент $`S_2(2,3) = 6`$ и $`\mathrm{tr}(S_2^2) > 0`$.
-> 3. **Унитаризация над $`\mathbb{Z}[i]`$** (*smulI_isSkewHermitian_of_symm*, *cmatComm_isSkewHermitian*): Вложение $`\mathfrak{so}(W_n) \subset \mathfrak{u}(W_n)`$, косоэрмитовость $`i \cdot S`$ и замкнутость косоэрмитовых матриц относительно скобки Ли над $`\mathbb{Z}[i]`$.
->
-> 🔗 **[Открыть код Z4Transition.lean](./Z4Transition.lean)**
-
-> [!TIP]
-> ### 🟢 [SlGeneration.lean](./SlGeneration.lean) — Порождение базиса Шевалле $`\mathfrak{sl}(m)`$ из симметрического дефекта · **VERIFIED**
-> Автономный модуль на чистом ядре Lean 4 (**Init**, **Zero-Mathlib**, **Zero-Sorry**), формализующий переход от $`\mathfrak{so}(m)`$ к $`\mathfrak{sl}(m, \mathbb{Z}[\tfrac{1}{2}])`$ при наличии ненулевого симметрического дефекта:
-> 1. **Экстракция чистого симметрического корня** (*extract_symRoot_from_equal_entries*, *exists_free_triple_ge5*): Для $`m \ge 5`$ и матрицы дефекта $`M`$ с симметрическим ребром $`M_{u,v} = M_{v,u} \ne 0`$ и изолированными индексами $`w, w'` тройной коммутатор с $`\mathfrak{so}(m)`$ выделяет корень $`M_{u,v} \cdot S_{w,z}`$.
-> 2. **Базис Шевалле** (*full_chevalley_basis_in_alg*, *full_chevalley_from_matrix_defect*): Подалгебра Ли *InDefectLieAlg* содержит все $`m(m-1)`$ корневых единиц $`2c \cdot E_{x,y}`$ ($`x \ne y`$) и картановские диагонали $`2c \cdot H_{y,x} = 2c(E_{y,y} - E_{x,x})`$.
-> 3. **Бесследовость и отделение центра** (*trace_zero_of_in_alg*, *id_not_in_span*): Доказано $`\mathrm{tr}(X) = 0`$ и $`I_m \notin \text{InDefectLieAlg}`$ при $`m > 0`$.
->
-> 🔗 **[Открыть код SlGeneration.lean](./SlGeneration.lean)**
-
-> [!IMPORTANT]
-> ### 🟣 [BridgeCliffordSl.lean](./BridgeCliffordSl.lean) — Стыковка сжатых операторов с базисом Шевалле $`\mathfrak{sl}(2^n - 2)`$ · **IN PROGRESS**
-> Модуль-связка на чистом ядре **Init**, закрывающий критерий максимальности Дынкина $`\mathfrak{so}(m) \subset \mathfrak{sl}(m)`$:
-> * **Бесследовость** (*trace_compressedL_zero*, *trace_zero_of_cliffordLieAlg*): Алгебра Ли *CliffordLieAlg n F*, порождённая только сжатыми операторами $`\{L_a^{(F)}, R_b^{(F)}\}`$, лежит строго внутри $`\mathfrak{sl}(2^n - 2)`$.
-> * **Текущий этап:** Подключение конструктивного транспортного слоя из *SkewTransport.lean* для замыкания полного базиса Шевалле при всех $`n \ge 4`$.
->
-> 🔗 **[Открыть код BridgeCliffordSl.lean](./BridgeCliffordSl.lean)**
-
-> [!IMPORTANT]
-> ### 🟣 [SkewTransport.lean](./SkewTransport.lean) — Конструктивный транспорт $`\mathfrak{so}(2^n - 2)`$ и индуктивный подъём $`W_n \hookrightarrow W_{n+1}`$ · **IN PROGRESS**
+Beyond the verified core above, this architecture opens several deeper mathematical and engineering directions:
+* **Non-Peano Boundary Inversion Arithmetic & Shifted Magmas** (*PreArithDistinction*, *ShiftedMagma*): Axiomatic zero-based distinction carrier without built-in **Nat**, shifted magmas $a \circ_\varepsilon b = ab + \varepsilon|a-b|$, Diophantine associativity islands (*primitive\_ray\_full\_assoc*), and classical Peano arithmetic emerging strictly as the flat associative limit ($\varepsilon = 0, \partial F = 1$).
+* **Projective Horizon Dynamics & Catalan Renormalization** (*Chronogenesis*): Discrete dynamics on $\mathrm{PG}(n-1, 2) \setminus \lbrace \omega \rbrace$ and modulo $q^2 + q + 1$, vacuum history reset (*vacuum\_absorbs\_history*), and exact Catalan tree charge convergence.
+* **Boolean Construction of Exceptional Lie Algebras & Černý Synchronization**: Restricting $n = 4$ shifts to $\mathrm{PSL}(3,2)$ invariants to isolate the 14-dimensional exceptional Lie algebra $\mathfrak{g}_2 \subset \mathfrak{sl}(14)$ without octonions, and modeling synchronizing automata via rank-1 absorbing transitions over $\mathbb{F}_1$.
