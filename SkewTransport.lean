@@ -3088,200 +3088,141 @@ theorem double_comm_pivot_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c : I
             try rw [ite_eq_right (Ne.symm hpu)]
             omega
 
- -- === [TRANSPORT-BLOCK 6I-3 START: Полная связность базы n = 4 (reach4_all)] ===
+namespace CliffordOdd.SkewTransport
 
-private theorem reach4_6_12 : DyadicSkewReach Gen4 (wIdx4 6) (wIdx4 12) :=
-  dyadic_reach_symm reach4_12_6
+-- === [TRANSPORT-BLOCK 7.8F START: Присоединение экватора к полукубам] ===
 
-private theorem comm_L2_elemSym_5_12 :
-    matComm (L4 2) (elemSym (wIdx4 5) (wIdx4 12)) =
-      matSub (elemSkew (wIdx4 1) (wIdx4 12)) (elemSkew (wIdx4 5) (wIdx4 8)) := by
-  funext i j; revert i j; decide
+private theorem compressedL_zero_eq_zero_of_xor_ne {n : Nat} (p q : WorkIdx (n + 1))
+    (hne : ((1 <<< 0) ^^^ (q.val + 1)) ≠ p.val + 1) :
+    compressedL (cubicCochainGe4 (n + 1)) ⟨0, Nat.zero_lt_succ n⟩ p q = 0 := by
+  dsimp only [compressedL]
+  exact ite_eq_right (fun h => hne (beq_iff_eq.mp h))
 
-private theorem reach4_5_8 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 8) := by
-  have hdiff : DyadicLieSpan Gen4
-      (matSub (elemSkew (wIdx4 1) (wIdx4 12)) (elemSkew (wIdx4 5) (wIdx4 8))) := by
-    rw [← comm_L2_elemSym_5_12]
-    exact DyadicLieSpan.comm (L4_in_span 2) elemSym4_5_12_in_span
-  have h1_12 := dyadic_reach_implies_unit reach4_1_12
-  have hsub := DyadicLieSpan.add h1_12 (DyadicLieSpan.smul (-1) hdiff)
-  have hclean : matAdd (elemSkew (wIdx4 1) (wIdx4 12))
-      (matSmul (-1) (matSub (elemSkew (wIdx4 1) (wIdx4 12)) (elemSkew (wIdx4 5) (wIdx4 8)))) =
-      matSmul (Int.ofNat (2 ^ 0)) (elemSkew (wIdx4 5) (wIdx4 8)) := by
-    funext i j; dsimp only [matAdd, matSub, matSmul]; change _ + (-1) * (_ - _) = (1 : Int) * _; omega
-  rw [hclean] at hsub
-  exact ⟨0, hsub⟩
+private def lowIdxOf (n : Nat) (k : Nat) (hk : k < workDim n) : WorkIdx n := ⟨k, hk⟩
 
-private theorem reach4_9_12 : DyadicSkewReach Gen4 (wIdx4 9) (wIdx4 12) := by
-  have hsym_9_7 : DyadicLieSpan Gen4 (elemSym (wIdx4 9) (wIdx4 7)) :=
-    dyadic_sym_transport (a := wIdx4 9) (b := wIdx4 1) (c := wIdx4 7)
-      (by decide) (by decide) (by decide)
-      elemSym4_9_1_in_span reach4_1_7
-  have hcomm1 : DyadicLieSpan Gen4 (matComm (L4 1) (elemSym (wIdx4 9) (wIdx4 7))) :=
-    DyadicLieSpan.comm (L4_in_span 1) hsym_9_7
-  have hcomm2 : DyadicLieSpan Gen4
-      (matComm (matComm (L4 1) (elemSym (wIdx4 9) (wIdx4 7))) (elemSym (wIdx4 9) (wIdx4 7))) :=
-    DyadicLieSpan.comm hcomm1 hsym_9_7
-  have hreach_9_7 : DyadicSkewReach Gen4 (wIdx4 9) (wIdx4 7) := by
-    first
-    | have heq : matComm (matComm (L4 1) (elemSym (wIdx4 9) (wIdx4 7)))
-          (elemSym (wIdx4 9) (wIdx4 7)) =
-          matSmul (Int.ofNat (2 ^ 2)) (elemSkew (wIdx4 9) (wIdx4 7)) := by
-        funext i j; revert i j; decide
-      rw [heq] at hcomm2
-      exact ⟨2, hcomm2⟩
-    | have heq : matComm (matComm (L4 1) (elemSym (wIdx4 9) (wIdx4 7)))
-          (elemSym (wIdx4 9) (wIdx4 7)) =
-          matSmul (-1) (matSmul (Int.ofNat (2 ^ 2)) (elemSkew (wIdx4 9) (wIdx4 7))) := by
-        funext i j; revert i j; decide
-      have hpos : DyadicLieSpan Gen4
-          (matSmul (Int.ofNat (2 ^ 2)) (elemSkew (wIdx4 9) (wIdx4 7))) := by
-        have hneg := DyadicLieSpan.smul (-1) hcomm2
-        rw [heq] at hneg
-        have hclean : matSmul (-1)
-            (matSmul (-1) (matSmul (Int.ofNat (2 ^ 2)) (elemSkew (wIdx4 9) (wIdx4 7)))) =
-            matSmul (Int.ofNat (2 ^ 2)) (elemSkew (wIdx4 9) (wIdx4 7)) := by
-          funext i j; dsimp only [matSmul]; omega
-        rw [hclean] at hneg
-        exact hneg
-      exact ⟨2, hpos⟩
-  have hsym_7_1 : DyadicLieSpan Gen4 (elemSym (wIdx4 7) (wIdx4 1)) :=
-    dyadic_sym_transport_left (a := wIdx4 9) (b := wIdx4 1) (c := wIdx4 7)
-      (by decide) (by decide) (by decide)
-      elemSym4_9_1_in_span hreach_9_7
-  have hsym_7_12 : DyadicLieSpan Gen4 (elemSym (wIdx4 7) (wIdx4 12)) :=
-    dyadic_sym_transport (a := wIdx4 7) (b := wIdx4 1) (c := wIdx4 12)
-      (by decide) (by decide) (by decide)
-      hsym_7_1 reach4_1_12
-  exact dyadic_reach_of_two_sym (a := wIdx4 9) (b := wIdx4 7) (c := wIdx4 12)
-    (by decide) (by decide) (by decide)
-    hsym_9_7 hsym_7_12
+/-- Присоединение нижней экваториальной точки `eqLowIdx n` к нижнему полукубу. -/
+theorem equator_low_skew_edge {n : Nat} (hn : 4 ≤ n)
+    (hdiag_low : ∀ a b : WorkIdx n, a ≠ b →
+      DyadicLieSpan (CompressedGen (cubicCochainGe4 (n + 1)))
+        (elemDiag (embedLower a) (embedLower b))) :
+    DyadicLieSpan (CompressedGen (cubicCochainGe4 (n + 1)))
+      (elemSkew (eqLowIdx n (by omega : 0 < n))
+        (embedLower (lastLowWorkIdx n (by omega : 2 ≤ n)))) := by
+  have hn2 : 2 ≤ n := by omega
+  have hpow : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+  let L0 := compressedL (cubicCochainGe4 (n + 1)) ⟨0, Nat.zero_lt_succ n⟩
+  let e := eqLowIdx n (by omega : 0 < n)
+  let vW := lastLowWorkIdx n hn2
+  let wW : WorkIdx n := lowIdxOf n 0 (by dsimp only [workDim]; omega)
+  let uW : WorkIdx n := lowIdxOf n 2 (by dsimp only [workDim]; omega)
+  let v := embedLower vW
+  let w := embedLower wW
+  let u := embedLower uW
+  have he : e.val = 2 ^ n - 2 := rfl
+  have hv : v.val = 2 ^ n - 3 := rfl
+  have hw : w.val = 0 := rfl
+  have hu : u.val = 2 := rfl
+  have hev : e ≠ v := fun h => by have h1 := congrArg Fin.val h; rw [he, hv] at h1; omega
+  have hew : e ≠ w := fun h => by have h1 := congrArg Fin.val h; rw [he, hw] at h1; omega
+  have heu : e ≠ u := fun h => by have h1 := congrArg Fin.val h; rw [he, hu] at h1; omega
+  have hvw : v ≠ w := fun h => by have h1 := congrArg Fin.val h; rw [hv, hw] at h1; omega
+  have hvu : v ≠ u := fun h => by have h1 := congrArg Fin.val h; rw [hv, hu] at h1; omega
+  have hwu : w ≠ u := fun h => by have h1 := congrArg Fin.val h; rw [hw, hu] at h1; omega
+  obtain ⟨_, c, hc2, hL_ev, hL_ve⟩ := compressedL_zero_eqLow_iff hn2 v
+  have hx0 : ((1 <<< 0) ^^^ 1) = 0 := rfl
+  have hx2 : ((1 <<< 0) ^^^ 3) = 2 := rfl
+  have hL_wu : L0 w u = 0 := compressedL_zero_eq_zero_of_xor_ne w u (fun h => by
+    rw [hu, hw] at h
+    change ((1 <<< 0) ^^^ 3) = 1 at h
+    rw [hx2] at h; omega)
+  have hL_uw : L0 u w = 0 := compressedL_zero_eq_zero_of_xor_ne u w (fun h => by
+    rw [hw, hu] at h
+    change ((1 <<< 0) ^^^ 1) = 3 at h
+    rw [hx0] at h; omega)
+  have hL0 : DyadicLieSpan (CompressedGen (cubicCochainGe4 (n + 1))) L0 :=
+    DyadicLieSpan.of_gen (CompressedGen.left ⟨0, Nat.zero_lt_succ n⟩)
+  have hd_vw := hdiag_low vW wW (fun h => hvw (congrArg embedLower h))
+  have hd_vu := hdiag_low vW uW (fun h => hvu (congrArg embedLower h))
+  have hcomm := DyadicLieSpan.comm (DyadicLieSpan.comm hL0 hd_vw) hd_vu
+  rw [double_comm_pivot_extract L0 e v w u c hev hew heu hvw hvu hwu
+      hL_ev hL_ve
+      (fun z hz => (compressedL_zero_eqLow_iff hn2 z).1 hz |>.2)
+      (fun z hz => (compressedL_zero_eqLow_iff hn2 z).1 hz |>.1)
+      hL_wu hL_uw] at hcomm
+  have hsym : DyadicLieSpan (CompressedGen (cubicCochainGe4 (n + 1))) (elemSym e v) :=
+    dyadic_of_unit_smul hc2 hcomm
+  have hskew := DyadicLieSpan.comm hsym hd_vu
+  rw [matComm_elemSym_elemDiag_single e v u hev heu hvu] at hskew
+  exact hskew
 
+/-- Присоединение верхней экваториальной точки `eqHighIdx n` к верхнему полукубу. -/
+theorem equator_high_skew_edge {n : Nat} (hn : 4 ≤ n)
+    (hdiag_high : ∀ a b : WorkIdx n, a ≠ b →
+      DyadicLieSpan (CompressedGen (cubicCochainGe4 (n + 1)))
+        (elemDiag (embedUpper a) (embedUpper b))) :
+    DyadicLieSpan (CompressedGen (cubicCochainGe4 (n + 1)))
+      (elemSkew (eqHighIdx n (by omega : 0 < n))
+        (embedUpper (firstHighWorkIdx n (by omega : 2 ≤ n)))) := by
+  have hn2 : 2 ≤ n := by omega
+  have hpow : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+  let L0 := compressedL (cubicCochainGe4 (n + 1)) ⟨0, Nat.zero_lt_succ n⟩
+  let e := eqHighIdx n (by omega : 0 < n)
+  let vW := firstHighWorkIdx n hn2
+  let wW : WorkIdx n := lowIdxOf n 2 (by dsimp only [workDim]; omega)
+  let uW : WorkIdx n := lowIdxOf n 4 (by dsimp only [workDim]; omega)
+  let v := embedUpper vW
+  let w := embedUpper wW
+  let u := embedUpper uW
+  have he : e.val = 2 ^ n - 1 := rfl
+  have hv : v.val = 2 ^ n := rfl
+  have hw : w.val = 2 ^ n + 2 := rfl
+  have hu : u.val = 2 ^ n + 4 := rfl
+  have hev : e ≠ v := fun h => by have h1 := congrArg Fin.val h; rw [he, hv] at h1; omega
+  have hew : e ≠ w := fun h => by have h1 := congrArg Fin.val h; rw [he, hw] at h1; omega
+  have heu : e ≠ u := fun h => by have h1 := congrArg Fin.val h; rw [he, hu] at h1; omega
+  have hvw : v ≠ w := fun h => by have h1 := congrArg Fin.val h; rw [hv, hw] at h1; omega
+  have hvu : v ≠ u := fun h => by have h1 := congrArg Fin.val h; rw [hv, hu] at h1; omega
+  have hwu : w ≠ u := fun h => by have h1 := congrArg Fin.val h; rw [hw, hu] at h1; omega
+  obtain ⟨c, hc2, hL_ev, hL_ve⟩ := compressedL_zero_eqHigh_diag hn2
+  have hxor_u : ((1 <<< 0) ^^^ (2 ^ n + 5)) = 2 ^ n + 4 := by
+    have ha4 := add_two_pow_eq_xor (n := n) (y := 4) (by omega : 4 < 2 ^ n)
+    have ha5 := add_two_pow_eq_xor (n := n) (y := 5) (by omega : 5 < 2 ^ n)
+    have hx5 : ((1 <<< 0) ^^^ 5) = 4 := rfl
+    have h45 : (1 <<< 0) ^^^ (5 ^^^ 2 ^ n) = 4 ^^^ 2 ^ n := by
+      rw [← Nat.xor_assoc, hx5]
+    rw [Nat.add_comm (2 ^ n) 5, Nat.add_comm (2 ^ n) 4, ← ha5, ← ha4, h45]
+  have hxor_w : ((1 <<< 0) ^^^ (2 ^ n + 3)) = 2 ^ n + 2 := by
+    have ha2 := add_two_pow_eq_xor (n := n) (y := 2) (by omega : 2 < 2 ^ n)
+    have ha3 := add_two_pow_eq_xor (n := n) (y := 3) (by omega : 3 < 2 ^ n)
+    have hx3 : ((1 <<< 0) ^^^ 3) = 2 := rfl
+    have h23 : (1 <<< 0) ^^^ (3 ^^^ 2 ^ n) = 2 ^^^ 2 ^ n := by
+      rw [← Nat.xor_assoc, hx3]
+    rw [Nat.add_comm (2 ^ n) 3, Nat.add_comm (2 ^ n) 2, ← ha3, ← ha2, h23]
+  have hL_wu : L0 w u = 0 := compressedL_zero_eq_zero_of_xor_ne w u (fun h => by
+    rw [hu, hw] at h
+    have hu1 : 2 ^ n + 4 + 1 = 2 ^ n + 5 := by omega
+    rw [hu1, hxor_u] at h; omega)
+  have hL_uw : L0 u w = 0 := compressedL_zero_eq_zero_of_xor_ne u w (fun h => by
+    rw [hw, hu] at h
+    have hw1 : 2 ^ n + 2 + 1 = 2 ^ n + 3 := by omega
+    rw [hw1, hxor_w] at h; omega)
+  have hL0 : DyadicLieSpan (CompressedGen (cubicCochainGe4 (n + 1))) L0 :=
+    DyadicLieSpan.of_gen (CompressedGen.left ⟨0, Nat.zero_lt_succ n⟩)
+  have hd_vw := hdiag_high vW wW (fun h => hvw (congrArg embedUpper h))
+  have hd_vu := hdiag_high vW uW (fun h => hvu (congrArg embedUpper h))
+  have hcomm := DyadicLieSpan.comm (DyadicLieSpan.comm hL0 hd_vw) hd_vu
+  rw [double_comm_pivot_extract L0 e v w u c hev hew heu hvw hvu hwu
+      hL_ev hL_ve
+      (fun z hz => (compressedL_zero_eqHigh_off hn2 z hz).2)
+      (fun z hz => (compressedL_zero_eqHigh_off hn2 z hz).1)
+      hL_wu hL_uw] at hcomm
+  have hsym : DyadicLieSpan (CompressedGen (cubicCochainGe4 (n + 1))) (elemSym e v) :=
+    dyadic_of_unit_smul hc2 hcomm
+  have hskew := DyadicLieSpan.comm hsym hd_vu
+  rw [matComm_elemSym_elemDiag_single e v u hev heu hvu] at hskew
+  exact hskew
 
-private theorem reach4_9_1 : DyadicSkewReach Gen4 (wIdx4 9) (wIdx4 1) :=
-  dyadic_reach_trans gen4_nonempty reach4_9_12 (dyadic_reach_symm reach4_1_12)
-
-private theorem elemSym4_13_7 : DyadicLieSpan Gen4 (elemSym (wIdx4 13) (wIdx4 7)) :=
-  dyadic_sym_transport_left (a := wIdx4 9) (b := wIdx4 7) (c := wIdx4 13)
-    (by decide) (by decide) (by decide) elemSym4_9_7_in_span
-    (dyadic_reach_trans gen4_nonempty reach4_9_12 (dyadic_reach_symm reach4_13_12))
-
-private theorem reach4_8_13 : DyadicSkewReach Gen4 (wIdx4 8) (wIdx4 13) :=
-  dyadic_reach_of_sym_L_pole_same (@cubicCochain 4 (by decide)) 0
-    (wIdx4 7) (wIdx4 13) (wIdx4 8) 1 (Or.inl rfl)
-    (by rw [elemSym_symm]; exact elemSym4_13_7) (by decide) (by decide) (by decide) (by decide)
-
-private theorem reach4_5_12 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 12) :=
-  dyadic_reach_trans gen4_nonempty reach4_5_8
-    (dyadic_reach_trans gen4_nonempty reach4_8_13 reach4_13_12)
-
-private theorem reach4_11_12 : DyadicSkewReach Gen4 (wIdx4 11) (wIdx4 12) := by
-  have hsym_11_5 : DyadicLieSpan Gen4 (elemSym (wIdx4 11) (wIdx4 5)) :=
-    dyadic_sym_transport (a := wIdx4 11) (b := wIdx4 12) (c := wIdx4 5)
-      (by decide) (by decide) (by decide)
-      elemSym4_11_12_in_span (dyadic_reach_symm reach4_5_12)
-  exact dyadic_reach_of_two_sym (a := wIdx4 11) (b := wIdx4 5) (c := wIdx4 12)
-    (by decide) (by decide) (by decide) hsym_11_5 elemSym4_5_12_in_span
-
-private theorem elemSym4_1_13 : DyadicLieSpan Gen4 (elemSym (wIdx4 1) (wIdx4 13)) :=
-  dyadic_sym_transport_left (a := wIdx4 7) (b := wIdx4 13) (c := wIdx4 1)
-    (by decide) (by decide) (by decide)
-    (by rw [elemSym_symm]; exact elemSym4_13_7)
-    (dyadic_reach_trans gen4_nonempty reach4_7_12 (dyadic_reach_symm reach4_1_12))
-
-private theorem reach4_2_13 : DyadicSkewReach Gen4 (wIdx4 2) (wIdx4 13) :=
-  dyadic_reach_of_sym_L_pole_same (@cubicCochain 4 (by decide)) 0
-    (wIdx4 1) (wIdx4 13) (wIdx4 2) 1 (Or.inl rfl)
-    elemSym4_1_13 (by decide) (by decide) (by decide) (by decide)
-
-private theorem elemSym4_3_13 : DyadicLieSpan Gen4 (elemSym (wIdx4 3) (wIdx4 13)) :=
-  dyadic_sym_transport_left (a := wIdx4 1) (b := wIdx4 13) (c := wIdx4 3)
-    (by decide) (by decide) (by decide) elemSym4_1_13 reach4_1_3
-
-private theorem reach4_4_13 : DyadicSkewReach Gen4 (wIdx4 4) (wIdx4 13) :=
-  dyadic_reach_of_sym_L_pole_same (@cubicCochain 4 (by decide)) 0
-    (wIdx4 3) (wIdx4 13) (wIdx4 4) 1 (Or.inl rfl)
-    elemSym4_3_13 (by decide) (by decide) (by decide) (by decide)
-
-private theorem elemSym4_9_13 : DyadicLieSpan Gen4 (elemSym (wIdx4 9) (wIdx4 13)) :=
-  dyadic_sym_transport_left (a := wIdx4 1) (b := wIdx4 13) (c := wIdx4 9)
-    (by decide) (by decide) (by decide) elemSym4_1_13 (dyadic_reach_symm reach4_9_1)
-
-private theorem reach4_10_13 : DyadicSkewReach Gen4 (wIdx4 10) (wIdx4 13) :=
-  dyadic_reach_of_sym_L_pole_same (@cubicCochain 4 (by decide)) 0
-    (wIdx4 9) (wIdx4 13) (wIdx4 10) 1 (Or.inl rfl)
-    elemSym4_9_13 (by decide) (by decide) (by decide) (by decide)
-
-private theorem elemSym4_2_13 : DyadicLieSpan Gen4 (elemSym (wIdx4 2) (wIdx4 13)) :=
-  dyadic_sym_transport_left (a := wIdx4 1) (b := wIdx4 13) (c := wIdx4 2)
-    (by decide) (by decide) (by decide) elemSym4_1_13
-    (dyadic_reach_trans gen4_nonempty reach4_1_12
-      (dyadic_reach_trans gen4_nonempty (dyadic_reach_symm reach4_13_12)
-        (dyadic_reach_symm reach4_2_13)))
-
-private theorem elemSym4_2_12 : DyadicLieSpan Gen4 (elemSym (wIdx4 2) (wIdx4 12)) :=
-  dyadic_sym_transport (a := wIdx4 2) (b := wIdx4 13) (c := wIdx4 12)
-    (by decide) (by decide) (by decide) elemSym4_2_13 reach4_13_12
-
-private theorem reach4_0_12 : DyadicSkewReach Gen4 (wIdx4 0) (wIdx4 12) :=
-  dyadic_reach_of_sym_L_pole_same (@cubicCochain 4 (by decide)) 1
-    (wIdx4 2) (wIdx4 12) (wIdx4 0) 1 (Or.inl rfl)
-    elemSym4_2_12 (by decide) (by decide) (by decide) (by decide)
-
-theorem reach4_all (u v : WorkIdx 4) : DyadicSkewReach Gen4 u v := by
-  have to12 : ∀ x : WorkIdx 4, DyadicSkewReach Gen4 x (wIdx4 12) := by
-    intro x
-    have hlt := x.isLt
-    dsimp only [wIdx4]
-    match hval : x.val with
-    | 0 =>
-      have hx : x = ⟨0, by decide⟩ := Fin.ext hval
-      rw [hx]; exact reach4_0_12
-    | 1 =>
-      have hx : x = ⟨1, by decide⟩ := Fin.ext hval
-      rw [hx]; exact reach4_1_12
-    | 2 =>
-      have hx : x = ⟨2, by decide⟩ := Fin.ext hval
-      rw [hx]; exact dyadic_reach_trans gen4_nonempty reach4_2_13 reach4_13_12
-    | 3 =>
-      have hx : x = ⟨3, by decide⟩ := Fin.ext hval
-      rw [hx]; exact reach4_3_12
-    | 4 =>
-      have hx : x = ⟨4, by decide⟩ := Fin.ext hval
-      rw [hx]; exact dyadic_reach_trans gen4_nonempty reach4_4_13 reach4_13_12
-    | 5 =>
-      have hx : x = ⟨5, by decide⟩ := Fin.ext hval
-      rw [hx]; exact reach4_5_12
-    | 6 =>
-      have hx : x = ⟨6, by decide⟩ := Fin.ext hval
-      rw [hx]; exact reach4_6_12
-    | 7 =>
-      have hx : x = ⟨7, by decide⟩ := Fin.ext hval
-      rw [hx]; exact reach4_7_12
-    | 8 =>
-      have hx : x = ⟨8, by decide⟩ := Fin.ext hval
-      rw [hx]; exact dyadic_reach_trans gen4_nonempty reach4_8_13 reach4_13_12
-    | 9 =>
-      have hx : x = ⟨9, by decide⟩ := Fin.ext hval
-      rw [hx]; exact reach4_9_12
-    | 10 =>
-      have hx : x = ⟨10, by decide⟩ := Fin.ext hval
-      rw [hx]; exact dyadic_reach_trans gen4_nonempty reach4_10_13 reach4_13_12
-    | 11 =>
-      have hx : x = ⟨11, by decide⟩ := Fin.ext hval
-      rw [hx]; exact reach4_11_12
-    | 12 =>
-      have hx : x = ⟨12, by decide⟩ := Fin.ext hval
-      rw [hx]; exact dyadic_reach_refl gen4_nonempty _
-    | 13 =>
-      have hx : x = ⟨13, by decide⟩ := Fin.ext hval
-      rw [hx]; exact reach4_13_12
-    | k + 14 =>
-      rw [hval] at hlt
-      dsimp only [workDim] at hlt
-      omega
-  exact dyadic_reach_trans gen4_nonempty (to12 u) (dyadic_reach_symm (to12 v))
-
--- === [TRANSPORT-BLOCK 6I-3 END] ===
+-- === [TRANSPORT-BLOCK 7.8F END] ===
 
 end CliffordOdd.SkewTransport
+
