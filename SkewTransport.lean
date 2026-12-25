@@ -3129,6 +3129,24 @@ theorem equator_low_skew_edge {n : Nat} (hn : 4 ≤ n)
   have hvu : v ≠ u := fun h => by have h1 := congrArg Fin.val h; rw [hv, hu] at h1; omega
   have hwu : w ≠ u := fun h => by have h1 := congrArg Fin.val h; rw [hw, hu] at h1; omega
   obtain ⟨_, c, hc2, hL_ev, hL_ve⟩ := compressedL_zero_eqLow_iff hn2 v
+  have hxor_v : ((1 <<< 0) ^^^ (v.val + 1)) = e.val + 1 := by
+    have hx := one_xor_two_pow_sub_one hn2
+    have hinv : (1 <<< 0) ^^^ (2 ^ n - 2) = 2 ^ n - 1 := by
+      rw [← hx, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+    rw [hv, he]
+    have hv1 : 2 ^ n - 3 + 1 = 2 ^ n - 2 := by omega
+    have he1 : 2 ^ n - 2 + 1 = 2 ^ n - 1 := by omega
+    rw [hv1, he1, hinv]
+  have hcol_v : ∀ z : WorkIdx (n + 1), z ≠ e → L0 z v = 0 := fun z hz =>
+    compressedL_zero_eq_zero_of_xor_ne z v (fun h => by
+      rw [hxor_v] at h
+      exact hz (Fin.ext (by omega)))
+  have hrow_v : ∀ z : WorkIdx (n + 1), z ≠ e → L0 v z = 0 := fun z hz =>
+    compressedL_zero_eq_zero_of_xor_ne v z (fun h => by
+      have hinv : z.val + 1 = (1 <<< 0) ^^^ (v.val + 1) := by
+        rw [← h, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+      rw [hxor_v] at hinv
+      exact hz (Fin.ext (by omega)))
   have hx0 : ((1 <<< 0) ^^^ 1) = 0 := rfl
   have hx2 : ((1 <<< 0) ^^^ 3) = 2 := rfl
   have hL_wu : L0 w u = 0 := compressedL_zero_eq_zero_of_xor_ne w u (fun h => by
@@ -3145,10 +3163,7 @@ theorem equator_low_skew_edge {n : Nat} (hn : 4 ≤ n)
   have hd_vu := hdiag_low vW uW (fun h => hvu (congrArg embedLower h))
   have hcomm := DyadicLieSpan.comm (DyadicLieSpan.comm hL0 hd_vw) hd_vu
   rw [double_comm_pivot_extract L0 e v w u c hev hew heu hvw hvu hwu
-      hL_ev hL_ve
-      (fun z hz => (compressedL_zero_eqLow_iff hn2 z).1 hz |>.2)
-      (fun z hz => (compressedL_zero_eqLow_iff hn2 z).1 hz |>.1)
-      hL_wu hL_uw] at hcomm
+      hL_ev hL_ve hcol_v hrow_v hL_wu hL_uw] at hcomm
   have hsym : DyadicLieSpan (CompressedGen (cubicCochainGe4 (n + 1))) (elemSym e v) :=
     dyadic_of_unit_smul hc2 hcomm
   have hskew := DyadicLieSpan.comm hsym hd_vu
@@ -3174,9 +3189,9 @@ theorem equator_high_skew_edge {n : Nat} (hn : 4 ≤ n)
   let w := embedUpper wW
   let u := embedUpper uW
   have he : e.val = 2 ^ n - 1 := rfl
-  have hv : v.val = 2 ^ n := rfl
-  have hw : w.val = 2 ^ n + 2 := rfl
-  have hu : u.val = 2 ^ n + 4 := rfl
+  have hv : v.val = 2 ^ n := by dsimp only [v, embedUpper, vW, firstHighWorkIdx]; exact Nat.zero_add _
+  have hw : w.val = 2 ^ n + 2 := by dsimp only [w, embedUpper, wW, lowIdxOf]; omega
+  have hu : u.val = 2 ^ n + 4 := by dsimp only [u, embedUpper, uW, lowIdxOf]; omega
   have hev : e ≠ v := fun h => by have h1 := congrArg Fin.val h; rw [he, hv] at h1; omega
   have hew : e ≠ w := fun h => by have h1 := congrArg Fin.val h; rw [he, hw] at h1; omega
   have heu : e ≠ u := fun h => by have h1 := congrArg Fin.val h; rw [he, hu] at h1; omega
@@ -3184,6 +3199,23 @@ theorem equator_high_skew_edge {n : Nat} (hn : 4 ≤ n)
   have hvu : v ≠ u := fun h => by have h1 := congrArg Fin.val h; rw [hv, hu] at h1; omega
   have hwu : w ≠ u := fun h => by have h1 := congrArg Fin.val h; rw [hw, hu] at h1; omega
   obtain ⟨c, hc2, hL_ev, hL_ve⟩ := compressedL_zero_eqHigh_diag hn2
+  have hxor_v : ((1 <<< 0) ^^^ (v.val + 1)) = e.val + 1 := by
+    have hx := one_xor_two_pow hn2
+    have hinv : (1 <<< 0) ^^^ (2 ^ n + 1) = 2 ^ n := by
+      rw [← hx, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+    rw [hv, he]
+    have he1 : 2 ^ n - 1 + 1 = 2 ^ n := by omega
+    rw [he1, hinv]
+  have hcol_v : ∀ z : WorkIdx (n + 1), z ≠ e → L0 z v = 0 := fun z hz =>
+    compressedL_zero_eq_zero_of_xor_ne z v (fun h => by
+      rw [hxor_v] at h
+      exact hz (Fin.ext (by omega)))
+  have hrow_v : ∀ z : WorkIdx (n + 1), z ≠ e → L0 v z = 0 := fun z hz =>
+    compressedL_zero_eq_zero_of_xor_ne v z (fun h => by
+      have hinv : z.val + 1 = (1 <<< 0) ^^^ (v.val + 1) := by
+        rw [← h, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+      rw [hxor_v] at hinv
+      exact hz (Fin.ext (by omega)))
   have hxor_u : ((1 <<< 0) ^^^ (2 ^ n + 5)) = 2 ^ n + 4 := by
     have ha4 := add_two_pow_eq_xor (n := n) (y := 4) (by omega : 4 < 2 ^ n)
     have ha5 := add_two_pow_eq_xor (n := n) (y := 5) (by omega : 5 < 2 ^ n)
@@ -3212,10 +3244,7 @@ theorem equator_high_skew_edge {n : Nat} (hn : 4 ≤ n)
   have hd_vu := hdiag_high vW uW (fun h => hvu (congrArg embedUpper h))
   have hcomm := DyadicLieSpan.comm (DyadicLieSpan.comm hL0 hd_vw) hd_vu
   rw [double_comm_pivot_extract L0 e v w u c hev hew heu hvw hvu hwu
-      hL_ev hL_ve
-      (fun z hz => (compressedL_zero_eqHigh_off hn2 z hz).2)
-      (fun z hz => (compressedL_zero_eqHigh_off hn2 z hz).1)
-      hL_wu hL_uw] at hcomm
+      hL_ev hL_ve hcol_v hrow_v hL_wu hL_uw] at hcomm
   have hsym : DyadicLieSpan (CompressedGen (cubicCochainGe4 (n + 1))) (elemSym e v) :=
     dyadic_of_unit_smul hc2 hcomm
   have hskew := DyadicLieSpan.comm hsym hd_vu
@@ -3225,4 +3254,3 @@ theorem equator_high_skew_edge {n : Nat} (hn : 4 ≤ n)
 -- === [TRANSPORT-BLOCK 7.8F END] ===
 
 end CliffordOdd.SkewTransport
-
