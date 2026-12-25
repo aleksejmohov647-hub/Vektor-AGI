@@ -2862,17 +2862,17 @@ private theorem mul_zero_sub_zero (c : Int) : c * ((0 : Int) - 0) = 0 := by
   have h : (0 : Int) - 0 = 0 := by omega
   rw [h, Int.mul_zero]
 
-/-- Если вершина `v` имеет в матрице `X` единственного соседа `e` с симметричным весом `c`
-    (`X e v = c`, `X v e = c`, а для всех `z ≠ e` выполнено `X z v = 0 ∧ X v z = 0`),
-    и третья вершина `w` не связана с `v` (`w ≠ e`, `w ≠ v`, `X w w = 0`),
-    то `[X, elemDiag v w] p q = c * elemSkew e v p q`. -/
+/-- Если симметричная матрица `X` (`X i j = X j i`) на вершине `v` имеет единственного
+    соседа `e` с весом `c` (`X e v = c`, `X z v = 0` при `z ≠ e`), а третья вершина `w`
+    не равна `e` и `v`, то `[X, elemDiag v w] p q = c * elemSkew e v p q`. -/
 theorem comm_isolated_edge_elemDiag {m : Nat} (X : Mat m) (e v w : Fin m) (c : Int)
     (hev : e ≠ v) (hwe : w ≠ e) (hwv : w ≠ v)
-    (hX_ev : X e v = c) (hX_ve : X v e = c)
-    (hX_col : ∀ z : Fin m, z ≠ e → X z v = 0)
-    (hX_row : ∀ z : Fin m, z ≠ e → X v z = 0)
-    (hX_ww : X w w = 0) :
+    (hX_sym : ∀ i j : Fin m, X i j = X j i)
+    (hX_ev : X e v = c)
+    (hX_col : ∀ z : Fin m, z ≠ e → X z v = 0) :
     matComm X (elemDiag v w) = fun p q => c * elemSkew e v p q := by
+  have hX_ve : X v e = c := (hX_sym v e).trans hX_ev
+  have hX_row : ∀ z : Fin m, z ≠ e → X v z = 0 := fun z hz => (hX_sym v z).trans (hX_col z hz)
   funext p q
   rw [matComm_elemDiag_apply]
   dsimp only [elemSkew, matSub, elemE]
@@ -2886,13 +2886,14 @@ theorem comm_isolated_edge_elemDiag {m : Nat} (X : Mat m) (e v w : Fin m) (c : I
     by_cases hpw : p = w
     · have hpv : p ≠ v := fun h => hwv (hpw.symm.trans h)
       rw [ite_eq_right hpv, ite_eq_left hpw]
-      have hww : X p q = 0 := by rw [hpw, hqw]; exact hX_ww
-      rw [hww]; omega
+      have hsym_w : X p w = X w q := by rw [hpw, hqw]
+      rw [hsym_w]; omega
     · rw [ite_eq_right hpw]
       by_cases hpv : p = v
       · rw [ite_eq_left hpv]
-        have hvq : X v q = 0 := hX_row q hqe
-        rw [hvq]; omega
+        have hp_w : X p w = 0 := by rw [hpv]; exact hX_row w hwe
+        have hv_q : X v q = 0 := hX_row q hqe
+        rw [hp_w, hv_q]; omega
       · rw [ite_eq_right hpv]; omega
   · rw [ite_eq_right hqw]
     by_cases hpw : p = w
@@ -2904,8 +2905,9 @@ theorem comm_isolated_edge_elemDiag {m : Nat} (X : Mat m) (e v w : Fin m) (c : I
           mul_zero_sub_zero]
       by_cases hqv : q = v
       · rw [ite_eq_left hqv]
-        have hpv0 : X p v = 0 := hX_col p hpe
-        rw [hpv0]; omega
+        have hp_v : X p v = 0 := hX_col p hpe
+        have hw_q : X w q = 0 := by rw [hqv]; exact hX_col w hwe
+        rw [hp_v, hw_q]; omega
       · rw [ite_eq_right hqv]; omega
     · rw [ite_eq_right hpw]
       by_cases hqv : q = v
@@ -2949,6 +2951,3 @@ theorem comm_isolated_edge_elemDiag {m : Nat} (X : Mat m) (e v w : Fin m) (c : I
 -- === [TRANSPORT-BLOCK 7.8D END] ===
 
 end CliffordOdd.SkewTransport
-
-
-
