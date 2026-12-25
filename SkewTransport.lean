@@ -3141,10 +3141,16 @@ private theorem reach4_5_6 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 6) := by
   have hskew_5_6 : DyadicLieSpan Gen4 (elemSkew (wIdx4 5) (wIdx4 6)) := by
     have hc := DyadicLieSpan.comm hsym_5_13 hskew_13_6
     have hval : matComm (elemSym (wIdx4 5) (wIdx4 13)) (elemSkew (wIdx4 13) (wIdx4 6)) =
-        elemSkew (wIdx4 5) (wIdx4 6) := by
+        matSmul (-1) (elemSkew (wIdx4 5) (wIdx4 6)) := by
       funext i j; revert i j; decide
     rw [hval] at hc
-    exact hc
+    have hpos : matSmul (-1) (matSmul (-1) (elemSkew (wIdx4 5) (wIdx4 6))) =
+        elemSkew (wIdx4 5) (wIdx4 6) := by
+      funext i j; dsimp only [matSmul]; change (-1 : Int) * ((-1 : Int) * _) = _; omega
+    have hc2 := DyadicLieSpan.smul (-1) hc
+    rw [hpos] at hc2
+    exact hc2
+
   refine ⟨0, ?_⟩
   have h1 : matSmul (Int.ofNat (2 ^ 0)) (elemSkew (wIdx4 5) (wIdx4 6)) =
       elemSkew (wIdx4 5) (wIdx4 6) := by
