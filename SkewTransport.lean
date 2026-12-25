@@ -3739,7 +3739,112 @@ theorem comm_R_zero_liftUpper_of_avoid_first {n : Nat} (hn : 4 ≤ n)
     · have hp_le : p.val ≤ 2 ^ n - 2 := by omega
       exact (compressedR_upper_lowerHalf_zero ⟨0, by omega⟩ i p hp_le).2
 
--- === [TRANSPORT-BLOCK 7.9C END] ===
+-- === ===
+
+namespace CliffordOdd.SkewTransport
+
+-- === [TRANSPORT-BLOCK 7.9D START: Склейка всех 2^{n+1}-2 вершин W_{n+1} из полукубов и экватора] ===
+
+/-- Любая вершина `x : WorkIdx (n + 1)` лежит либо в нижнем полукубе (`embedLower u`),
+    либо на нижней экваториальной точке (`eqLowIdx n`), либо на верхней экваториальной
+    точке (`eqHighIdx n`), либо в верхнем полукубе (`embedUpper u`). -/
+theorem workIdx_succ_cases {n : Nat} (hn : 2 ≤ n) (x : WorkIdx (n + 1)) :
+    (∃ u : WorkIdx n, x = embedLower u) ∨
+    x = eqLowIdx n (by omega : 0 < n) ∨
+    x = eqHighIdx n (by omega : 0 < n) ∨
+    (∃ u : WorkIdx n, x = embedUpper u) := by
+  have hpow : 4 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+  have hdim : workDim (n + 1) = 2 ^ n + 2 ^ n - 2 := by
+    dsimp only [workDim]; rw [Nat.pow_succ, Nat.mul_two]
+  by_cases h1 : x.val < 2 ^ n - 2
+  · exact Or.inl ⟨⟨x.val, h1⟩, Fin.ext rfl⟩
+  · by_cases h2 : x.val = 2 ^ n - 2
+    · exact Or.inr (Or.inl (Fin.ext h2))
+    · by_cases h3 : x.val = 2 ^ n - 1
+      · exact Or.inr (Or.inr (Or.inl (Fin.ext h3)))
+      · have hx := x.isLt
+        have hd := hdim
+        refine Or.inr (Or.inr (Or.inr ⟨⟨x.val - 2 ^ n, ?_⟩, Fin.ext ?_⟩))
+        · dsimp only [workDim]; omega
+        · change x.val = (x.val - 2 ^ n) + 2 ^ n; omega
+
+/-- Непустота множества генераторов `CompressedGen (cubicCochainGe4 m)` при `1 ≤ m`. -/
+theorem compressedGen_ge4_nonempty {m : Nat} (hm : 1 ≤ m) :
+    ∃ G : Mat (workDim m), CompressedGen (cubicCochainGe4 m) G :=
+  ⟨compressedL (cubicCochainGe4 m) ⟨0, hm⟩, CompressedGen.left ⟨0, hm⟩⟩
+
+private theorem dyadic_reach_of_unit {m : Nat} (Gen : Mat (workDim m) → Prop)
+    {u v : WorkIdx m} (h : DyadicLieSpan Gen (elemSkew u v)) :
+    DyadicSkewReach Gen u v :=
+  ⟨0, by
+    have h1 : matSmul (Int.ofNat (2 ^ 0)) (elemSkew u v) = elemSkew u v := by
+      funext p q; dsimp only [matSmul]; change (1 : Int) * _ = _; omega
+    rw [h1]; exact h⟩
+
+/-- **Теорема полной склейки слоя $W_{n+1}$ (`n ≥ 4`):**
+    если нижний полукуб `embedLower` и верхний полукуб `embedUpper` связны внутри себя
+    в графе `DyadicSkewReach (CompressedGen (cubicCochainGe4 (n + 1)))` и на обоих
+    полукубах присутствуют картановские диагонали `elemDiag`,
+    то **любые две вершины `x, y : WorkIdx (n + 1)`** достижимы друг из друга. -/
+theorem reach_succ_of_halves_and_diag {n : Nat} (hn : 4 ≤ n)
+    (hlow_conn : ∀ u v : WorkIdx n,
+      DyadicSkewReach (CompressedGen (cubicCochainGe4 (n + 1)))
+        (embedLower u) (embedLower v))
+    (hhigh_conn : ∀ u v : WorkIdx n,
+      DyadicSkewReach (CompressedGen (cubicCochainGe4 (n + 1)))
+        (embedUpper u) (embedUpper v))
+    (hdiag_low : ∀ a b : WorkIdx n, a ≠ b →
+      DyadicLieSpan (CompressedGen (cubicCochainGe4 (n + 1)))
+        (elemDiag (embedLower a) (embedLower b)))
+    (hdiag_high : ∀ a b : WorkIdx n, a ≠ b →
+      DyadicLieSpan (CompressedGen (cubicCochainGe4 (n + 1)))
+        (elemDiag (embedUpper a) (embedUpper b))) :
+    ∀ x y : WorkIdx (n + 1),
+      DyadicSkewReach (CompressedGen (cubicCochainGe4 (n + 1))) x y := by
+  have hn1 : 1 ≤ n + 1 := by omega
+  have hn2 : 2 ≤ n := by omega
+  have hpow : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+  let G := CompressedGen (cubicCochainGe4 (n + 1))
+  let hne := compressedGen_ge4_nonempty (m := n + 1) hn1
+  let vLow := lastLowWorkIdx n hn2
+  let wLow : WorkIdx n := ⟨0, by dsimp only [workDim]; omega⟩
+  let uLow : WorkIdx n := ⟨1, by dsimp only [workDim]; omega⟩
+  let vHigh := firstHighWorkIdx n hn2
+  -- 1. Присоединение нижней экваториальной точки `eqLowIdx` к `embedLower vLow`:
+  have heqL_vLow : DyadicSkewReach G (eqLowIdx n (by omega)) (embedLower vLow) :=
+    dyadic_reach_of_unit G (equator_low_skew_edge hn hdiag_low)
+  -- 2. Присоединение верхней экваториальной точки `eqHighIdx` к `embedUpper vHigh`:
+  have heqH_vHigh : DyadicSkewReach G (eqHighIdx n (by omega)) (embedUpper vHigh) :=
+    dyadic_reach_of_unit G (equator_high_skew_edge hn hdiag_low hdiag_high)
+  -- 3. Межполукубный мост `embedUpper uLow ~ embedLower vLow`:
+  have hne_uv : uLow ≠ vLow := fun h => by
+    have hv := congrArg Fin.val h
+    change (1 : Nat) = 2 ^ n - 3 at hv; omega
+  have hne_uw : uLow ≠ wLow := fun h => by
+    have hv := congrArg Fin.val h
+    change (1 : Nat) = 0 at hv; omega
+  have hne_vw : vLow ≠ wLow := fun h => by
+    have hv := congrArg Fin.val h
+    change 2 ^ n - 3 = 0 at hv; omega
+  have hbridge : DyadicSkewReach G (embedUpper uLow) (embedLower vLow) :=
+    dyadic_reach_of_unit G
+      (bridge_skew_upper_lower hn uLow vLow wLow hne_uv hne_uw hne_vw
+        (dyadic_reach_implies_unit (hlow_conn uLow vLow))
+        (hdiag_low vLow wLow hne_vw))
+  -- 4. Сведение произвольной вершины `z : WorkIdx (n + 1)` к корневой `embedLower vLow`:
+  have to_root : ∀ z : WorkIdx (n + 1), DyadicSkewReach G z (embedLower vLow) := by
+    intro z
+    rcases workIdx_succ_cases hn2 z with ⟨u, rfl⟩ | rfl | rfl | ⟨u, rfl⟩
+    · exact hlow_conn u vLow
+    · exact heqL_vLow
+    · exact dyadic_reach_trans hne heqH_vHigh
+        (dyadic_reach_trans hne (hhigh_conn vHigh uLow) hbridge)
+    · exact dyadic_reach_trans hne (hhigh_conn u uLow) hbridge
+  intro x y
+  exact dyadic_reach_trans hne (to_root x) (dyadic_reach_symm (to_root y))
+
+-- === [TRANSPORT-BLOCK 7.9D END] ===
 
 end CliffordOdd.SkewTransport
+
 
