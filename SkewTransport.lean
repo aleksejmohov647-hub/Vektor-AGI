@@ -3454,31 +3454,36 @@ theorem matComm_liftUpper_of_supp_isolated {n : Nat} (hn : 2 ≤ n)
     matComm X (liftUpper M) = liftUpper (matComm X₀ M) := by
   funext p q
   have hembed_val : ∀ x : WorkIdx n, (embedUpper x).val = x.val + 2 ^ n := fun _ => rfl
-  have hdim_eq : 2 ^ (n + 1) = 2 ^ n + 2 ^ n := by rw [Nat.pow_succ, Nat.mul_two]
+  have hdim_eq : workDim (n + 1) = 2 ^ n + workDim n := by
+    dsimp only [workDim]; rw [Nat.pow_succ, Nat.mul_two]
+    have hp := Nat.two_pow_pos n; omega
   by_cases hp : 2 ^ n ≤ p.val
   · by_cases hq : 2 ^ n ≤ q.val
     · dsimp only [liftUpper, matComm, matSub]
       rw [dite_eq_left hp, dite_eq_left hq]
       dsimp only [matMul]
       let p₀ : WorkIdx n := ⟨p.val - 2 ^ n, by
-        have h := p.isLt; dsimp only [workDim] at h ⊢; omega⟩
+        have h := p.isLt; rw [hdim_eq] at h; omega⟩
       let q₀ : WorkIdx n := ⟨q.val - 2 ^ n, by
-        have h := q.isLt; dsimp only [workDim] at h ⊢; omega⟩
-      have hp_eq : p = embedUpper p₀ := Fin.ext (by dsimp only [p₀]; rw [hembed_val]; omega)
-      have hq_eq : q = embedUpper q₀ := Fin.ext (by dsimp only [q₀]; rw [hembed_val]; omega)
+        have h := q.isLt; rw [hdim_eq] at h; omega⟩
+      have hp_eq : p = embedUpper p₀ := by
+        apply Fin.ext; have hv := hembed_val p₀; dsimp only [p₀] at hv ⊢; omega
+      have hq_eq : q = embedUpper q₀ := by
+        apply Fin.ext; have hv := hembed_val q₀; dsimp only [q₀] at hv ⊢; omega
       have hmul1 :
           Fin.foldl (workDim (n + 1)) (fun acc k => acc + X p k * liftUpper M k q) 0 =
           Fin.foldl (workDim n) (fun acc k => acc + X₀ p₀ k * M k q₀) 0 := by
         rw [foldl_shift_upper n hn _ (fun k hk => by
           dsimp only [liftUpper]; rw [dite_eq_right hk, Int.mul_zero])]
         congr 1; funext acc k
-        have hk : 2 ^ n ≤ (embedUpper k).val := by rw [hembed_val]; omega
+        have hk_val := hembed_val k
+        have hk : 2 ^ n ≤ (embedUpper k).val := by omega
         dsimp only [liftUpper]
         rw [dite_eq_left hk, dite_eq_left hq]
         have hk_lt : (embedUpper k).val - 2 ^ n < workDim n := by
-          have h := (embedUpper k).isLt; dsimp only [workDim] at h ⊢; omega
-        have hk_eq : (⟨(embedUpper k).val - 2 ^ n, hk_lt⟩ : WorkIdx n) = k :=
-          Fin.ext (by rw [hembed_val]; omega)
+          have h := k.isLt; omega
+        have hk_eq : (⟨(embedUpper k).val - 2 ^ n, hk_lt⟩ : WorkIdx n) = k := by
+          apply Fin.ext; dsimp only; omega
         have hX : X p (embedUpper k) = X₀ p₀ k :=
           (congrArg (fun idx => X idx (embedUpper k)) hp_eq).trans (hblock p₀ k)
         have hM : M ⟨(embedUpper k).val - 2 ^ n, hk_lt⟩ q₀ = M k q₀ :=
@@ -3490,13 +3495,14 @@ theorem matComm_liftUpper_of_supp_isolated {n : Nat} (hn : 2 ≤ n)
         rw [foldl_shift_upper n hn _ (fun k hk => by
           dsimp only [liftUpper]; rw [dite_eq_left hp, dite_eq_right hk, Int.zero_mul])]
         congr 1; funext acc k
-        have hk : 2 ^ n ≤ (embedUpper k).val := by rw [hembed_val]; omega
+        have hk_val := hembed_val k
+        have hk : 2 ^ n ≤ (embedUpper k).val := by omega
         dsimp only [liftUpper]
         rw [dite_eq_left hp, dite_eq_left hk]
         have hk_lt : (embedUpper k).val - 2 ^ n < workDim n := by
-          have h := (embedUpper k).isLt; dsimp only [workDim] at h ⊢; omega
-        have hk_eq : (⟨(embedUpper k).val - 2 ^ n, hk_lt⟩ : WorkIdx n) = k :=
-          Fin.ext (by rw [hembed_val]; omega)
+          have h := k.isLt; omega
+        have hk_eq : (⟨(embedUpper k).val - 2 ^ n, hk_lt⟩ : WorkIdx n) = k := by
+          apply Fin.ext; dsimp only; omega
         have hX : X (embedUpper k) q = X₀ k q₀ :=
           (congrArg (fun idx => X (embedUpper k) idx) hq_eq).trans (hblock k q₀)
         have hM : M p₀ ⟨(embedUpper k).val - 2 ^ n, hk_lt⟩ = M p₀ k :=
@@ -3507,7 +3513,7 @@ theorem matComm_liftUpper_of_supp_isolated {n : Nat} (hn : 2 ≤ n)
       rw [dite_eq_left hp, dite_eq_right hq]
       dsimp only [matMul]
       let p₀ : WorkIdx n := ⟨p.val - 2 ^ n, by
-        have h := p.isLt; dsimp only [workDim] at h ⊢; omega⟩
+        have h := p.isLt; rw [hdim_eq] at h; omega⟩
       have hz1 : Fin.foldl (workDim (n + 1)) (fun acc k => acc + X p k * liftUpper M k q) 0 = 0 := by
         apply foldl_add_zero; intro k
         by_cases hk : 2 ^ n ≤ k.val
@@ -3518,10 +3524,11 @@ theorem matComm_liftUpper_of_supp_isolated {n : Nat} (hn : 2 ≤ n)
         by_cases hk : 2 ^ n ≤ k.val
         · dsimp only [liftUpper]; rw [dite_eq_left hp, dite_eq_left hk]
           let k₀ : WorkIdx n := ⟨k.val - 2 ^ n, by
-            have h := k.isLt; dsimp only [workDim] at h ⊢; omega⟩
+            have h := k.isLt; rw [hdim_eq] at h; omega⟩
           by_cases hM0 : M p₀ k₀ = 0
           · rw [hM0, Int.zero_mul]
-          · have hk_eq : k = embedUpper k₀ := Fin.ext (by dsimp only [k₀]; rw [hembed_val]; omega)
+          · have hk_eq : k = embedUpper k₀ := by
+              apply Fin.ext; have hv := hembed_val k₀; dsimp only [k₀] at hv ⊢; omega
             have hX0 : X k q = 0 :=
               (congrArg (fun idx => X idx q) hk_eq).trans (hsupp_row p₀ k₀ q hM0 hq)
             rw [hX0, Int.mul_zero]
@@ -3536,12 +3543,13 @@ theorem matComm_liftUpper_of_supp_isolated {n : Nat} (hn : 2 ≤ n)
       · by_cases hq : 2 ^ n ≤ q.val
         · dsimp only [liftUpper]; rw [dite_eq_left hk, dite_eq_left hq]
           let k₀ : WorkIdx n := ⟨k.val - 2 ^ n, by
-            have h := k.isLt; dsimp only [workDim] at h ⊢; omega⟩
+            have h := k.isLt; rw [hdim_eq] at h; omega⟩
           let q₀ : WorkIdx n := ⟨q.val - 2 ^ n, by
-            have h := q.isLt; dsimp only [workDim] at h ⊢; omega⟩
+            have h := q.isLt; rw [hdim_eq] at h; omega⟩
           by_cases hM0 : M k₀ q₀ = 0
           · rw [hM0, Int.mul_zero]
-          · have hk_eq : k = embedUpper k₀ := Fin.ext (by dsimp only [k₀]; rw [hembed_val]; omega)
+          · have hk_eq : k = embedUpper k₀ := by
+              apply Fin.ext; have hv := hembed_val k₀; dsimp only [k₀] at hv ⊢; omega
             have hX0 : X p k = 0 :=
               (congrArg (X p) hk_eq).trans (hsupp_col k₀ q₀ p hM0 hp)
             rw [hX0, Int.zero_mul]
