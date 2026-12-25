@@ -2870,7 +2870,7 @@ theorem double_comm_elemDiag_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c 
 -- === [TRANSPORT-BLOCK 7.8D END] ===
 
 
-  -- === [TRANSPORT-BLOCK 7.8E START: Вырезание симметрического моста с опорой в полукубе] ===
+-- === [TRANSPORT-BLOCK 7.8E START: Вырезание симметрического моста с опорой в полукубе] ===
 
 private theorem int_sq_eq_one_cases {c : Int} (hc : c * c = 1) : c = 1 ∨ c = -1 := by
   cases c with
@@ -2944,7 +2944,7 @@ theorem double_comm_pivot_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c : I
   try rw [hX_row u heu.symm]
   try rw [hX_col v hev.symm]
   by_cases hqv : q = v
-  · subst hqv
+  · rw [hqv]
     try rw [ite_eq_left (rfl : v = v)]
     try rw [ite_eq_right hvu]
     try rw [ite_eq_right hvu.symm]
@@ -2952,7 +2952,7 @@ theorem double_comm_pivot_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c : I
     try rw [ite_eq_right hvw.symm]
     try rw [ite_eq_right (fun h : p = v ∧ v = e => hev h.2.symm)]
     by_cases hpv : p = v
-    · subst hpv
+    · rw [hpv]
       try rw [ite_eq_left (rfl : v = v)]
       try rw [ite_eq_right hvu]
       try rw [ite_eq_right hvu.symm]
@@ -2964,96 +2964,127 @@ theorem double_comm_pivot_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c : I
     · try rw [ite_eq_right hpv]
       try rw [ite_eq_right (Ne.symm hpv)]
       by_cases hpe : p = e
-      · subst hpe
+      · rw [hpe]
         try rw [ite_eq_right heu]
         try rw [ite_eq_right heu.symm]
         try rw [ite_eq_right hew]
         try rw [ite_eq_right hew.symm]
+        try rw [ite_eq_right hvu]
+        try rw [ite_eq_right hvw]
         try rw [ite_eq_left (And.intro (rfl : e = e) (rfl : v = v))]
         rw [hX_ev, Int.add_zero, Int.mul_one]; omega
       · try rw [ite_eq_right (fun h : p = e ∧ v = v => hpe h.1)]
         rw [hX_col p hpe, Int.add_zero, Int.mul_zero]
         by_cases hpu : p = u
-        · subst hpu
-          try rw [ite_eq_left (rfl : u = u)]
+        · rw [hpu]
           try rw [ite_eq_right hwu]
           try rw [ite_eq_right hwu.symm]
+          try rw [ite_eq_right (fun h : u = e ∧ v = v => heu h.1.symm)]
+          try rw [ite_eq_left (rfl : u = u)]
+          try rw [ite_eq_left (rfl : u = u)]
           omega
         · try rw [ite_eq_right hpu]
+          try rw [ite_eq_right (Ne.symm hpu)]
           by_cases hpw : p = w
-          · subst hpw
+          · rw [hpw]
+            try rw [ite_eq_right (fun h : w = e ∧ v = v => hew h.1.symm)]
+            try rw [ite_eq_left (rfl : w = w)]
             try rw [ite_eq_left (rfl : w = w)]
             omega
           · try rw [ite_eq_right hpw]
+            try rw [ite_eq_right (Ne.symm hpw)]
             omega
   · try rw [ite_eq_right hqv]
     try rw [ite_eq_right (Ne.symm hqv)]
     try rw [ite_eq_right (fun h : p = e ∧ q = v => hqv h.2)]
     by_cases hpv : p = v
-    · subst hpv
+    · rw [hpv]
       try rw [ite_eq_left (rfl : v = v)]
       try rw [ite_eq_right hvu]
       try rw [ite_eq_right hvu.symm]
       try rw [ite_eq_right hvw]
       try rw [ite_eq_right hvw.symm]
+      try rw [hX_col v hev.symm]
       by_cases hqe : q = e
-      · subst hqe
+      · rw [hqe]
         try rw [ite_eq_right heu]
         try rw [ite_eq_right heu.symm]
         try rw [ite_eq_right hew]
         try rw [ite_eq_right hew.symm]
+        try rw [ite_eq_right hvu]
+        try rw [ite_eq_right hvw]
         try rw [ite_eq_left (And.intro (rfl : v = v) (rfl : e = e))]
         rw [hX_ve, Int.zero_add, Int.mul_one]; omega
       · try rw [ite_eq_right (fun h : v = v ∧ q = e => hqe h.2)]
         rw [hX_row q hqe, Int.add_zero, Int.mul_zero]
         by_cases hqu : q = u
-        · subst hqu
-          try rw [ite_eq_left (rfl : u = u)]
+        · rw [hqu]
           try rw [ite_eq_right hwu]
           try rw [ite_eq_right hwu.symm]
+          try rw [ite_eq_right (fun h : v = v ∧ u = e => heu h.2.symm)]
+          try rw [ite_eq_left (rfl : u = u)]
+          try rw [ite_eq_left (rfl : u = u)]
           omega
         · try rw [ite_eq_right hqu]
+          try rw [ite_eq_right (Ne.symm hqu)]
           by_cases hqw : q = w
-          · subst hqw
+          · rw [hqw]
+            try rw [ite_eq_right (fun h : v = v ∧ w = e => hew h.2.symm)]
+            try rw [ite_eq_left (rfl : w = w)]
             try rw [ite_eq_left (rfl : w = w)]
             omega
           · try rw [ite_eq_right hqw]
+            try rw [ite_eq_right (Ne.symm hqw)]
             omega
     · try rw [ite_eq_right hpv]
       try rw [ite_eq_right (Ne.symm hpv)]
       try rw [ite_eq_right (fun h : p = v ∧ q = e => hpv h.1)]
       rw [Int.add_zero, Int.mul_zero]
       by_cases hqu : q = u
-      · subst hqu
-        try rw [ite_eq_left (rfl : u = u)]
+      · rw [hqu]
         try rw [ite_eq_right hwu]
         try rw [ite_eq_right hwu.symm]
         by_cases hpu : p = u
-        · subst hpu
+        · rw [hpu]
+          try rw [ite_eq_right hwu]
+          try rw [ite_eq_right hwu.symm]
+          try rw [ite_eq_left (rfl : u = u)]
           try rw [ite_eq_left (rfl : u = u)]
           omega
         · try rw [ite_eq_right hpu]
+          try rw [ite_eq_right (Ne.symm hpu)]
+          try rw [ite_eq_left (rfl : u = u)]
+          try rw [ite_eq_left (rfl : u = u)]
           omega
       · try rw [ite_eq_right hqu]
+        try rw [ite_eq_right (Ne.symm hqu)]
         by_cases hqw : q = w
-        · subst hqw
-          try rw [ite_eq_left (rfl : w = w)]
+        · rw [hqw]
+          try rw [ite_eq_right hwu]
+          try rw [ite_eq_right hwu.symm]
           by_cases hpu : p = u
-          · subst hpu
-            try rw [ite_eq_left (rfl : u = u)]
+          · rw [hpu]
             try rw [ite_eq_right hwu]
             try rw [ite_eq_right hwu.symm]
+            try rw [ite_eq_left (rfl : u = u)]
+            try rw [ite_eq_left (rfl : w = w)]
             omega
           · try rw [ite_eq_right hpu]
+            try rw [ite_eq_right (Ne.symm hpu)]
+            try rw [ite_eq_left (rfl : w = w)]
             omega
         · try rw [ite_eq_right hqw]
+          try rw [ite_eq_right (Ne.symm hqw)]
           by_cases hpu : p = u
-          · subst hpu
-            try rw [ite_eq_left (rfl : u = u)]
+          · rw [hpu]
             try rw [ite_eq_right hwu]
             try rw [ite_eq_right hwu.symm]
+            try rw [ite_eq_left (rfl : u = u)]
             omega
           · try rw [ite_eq_right hpu]
+            try rw [ite_eq_right (Ne.symm hpu)]
             omega
 
 -- === [TRANSPORT-BLOCK 7.8E END] ===
+
+end CliffordOdd.SkewTransport
