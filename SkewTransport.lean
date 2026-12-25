@@ -2438,7 +2438,7 @@ theorem bridge_skew_upper_lower {n : Nat} {hn : 4 ≤ n} (u v w : WorkIdx n)
   have hn1 : 1 ≤ n := by omega
   have htop : DyadicLieSpan (CompressedGen (cubicCochainGe4 (n + 1)))
       (compressedL (cubicCochainGe4 (n + 1)) ⟨n, Nat.lt_succ_self n⟩) :=
-    DyadicLieSpan.of_gen (Sum.inl ⟨n, Nat.lt_succ_self n⟩)
+    DyadicLieSpan.of_gen (CompressedGen.left ⟨n, Nat.lt_succ_self n⟩)
   have hbridge := DyadicLieSpan.comm htop hskew_uv
   rw [@comm_topL_elemSkew_lower n hn1 u v] at hbridge
   have hres := DyadicLieSpan.comm hbridge hdiag_vw
@@ -2460,8 +2460,3 @@ theorem bridge_skew_upper_lower {n : Nat} {hn : 4 ≤ n} (u v w : WorkIdx n)
 -- === [TRANSPORT-BLOCK 7.7E END] ===
 
 end CliffordOdd.SkewTransport
-
-
-
-
-          
