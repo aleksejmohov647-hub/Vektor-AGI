@@ -1831,68 +1831,80 @@ theorem liftUpper_elemSkew {n : Nat} (u v : WorkIdx n) :
     rw [ite_eq_right (fun h => hpu h.1), ite_eq_right (fun h => hpv h.1), Int.sub_self]
 
 -- === [TRANSPORT-BLOCK 7.4A END] ===
+
 -- === [TRANSPORT-BLOCK 7.4B START: Линейность и редукция свёрток для liftLower и liftUpper] ===
 
 theorem liftLower_add {n : Nat} (A B : Mat (workDim n)) :
     liftLower (matAdd A B) = matAdd (liftLower A) (liftLower B) := by
-  funext p q; dsimp only [liftLower, matAdd]
+  funext p q
   by_cases hp : p.val < workDim n
   · by_cases hq : q.val < workDim n
-    · rw [dite_eq_left hp, dite_eq_left hq]
-    · rw [dite_eq_left hp, dite_eq_right hq, Int.add_zero]
-  · rw [dite_eq_right hp, Int.add_zero]
+    · dsimp only [liftLower, matAdd]; rw [dite_eq_left hp, dite_eq_left hq]
+    · dsimp only [liftLower, matAdd]; rw [dite_eq_left hp, dite_eq_right hq, Int.add_zero]
+  · dsimp only [liftLower, matAdd]; rw [dite_eq_right hp, Int.add_zero]
 
 theorem liftLower_smul {n : Nat} (c : Int) (A : Mat (workDim n)) :
     liftLower (matSmul c A) = matSmul c (liftLower A) := by
-  funext p q; dsimp only [liftLower, matSmul]
+  funext p q
   by_cases hp : p.val < workDim n
   · by_cases hq : q.val < workDim n
-    · rw [dite_eq_left hp, dite_eq_left hq]
-    · rw [dite_eq_left hp, dite_eq_right hq, Int.mul_zero]
-  · rw [dite_eq_right hp, Int.mul_zero]
+    · dsimp only [liftLower, matSmul]; rw [dite_eq_left hp, dite_eq_left hq]
+    · dsimp only [liftLower, matSmul]; rw [dite_eq_left hp, dite_eq_right hq, Int.mul_zero]
+  · dsimp only [liftLower, matSmul]; rw [dite_eq_right hp, Int.mul_zero]
 
 theorem liftUpper_add {n : Nat} (A B : Mat (workDim n)) :
     liftUpper (matAdd A B) = matAdd (liftUpper A) (liftUpper B) := by
-  funext p q; dsimp only [liftUpper, matAdd]
+  funext p q
   by_cases hp : 2 ^ n ≤ p.val
   · by_cases hq : 2 ^ n ≤ q.val
-    · rw [dite_eq_left hp, dite_eq_left hq]
-    · rw [dite_eq_left hp, dite_eq_right hq, Int.add_zero]
-  · rw [dite_eq_right hp, Int.add_zero]
+    · dsimp only [liftUpper, matAdd]; rw [dite_eq_left hp, dite_eq_left hq]
+    · dsimp only [liftUpper, matAdd]; rw [dite_eq_left hp, dite_eq_right hq, Int.add_zero]
+  · dsimp only [liftUpper, matAdd]; rw [dite_eq_right hp, Int.add_zero]
 
 theorem liftUpper_smul {n : Nat} (c : Int) (A : Mat (workDim n)) :
     liftUpper (matSmul c A) = matSmul c (liftUpper A) := by
-  funext p q; dsimp only [liftUpper, matSmul]
+  funext p q
   by_cases hp : 2 ^ n ≤ p.val
   · by_cases hq : 2 ^ n ≤ q.val
-    · rw [dite_eq_left hp, dite_eq_left hq]
-    · rw [dite_eq_left hp, dite_eq_right hq, Int.mul_zero]
-  · rw [dite_eq_right hp, Int.mul_zero]
+    · dsimp only [liftUpper, matSmul]; rw [dite_eq_left hp, dite_eq_left hq]
+    · dsimp only [liftUpper, matSmul]; rw [dite_eq_left hp, dite_eq_right hq, Int.mul_zero]
+  · dsimp only [liftUpper, matSmul]; rw [dite_eq_right hp, Int.mul_zero]
 
 private theorem foldl_trunc_lower (n : Nat) (g : WorkIdx (n + 1) → Int)
     (hz : ∀ k : WorkIdx (n + 1), ¬(k.val < workDim n) → g k = 0) :
     Fin.foldl (workDim (n + 1)) (fun acc k => acc + g k) 0 =
     Fin.foldl (workDim n) (fun acc k => acc + g (embedLower k)) 0 := by
-  have hle : workDim n ≤ workDim (n + 1) := by
+  have hlt : workDim n < workDim (n + 1) := by
     dsimp only [workDim]; have := two_pow_lt_two_pow_succ n; omega
-  let F : (m : Nat) → m ≤ workDim (n + 1) → Int := fun m hm =>
-    Fin.foldl m (fun acc (k : Fin m) => acc + g ⟨k.val, Nat.lt_of_lt_of_le k.isLt hm⟩) 0
-  have gen : ∀ (r : Nat) (hr : workDim n + r ≤ workDim (n + 1)),
-      F (workDim n + r) hr = F (workDim n) hle := by
-    intro r; induction r with
-    | zero => intro _; rfl
+  have gen : ∀ (lim : Nat) (hl : lim ≤ workDim (n + 1)),
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + g ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 =
+      if h : lim ≤ workDim n then
+        Fin.foldl lim (fun acc (k : Fin lim) =>
+          acc + g (embedLower ⟨k.val, Nat.lt_of_lt_of_le k.isLt h⟩)) 0
+      else
+        Fin.foldl (workDim n) (fun acc k => acc + g (embedLower k)) 0 := by
+    intro lim; induction lim with
+    | zero => intro _; rw [dite_eq_left (Nat.zero_le _)]; rfl
     | succ d ih =>
-      intro hr
-      dsimp only [F]
-      rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
-      rw [hz ⟨workDim n + d, hr⟩ (by omega), Int.add_zero]
-      exact ih (by omega)
-  have hsub : workDim n + (workDim (n + 1) - workDim n) = workDim (n + 1) :=
-    Nat.add_sub_of_le hle
-  have h0 := gen (workDim (n + 1) - workDim n) (by omega)
-  have hF : ∀ (m1 m2 : Nat) (h1 : m1 ≤ workDim (n + 1)) (h2 : m2 ≤ workDim (n + 1)),
-      m1 = m2 → F m1 h1 = F m2 h2 := by
-    intro m1 m2 h1 h2 heq; subst heq; rfl
-  exact (hF _ _ (Nat.le_refl _) (by omega) hsub.symm).trans h0
+      intro hl; rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl)]
+      by_cases hsd : d + 1 ≤ workDim n
+      · rw [dite_eq_left (Nat.le_of_succ_le hsd), dite_eq_left hsd, Fin.foldl_succ_last]
+        dsimp only [Fin.val_castSucc, Fin.val_last]; rfl
+      · rw [dite_eq_right hsd, hz ⟨d, hl⟩ (by omega), Int.add_zero]
+        by_cases hd : d ≤ workDim n
+        · rw [dite_eq_left hd]
+          have heq : d = workDim n := by omega
+          have hfin : ∀ (m : Nat) (hm : m = workDim n),
+              Fin.foldl m (fun acc (k : Fin m) => acc + g (embedLower ⟨k.val, hm ▸ k.isLt⟩)) 0 =
+              Fin.foldl (workDim n) (fun acc k => acc + g (embedLower k)) 0 := by
+            intro m hm; subst hm; rfl
+          exact hfin d heq
+        · rw [dite_eq_right hd]
+  have h0 := gen (workDim (n + 1)) (Nat.le_refl _)
+  rw [dite_eq_right (by omega : ¬(workDim (n + 1) ≤ workDim n))] at h0
+  exact h0
 
 -- === [TRANSPORT-BLOCK 7.4B END] ===
+
