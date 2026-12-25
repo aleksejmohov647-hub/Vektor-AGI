@@ -2889,26 +2889,32 @@ theorem double_comm_elemDiag_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c 
     rw [ite_eq_left hqe, ite_eq_right hqu, ite_eq_right hqv, ite_eq_right hqw,
         ite_eq_right (fun h : p = e ∧ q = v => hqv h.2)]
     by_cases hpe : p = e
-    · have hpv : p ≠ v := fun h => hev (hpe.symm.trans h)
+    · have hpu : p ≠ u := fun h => heu (hpe.symm.trans h)
+      have hpv : p ≠ v := fun h => hev (hpe.symm.trans h)
       have hpw : p ≠ w := fun h => hew (hpe.symm.trans h)
-      rw [ite_eq_left hpe, ite_eq_right hpv, ite_eq_right hpw,
+      rw [ite_eq_left hpe, ite_eq_right hpu, ite_eq_right hpv, ite_eq_right hpw,
           ite_eq_right (fun h : p = v ∧ q = e => hpv h.1),
           mul_zero_sub_zero]
       omega
     · rw [ite_eq_right hpe]
       by_cases hpv : p = v
-      · have hpw : p ≠ w := fun h => hvw (hpv.symm.trans h)
-        rw [ite_eq_left hpv, ite_eq_right hpw,
+      · have hpu : p ≠ u := fun h => hvu (hpv.symm.trans h)
+        have hpw : p ≠ w := fun h => hvw (hpv.symm.trans h)
+        rw [ite_eq_left hpv, ite_eq_right hpu, ite_eq_right hpw,
             ite_eq_left (And.intro hpv hqe),
             mul_zero_sub_one]
-        have hp_c : X p e = c := by rw [hpv]; exact hX_ve
+        have hp_c : X v e = c := hX_ve
         rw [hp_c]; omega
       · rw [ite_eq_right hpv,
             ite_eq_right (fun h : p = v ∧ q = e => hpv h.1),
             mul_zero_sub_zero]
-        by_cases hpw : p = w
-        · rw [ite_eq_left hpw]; omega
-        · rw [ite_eq_right hpw]; omega
+        by_cases hpu : p = u
+        · have hpw : p ≠ w := fun h => hwu.symm (hpu.symm.trans h)
+          rw [ite_eq_left hpu, ite_eq_right hpw]; omega
+        · rw [ite_eq_right hpu]
+          by_cases hpw : p = w
+          · rw [ite_eq_left hpw]; omega
+          · rw [ite_eq_right hpw]; omega
   · rw [ite_eq_right hqe, ite_eq_right (fun h : p = v ∧ q = e => hqe h.2)]
     by_cases hpe : p = e
     · have hpu : p ≠ u := fun h => heu (hpe.symm.trans h)
@@ -2916,18 +2922,22 @@ theorem double_comm_elemDiag_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c 
       have hpw : p ≠ w := fun h => hew (hpe.symm.trans h)
       rw [ite_eq_left hpe, ite_eq_right hpu, ite_eq_right hpv, ite_eq_right hpw]
       by_cases hqv : q = v
-      · have hqw : q ≠ w := fun h => hvw (hqv.symm.trans h)
-        rw [ite_eq_left hqv, ite_eq_right hqw,
+      · have hqu : q ≠ u := fun h => hvu (hqv.symm.trans h)
+        have hqw : q ≠ w := fun h => hvw (hqv.symm.trans h)
+        rw [ite_eq_left hqv, ite_eq_right hqu, ite_eq_right hqw,
             ite_eq_left (And.intro hpe hqv),
             mul_one_sub_zero]
-        have hq_c : X e q = c := by rw [hqv]; exact hX_ev
-        rw [hq_c]; omega
+        rw [hX_ev]; omega
       · rw [ite_eq_right hqv,
             ite_eq_right (fun h : p = e ∧ q = v => hqv h.2),
             mul_zero_sub_zero]
-        by_cases hqw : q = w
-        · rw [ite_eq_left hqw]; omega
-        · rw [ite_eq_right hqw]; omega
+        by_cases hqu : q = u
+        · have hqw : q ≠ w := fun h => hwu.symm (hqu.symm.trans h)
+          rw [ite_eq_left hqu, ite_eq_right hqw]; omega
+        · rw [ite_eq_right hqu]
+          by_cases hqw : q = w
+          · rw [ite_eq_left hqw]; omega
+          · rw [ite_eq_right hqw]; omega
     · rw [ite_eq_right hpe, ite_eq_right (fun h : p = e ∧ q = v => hpe h.1),
           mul_zero_sub_zero]
       by_cases hqu : q = u
