@@ -3521,45 +3521,6 @@ theorem matComm_liftUpper_of_supp_isolated {n : Nat} (hn : 2 ≤ n)
         · dsimp only [liftUpper]; rw [dite_eq_left hk, dite_eq_right hq, Int.mul_zero]
         · dsimp only [liftUpper]; rw [dite_eq_right hk, Int.mul_zero]
       have hz2 : Fin.foldl (workDim (n + 1)) (fun acc k => acc + liftUpper M p k * X k q) 0 = 0 := by
-        apply foldl_add_zero; intro k
-        by_cases hk : 2 ^ n ≤ k.val
-        · dsimp only [liftUpper]; rw [dite_eq_left hp, dite_eq_left hk]
-          let k₀ : WorkIdx n := ⟨k.val - 2 ^ n, by
-            have h := k.isLt; have hd := hdim_eq; omega⟩
-          by_cases hM0 : M p₀ k₀ = 0
-          · rw [hM0, Int.zero_mul]
-          · have hk_eq : k = embedUpper k₀ := by
-              apply Fin.ext; have hv := hembed_val k₀; dsimp only [k₀] at hv ⊢; omega
-            have hX0 : X k q = 0 :=
-              (congrArg (fun idx => X idx q) hk_eq).trans (hsupp_row p₀ k₀ q hM0 hq)
-            rw [hX0, Int.mul_zero]
-        · dsimp only [liftUpper]; rw [dite_eq_left hp, dite_eq_right hk, Int.zero_mul]
-      rw [hz1, hz2]; exact Int.sub_self 0
-  · dsimp only [liftUpper, matComm, matSub]
-    rw [dite_eq_right hp]
-    dsimp only [matMul]
-    have hz1 : Fin.foldl (workDim (n + 1)) (fun acc k => acc + X p k * liftUpper M k q) 0 = 0 := by
-      apply foldl_add_zero; intro k
-      by_cases hk : 2 ^ n ≤ k.val
-      · by_cases hq : 2 ^ n ≤ q.val
-        · dsimp only [liftUpper]; rw [dite_eq_left hk, dite_eq_left hq]
-          let k₀ : WorkIdx n := ⟨k.val - 2 ^ n, by
-            have h := k.isLt; have hd := hdim_eq; omega⟩
-          let q₀ : WorkIdx n := ⟨q.val - 2 ^ n, by
-            have h := q.isLt; have hd := hdim_eq; omega⟩
-          by_cases hM0 : M k₀ q₀ = 0
-          · rw [hM0, Int.mul_zero]
-          · have hk_eq : k = embedUpper k₀ := by
-              apply Fin.ext; have hv := hembed_val k₀; dsimp only [k₀] at hv ⊢; omega
-            have hX0 : X p k = 0 :=
-              (congrArg (X p) hk_eq).trans (hsupp_col k₀ q₀ p hM0 hp)
-            rw [hX0, Int.zero_mul]
-        · dsimp only [liftUpper]; rw [dite_eq_left hk, dite_eq_right hq, Int.mul_zero]
-      · dsimp only [liftUpper]; rw [dite_eq_right hk, Int.mul_zero]
-    have hz2 : Fin.foldl (workDim (n + 1)) (fun acc k => acc + liftUpper M p k * X k q) 0 = 0 := by
-      apply foldl_add_zero; intro k
-      dsimp only [liftUpper]; rw [dite_eq_right hp, Int.zero_mul]
-    rw [hz1, hz2]; exact Int.sub_self 0
 
 -- === [TRANSPORT-BLOCK 7.9A-2 START: Редукция коммутатора с liftUpper на носителе M] ===
 
