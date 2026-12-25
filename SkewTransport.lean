@@ -3378,7 +3378,7 @@ theorem matComm_liftLower_of_supp_isolated {n : Nat} (hn : 2 ≤ n)
           (congrArg (fun idx => X idx (embedLower k)) hp_eq).trans (hblock ⟨p.val, hp⟩ k)
         have hM : M ⟨(embedLower k).val, hk⟩ ⟨q.val, hq⟩ = M k ⟨q.val, hq⟩ :=
           congrArg (fun idx => M idx ⟨q.val, hq⟩) hk_eq
-        exact congrArg (acc + ·) (congrArg2 (· * ·) hX hM)
+        rw [hX, hM]
       have hmul2 :
           Fin.foldl (workDim (n + 1)) (fun acc k => acc + liftLower M p k * X k q) 0 =
           Fin.foldl (workDim n) (fun acc k => acc + M ⟨p.val, hp⟩ k * X₀ k ⟨q.val, hq⟩) 0 := by
@@ -3394,7 +3394,7 @@ theorem matComm_liftLower_of_supp_isolated {n : Nat} (hn : 2 ≤ n)
           (congrArg (fun idx => X (embedLower k) idx) hq_eq).trans (hblock k ⟨q.val, hq⟩)
         have hM : M ⟨p.val, hp⟩ ⟨(embedLower k).val, hk⟩ = M ⟨p.val, hp⟩ k :=
           congrArg (M ⟨p.val, hp⟩) hk_eq
-        exact congrArg (acc + ·) (congrArg2 (· * ·) hM hX)
+        rw [hM, hX]
       rw [hmul1, hmul2]
     · dsimp only [liftLower, matComm, matSub]
       rw [dite_eq_left hp, dite_eq_right hq]
