@@ -3815,7 +3815,7 @@ theorem reach_succ_of_halves_and_diag {n : Nat} (hn : 4 ≤ n)
     dyadic_reach_of_unit G (equator_low_skew_edge hn hdiag_low)
   -- 2. Присоединение верхней экваториальной точки `eqHighIdx` к `embedUpper vHigh`:
   have heqH_vHigh : DyadicSkewReach G (eqHighIdx n (by omega)) (embedUpper vHigh) :=
-    dyadic_reach_of_unit G (equator_high_skew_edge hn hdiag_low hdiag_high)
+    dyadic_reach_of_unit G (equator_high_skew_edge hn hdiag_high)
   -- 3. Межполукубный мост `embedUpper uLow ~ embedLower vLow`:
   have hne_uv : uLow ≠ vLow := fun h => by
     have hv := congrArg Fin.val h
@@ -3828,7 +3828,7 @@ theorem reach_succ_of_halves_and_diag {n : Nat} (hn : 4 ≤ n)
     change 2 ^ n - 3 = 0 at hv; omega
   have hbridge : DyadicSkewReach G (embedUpper uLow) (embedLower vLow) :=
     dyadic_reach_of_unit G
-      (bridge_skew_upper_lower hn uLow vLow wLow hne_uv hne_uw hne_vw
+      (bridge_skew_upper_lower (hn := hn) uLow vLow wLow hne_uv hne_uw hne_vw
         (dyadic_reach_implies_unit (hlow_conn uLow vLow))
         (hdiag_low vLow wLow hne_vw))
   -- 4. Сведение произвольной вершины `z : WorkIdx (n + 1)` к корневой `embedLower vLow`:
@@ -3846,5 +3846,4 @@ theorem reach_succ_of_halves_and_diag {n : Nat} (hn : 4 ≤ n)
 -- === [TRANSPORT-BLOCK 7.9D END] ===
 
 end CliffordOdd.SkewTransport
-
 
