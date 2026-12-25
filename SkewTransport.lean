@@ -2203,89 +2203,85 @@ theorem matComm_elemSkew_apply {m : Nat} (X : Mat m) (u v i j : Fin m) :
       matMul_elemE_right_elem, matMul_elemE_right_elem,
       matMul_elemE_left_elem, matMul_elemE_left_elem]
 
+private theorem top_xor_eq_embedUpper_iff {n : Nat} (u : WorkIdx n) (q : WorkIdx (n + 1)) :
+    ((1 <<< n) ^^^ (q.val + 1)) = (embedLower u).val + 1 ↔ q = embedUpper u := by
+  have hsu := top_xor_embedLower_eq_embedUpper u
+  constructor
+  · intro h
+    have hinv : q.val + 1 = (1 <<< n) ^^^ ((embedLower u).val + 1) := by
+      rw [← h, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+    rw [hsu] at hinv
+    exact Fin.ext (by omega)
+  · intro h
+    rw [h, ← hsu, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+
 /-- Сдвиг `L_n` переводит вращение `elemSkew (embedLower u) (embedLower v)`
     в зеркальное вращение `elemSkew (embedUpper u) (embedUpper v)` на верхнем полукубе. -/
 theorem comm_topL_elemSkew_lower {n : Nat} {hn : 1 ≤ n} (u v : WorkIdx n) :
     matComm (compressedL (cubicCochainGe4 (n + 1)) ⟨n, Nat.lt_succ_self n⟩)
       (elemSkew (embedLower u) (embedLower v)) =
     elemSkew (embedUpper u) (embedUpper v) := by
-  have hsu := top_xor_embedLower_eq_embedUpper u
-  have hsv := top_xor_embedLower_eq_embedUpper v
-  have hsu' : ((1 <<< n) ^^^ ((embedUpper u).val + 1)) = (embedLower u).val + 1 := by
-    rw [← hsu, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
-  have hsv' : ((1 <<< n) ^^^ ((embedUpper v).val + 1)) = (embedLower v).val + 1 := by
-    rw [← hsv, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
   funext p q
   rw [matComm_elemSkew_apply,
       @compressedL_top_apply n hn p (embedLower u),
       @compressedL_top_apply n hn p (embedLower v),
       @compressedL_top_apply n hn (embedLower v) q,
-      @compressedL_top_apply n hn (embedLower u) q,
-      hsu, hsv]
-  have h1 : ((embedUpper u).val + 1 = p.val + 1) ↔ p = embedUpper u :=
-    ⟨fun h => Fin.ext (by omega), fun h => by rw [h]⟩
-  have h2 : ((embedUpper v).val + 1 = p.val + 1) ↔ p = embedUpper v :=
-    ⟨fun h => Fin.ext (by omega), fun h => by rw [h]⟩
-  have h3 : ((1 <<< n) ^^^ (q.val + 1) = (embedLower v).val + 1) ↔ q = embedUpper v := by
-    constructor
-    · intro h
-      have hinv : q.val + 1 = (1 <<< n) ^^^ ((embedLower v).val + 1) := by
-        rw [← h, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
-      rw [hsv] at hinv; exact Fin.ext (by omega)
-    · intro h; rw [h]; exact hsv'
-  have h4 : ((1 <<< n) ^^^ (q.val + 1) = (embedLower u).val + 1) ↔ q = embedUpper u := by
-    constructor
-    · intro h
-      have hinv : q.val + 1 = (1 <<< n) ^^^ ((embedLower u).val + 1) := by
-        rw [← h, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
-      rw [hsu] at hinv; exact Fin.ext (by omega)
-    · intro h; rw [h]; exact hsu'
-  have hit1 : (if (embedUpper u).val + 1 = p.val + 1 then (1 : Int) else 0) =
+      @compressedL_top_apply n hn (embedLower u) q]
+  have ht1 : (if ((1 <<< n) ^^^ ((embedLower u).val + 1)) = p.val + 1 then (1 : Int) else 0) =
       if p = embedUpper u then 1 else 0 := by
+    rw [top_xor_embedLower_eq_embedUpper u]
     by_cases h : p = embedUpper u
-    · rw [ite_eq_left (h1.mpr h), ite_eq_left h]
-    · rw [ite_eq_right (fun hx => h (h1.mp hx)), ite_eq_right h]
-  have hit2 : (if (embedUpper v).val + 1 = p.val + 1 then (1 : Int) else 0) =
+    · rw [ite_eq_left (by rw [h]), ite_eq_left h]
+    · rw [ite_eq_right (fun hx => h (Fin.ext (by omega))), ite_eq_right h]
+  have ht2 : (if ((1 <<< n) ^^^ ((embedLower v).val + 1)) = p.val + 1 then (1 : Int) else 0) =
       if p = embedUpper v then 1 else 0 := by
+    rw [top_xor_embedLower_eq_embedUpper v]
     by_cases h : p = embedUpper v
-    · rw [ite_eq_left (h2.mpr h), ite_eq_left h]
-    · rw [ite_eq_right (fun hx => h (h2.mp hx)), ite_eq_right h]
-  have hit3 : (if ((1 <<< n) ^^^ (q.val + 1)) = (embedLower v).val + 1 then (1 : Int) else 0) =
+    · rw [ite_eq_left (by rw [h]), ite_eq_left h]
+    · rw [ite_eq_right (fun hx => h (Fin.ext (by omega))), ite_eq_right h]
+  have ht3 : (if ((1 <<< n) ^^^ (q.val + 1)) = (embedLower v).val + 1 then (1 : Int) else 0) =
       if q = embedUpper v then 1 else 0 := by
     by_cases h : q = embedUpper v
-    · rw [ite_eq_left (h3.mpr h), ite_eq_left h]
-    · rw [ite_eq_right (fun hx => h (h3.mp hx)), ite_eq_right h]
-  have hit4 : (if ((1 <<< n) ^^^ (q.val + 1)) = (embedLower u).val + 1 then (1 : Int) else 0) =
+    · rw [ite_eq_left ((top_xor_eq_embedUpper_iff v q).mpr h), ite_eq_left h]
+    · rw [ite_eq_right (fun hx => h ((top_xor_eq_embedUpper_iff v q).mp hx)), ite_eq_right h]
+  have ht4 : (if ((1 <<< n) ^^^ (q.val + 1)) = (embedLower u).val + 1 then (1 : Int) else 0) =
       if q = embedUpper u then 1 else 0 := by
     by_cases h : q = embedUpper u
-    · rw [ite_eq_left (h4.mpr h), ite_eq_left h]
-    · rw [ite_eq_right (fun hx => h (h4.mp hx)), ite_eq_right h]
-  rw [hit1, hit2, hit3, hit4]
+    · rw [ite_eq_left ((top_xor_eq_embedUpper_iff u q).mpr h), ite_eq_left h]
+    · rw [ite_eq_right (fun hx => h ((top_xor_eq_embedUpper_iff u q).mp hx)), ite_eq_right h]
+  rw [ht1, ht2, ht3, ht4]
   dsimp only [elemSkew, matSub, elemE]
-  by_cases huv : embedUpper u = embedUpper v
-  · rw [huv]; omega
-  · by_cases hpu : p = embedUpper u
-    · have hpv : p ≠ embedUpper v := fun h => huv (hpu.symm.trans h)
-      rw [ite_eq_left hpu, ite_eq_right hpv,
-          ite_eq_right (fun h => hpv h.1)]
-      by_cases hqv : q = embedUpper v
-      · have hqu : q ≠ embedUpper u := fun h => huv (hqu.symm.trans hqv).symm
-        rw [ite_eq_left hqv, ite_eq_right hqu, ite_eq_left ⟨hpu, hqv⟩]
-        omega
-      · rw [ite_eq_right hqv, ite_eq_right (fun h => hqv h.2)]
-        omega
-    · rw [ite_eq_right hpu, ite_eq_right (fun h => hpu h.1)]
-      by_cases hpv : p = embedUpper v
-      · rw [ite_eq_left hpv]
-        by_cases hqu : q = embedUpper u
-        · rw [ite_eq_left hqu, ite_eq_left ⟨hpv, hqu⟩]
-          omega
-        · rw [ite_eq_right hqu, ite_eq_right (fun h => hqu h.2)]
-          omega
-      · rw [ite_eq_right hpv, ite_eq_right (fun h => hpv h.1)]
-        omega
+  have hr1 : (if p = embedUpper u ∧ q = embedUpper v then (1 : Int) else 0) =
+      (if p = embedUpper u then 1 else 0) * (if q = embedUpper v then 1 else 0) := by
+    by_cases hp : p = embedUpper u
+    · rw [ite_eq_left hp, Int.one_mul]
+      by_cases hq : q = embedUpper v
+      · rw [ite_eq_left ⟨hp, hq⟩, ite_eq_left hq]
+      · rw [ite_eq_right (fun h => hq h.2), ite_eq_right hq]
+    · rw [ite_eq_right (fun h => hp h.1), ite_eq_right hp, Int.zero_mul]
+  have hr2 : (if p = embedUpper v ∧ q = embedUpper u then (1 : Int) else 0) =
+      (if p = embedUpper v then 1 else 0) * (if q = embedUpper u then 1 else 0) := by
+    by_cases hp : p = embedUpper v
+    · rw [ite_eq_left hp, Int.one_mul]
+      by_cases hq : q = embedUpper u
+      · rw [ite_eq_left ⟨hp, hq⟩, ite_eq_left hq]
+      · rw [ite_eq_right (fun h => hq h.2), ite_eq_right hq]
+    · rw [ite_eq_right (fun h => hp h.1), ite_eq_right hp, Int.zero_mul]
+  rw [hr1, hr2]
+  by_cases hp1 : p = embedUpper u <;> by_cases hp2 : p = embedUpper v <;>
+  by_cases hq1 : q = embedUpper u <;> by_cases hq2 : q = embedUpper v
+  all_goals
+    try rw [ite_eq_left hp1]
+    try rw [ite_eq_right hp1]
+    try rw [ite_eq_left hp2]
+    try rw [ite_eq_right hp2]
+    try rw [ite_eq_left hq1]
+    try rw [ite_eq_right hq1]
+    try rw [ite_eq_left hq2]
+    try rw [ite_eq_right hq2]
+    simp only [Int.one_mul, Int.zero_mul, Int.mul_one, Int.mul_zero]
+    omega
 
 -- === [TRANSPORT-BLOCK 7.7C END] ===
 
 end CliffordOdd.SkewTransport
-
