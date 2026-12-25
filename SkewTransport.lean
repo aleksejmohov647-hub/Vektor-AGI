@@ -1641,3 +1641,60 @@ theorem compressedR_upper_eq {n : Nat} (hn : 4 ≤ n) (b : Fin n) (i j : WorkIdx
         ite_eq_right (by rw [beq_iff_eq]; exact hcond)]
 
 -- === [TRANSPORT-BLOCK 7.3B END] ===
+-- === [TRANSPORT-BLOCK 7.3C START: Изоляция нижнего полукуба от верхней половины] ===
+
+private theorem xor_lt_two_pow_of_lt {a y n : Nat} (ha : a < n) (hy : y < 2 ^ n) :
+    (1 <<< a) ^^^ y < 2 ^ n :=
+  Nat.xor_lt_two_pow (shiftLeft_lt_two_pow_of_lt ha) hy
+
+/-- Генераторы `L_a` (`a < n`) обнуляют переходы между `embedLower` и верхней половиной `q.val ≥ 2^n - 1`. -/
+theorem compressedL_lower_upperHalf_zero {n : Nat} (a : Fin n) (i : WorkIdx n)
+    (q : WorkIdx (n + 1)) (hq : 2 ^ n - 1 ≤ q.val) :
+    let a' : Fin (n + 1) := ⟨a.val, Nat.lt_succ_of_lt a.isLt⟩
+    compressedL (cubicCochainGe4 (n + 1)) a' (embedLower i) q = 0 ∧
+    compressedL (cubicCochainGe4 (n + 1)) a' q (embedLower i) = 0 := by
+  intro a'
+  have hi := i.isLt; dsimp only [workDim] at hi
+  refine ⟨?_, ?_⟩
+  · dsimp only [compressedL, embedLower, a']
+    apply ite_eq_right
+    intro hbeq
+    have heq := beq_iff_eq.mp hbeq
+    have hxor_eq : q.val + 1 = (1 <<< a.val) ^^^ (i.val + 1) := by
+      rw [← heq, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+    have hlt := xor_lt_two_pow_of_lt a.isLt (by omega : i.val + 1 < 2 ^ n)
+    omega
+  · dsimp only [compressedL, embedLower, a']
+    apply ite_eq_right
+    intro hbeq
+    have heq := beq_iff_eq.mp hbeq
+    have hlt := xor_lt_two_pow_of_lt a.isLt (by omega : i.val + 1 < 2 ^ n)
+    omega
+
+/-- Генераторы `R_b` (`b < n`) обнуляют переходы между `embedLower` и верхней половиной `q.val ≥ 2^n - 1`. -/
+theorem compressedR_lower_upperHalf_zero {n : Nat} (b : Fin n) (i : WorkIdx n)
+    (q : WorkIdx (n + 1)) (hq : 2 ^ n - 1 ≤ q.val) :
+    let b' : Fin (n + 1) := ⟨b.val, Nat.lt_succ_of_lt b.isLt⟩
+    compressedR (cubicCochainGe4 (n + 1)) b' (embedLower i) q = 0 ∧
+    compressedR (cubicCochainGe4 (n + 1)) b' q (embedLower i) = 0 := by
+  intro b'
+  have hi := i.isLt; dsimp only [workDim] at hi
+  refine ⟨?_, ?_⟩
+  · dsimp only [compressedR, embedLower, b']
+    apply ite_eq_right
+    intro hbeq
+    have heq := beq_iff_eq.mp hbeq
+    rw [Nat.xor_comm] at heq
+    have hxor_eq : q.val + 1 = (1 <<< b.val) ^^^ (i.val + 1) := by
+      rw [← heq, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+    have hlt := xor_lt_two_pow_of_lt b.isLt (by omega : i.val + 1 < 2 ^ n)
+    omega
+  · dsimp only [compressedR, embedLower, b']
+    apply ite_eq_right
+    intro hbeq
+    have heq := beq_iff_eq.mp hbeq
+    rw [Nat.xor_comm] at heq
+    have hlt := xor_lt_two_pow_of_lt b.isLt (by omega : i.val + 1 < 2 ^ n)
+    omega
+
+-- === [TRANSPORT-BLOCK 7.3C END] ===
