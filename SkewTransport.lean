@@ -2467,22 +2467,24 @@ private theorem two_mul_add_one_div_pow_succ (x m : Nat) :
     (2 * x + 1) / 2 ^ (m + 1) = (2 * x) / 2 ^ (m + 1) := by
   have hp : 2 ^ (m + 1) = 2 * 2 ^ m := by
     rw [Nat.pow_succ, Nat.mul_comm]
-  have hpos : 0 < 2 ^ (m + 1) := Nat.two_pow_pos (m + 1)
-  have hdiv_eq := Nat.div_add_mod (2 * x) (2 ^ (m + 1))
-  have hmod_even : ((2 * x) % 2 ^ (m + 1)) % 2 = 0 := by
+  generalize hB : 2 ^ m = B
+  rw [hB] at hp
+  generalize hM : 2 ^ (m + 1) = M
+  rw [hM] at hp
+  have hpos : 0 < M := by rw [← hM]; exact Nat.two_pow_pos (m + 1)
+  have hdiv_eq := Nat.div_add_mod (2 * x) M
+  have hlt := Nat.mod_lt (2 * x) hpos
+  generalize hr : (2 * x) % M = r at hdiv_eq hlt ⊢
+  generalize hq : (2 * x) / M = q at hdiv_eq ⊢
+  have hmod_even : r % 2 = 0 := by
     have h1 := hdiv_eq
     rw [hp, Nat.mul_assoc] at h1
     omega
-  have hmod_lt : (2 * x) % 2 ^ (m + 1) + 1 < 2 ^ (m + 1) := by
-    have hlt := Nat.mod_lt (2 * x) hpos
-    rw [hp] at hlt ⊢
+  have hmod_lt : r + 1 < M := by
     omega
-  have hsum : 2 * x + 1 =
-      ((2 * x) % 2 ^ (m + 1) + 1) + 2 ^ (m + 1) * ((2 * x) / 2 ^ (m + 1)) := by
+  have hsum : 2 * x + 1 = (r + 1) + M * q := by
     omega
-  rw [hsum,
-      Nat.add_mul_div_left (2 ^ (m + 1)) ((2 * x) / 2 ^ (m + 1)) hpos,
-      Nat.div_eq_of_lt hmod_lt, Nat.zero_add]
+  rw [hsum, Nat.add_mul_div_left (r + 1) q hpos, Nat.div_eq_of_lt hmod_lt, Nat.zero_add]
 
 /-- Сдвиг на `1` (`a = 0`) переводит `2^n - 1` (`eqLowIdx`) в `2^n - 2` (`lastLowIdx`). -/
 theorem one_xor_two_pow_sub_one {n : Nat} (hn : 2 ≤ n) :
@@ -2524,7 +2526,7 @@ theorem one_xor_two_pow_sub_one {n : Nat} (hn : 2 ≤ n) :
 theorem one_xor_two_pow {n : Nat} (hn : 2 ≤ n) :
     (1 <<< 0) ^^^ (2 ^ n) = 2 ^ n + 1 := by
   have hpow : 4 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
-  rw [Nat.shiftLeft_zero, Nat.xor_comm,
+  rw [Nat.shiftLeft_zero,
       ← add_two_pow_eq_xor (n := n) (y := 1) (by omega : 1 < 2 ^ n)]
   omega
 
@@ -2541,3 +2543,4 @@ theorem cubicCochainGe4_zero_sq_one {n : Nat} (y : CubeIdx (n + 1)) :
 -- === [TRANSPORT-BLOCK 7.8A END] ===
 
 end CliffordOdd.SkewTransport
+
