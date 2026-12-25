@@ -2251,11 +2251,11 @@ private theorem elemE_transpose {m : Nat} (a b x y : Fin m) :
   · rw [ite_eq_right h, ite_eq_right (fun h' : x = b ∧ y = a => h ⟨h'.2, h'.1⟩)]
 
 /-- Точный коммутатор `[L_n, elemSkew (Low u) (Low v)]`:
-    даёт разность перекрёстных рёбер `elemSkew (High u) (Low v) - elemSkew (Low u) (High v)`. -/
+    даёт сумму перекрёстных рёбер `elemSkew (High u) (Low v) + elemSkew (Low u) (High v)`. -/
 theorem comm_topL_elemSkew_lower {n : Nat} {hn : 1 ≤ n} (u v : WorkIdx n) :
     matComm (compressedL (cubicCochainGe4 (n + 1)) ⟨n, Nat.lt_succ_self n⟩)
       (elemSkew (embedLower u) (embedLower v)) =
-    matSub (elemSkew (embedUpper u) (embedLower v))
+    matAdd (elemSkew (embedUpper u) (embedLower v))
            (elemSkew (embedLower u) (embedUpper v)) := by
   funext p q
   rw [matComm_elemSkew_apply,
@@ -2269,7 +2269,7 @@ theorem comm_topL_elemSkew_lower {n : Nat} {hn : 1 ≤ n} (u v : WorkIdx n) :
       ite_eq_and_elemE q p (embedUpper u) (embedLower v),
       elemE_transpose (embedUpper v) (embedLower u) p q,
       elemE_transpose (embedUpper u) (embedLower v) p q]
-  dsimp only [elemSkew, matSub]
+  dsimp only [matAdd, elemSkew, matSub]
   omega
 
 -- === [TRANSPORT-BLOCK 7.7C END] ===
