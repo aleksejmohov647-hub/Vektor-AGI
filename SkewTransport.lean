@@ -3088,38 +3088,39 @@ theorem double_comm_pivot_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c : I
             try rw [ite_eq_right (Ne.symm hpu)]
             omega
 
--- === [TRANSPORT-BLOCK 6I-3 START: Полная связность базы n = 4 (reach4_all)] ===
+   -- === [TRANSPORT-BLOCK 6I-3 START: Полная связность базы n = 4 (reach4_all)] ===
 
 private theorem reach4_6_12 : DyadicSkewReach Gen4 (wIdx4 6) (wIdx4 12) :=
   dyadic_reach_symm reach4_12_6
 
 private theorem comm_L2_elemSym_5_12 :
     matComm (L4 2) (elemSym (wIdx4 5) (wIdx4 12)) =
-      matAdd (elemSkew (wIdx4 1) (wIdx4 12)) (elemSkew (wIdx4 5) (wIdx4 8)) := by
+      matSub (elemSkew (wIdx4 1) (wIdx4 12)) (elemSkew (wIdx4 5) (wIdx4 8)) := by
   funext i j; revert i j; decide
 
 private theorem reach4_5_8 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 8) := by
-  have hsum : DyadicLieSpan Gen4
-      (matAdd (elemSkew (wIdx4 1) (wIdx4 12)) (elemSkew (wIdx4 5) (wIdx4 8))) := by
+  have hdiff : DyadicLieSpan Gen4
+      (matSub (elemSkew (wIdx4 1) (wIdx4 12)) (elemSkew (wIdx4 5) (wIdx4 8))) := by
     rw [← comm_L2_elemSym_5_12]
     exact DyadicLieSpan.comm (L4_in_span 2) elemSym4_5_12_in_span
   have h1_12 := dyadic_reach_implies_unit reach4_1_12
-  have hsub := DyadicLieSpan.add hsum (DyadicLieSpan.smul (-1) h1_12)
-  have hclean : matAdd (matAdd (elemSkew (wIdx4 1) (wIdx4 12)) (elemSkew (wIdx4 5) (wIdx4 8)))
-      (matSmul (-1) (elemSkew (wIdx4 1) (wIdx4 12))) =
+  have hsub := DyadicLieSpan.add h1_12 (DyadicLieSpan.smul (-1) hdiff)
+  have hclean : matAdd (elemSkew (wIdx4 1) (wIdx4 12))
+      (matSmul (-1) (matSub (elemSkew (wIdx4 1) (wIdx4 12)) (elemSkew (wIdx4 5) (wIdx4 8)))) =
       matSmul (Int.ofNat (2 ^ 0)) (elemSkew (wIdx4 5) (wIdx4 8)) := by
-    funext i j; dsimp only [matAdd, matSmul]; change _ + (-1) * _ = (1 : Int) * _; omega
+    funext i j; dsimp only [matAdd, matSub, matSmul]; change _ + (-1) * (_ - _) = (1 : Int) * _; omega
   rw [hclean] at hsub
   exact ⟨0, hsub⟩
 
 private theorem reach4_9_12 : DyadicSkewReach Gen4 (wIdx4 9) (wIdx4 12) := by
+  have hsym_9_7 : DyadicLieSpan Gen4 (elemSym (wIdx4 9) (wIdx4 7)) :=
+    dyadic_sym_transport (a := wIdx4 9) (b := wIdx4 1) (c := wIdx4 7)
+      (by decide) (by decide) (by decide)
+      elemSym4_9_1_in_span reach4_1_7
   have hsym_7_12 : DyadicLieSpan Gen4 (elemSym (wIdx4 7) (wIdx4 12)) :=
     dyadic_sym_transport (a := wIdx4 7) (b := wIdx4 1) (c := wIdx4 12)
       (by decide) (by decide) (by decide)
-      (dyadic_sym_transport_left (a := wIdx4 9) (b := wIdx4 1) (c := wIdx4 7)
-        (by decide) (by decide) (by decide)
-        elemSym4_9_1_in_span reach4_1_7)
-      reach4_1_12
+      (by rw [elemSym_symm]; exact hsym_9_7) reach4_1_12
   exact dyadic_reach_of_two_sym (a := wIdx4 9) (b := wIdx4 7) (c := wIdx4 12)
     (by decide) (by decide) (by decide) elemSym4_9_7_in_span hsym_7_12
 
