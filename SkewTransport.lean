@@ -3117,29 +3117,34 @@ private theorem reach4_9_12 : DyadicSkewReach Gen4 (wIdx4 9) (wIdx4 12) := by
     dyadic_sym_transport (a := wIdx4 9) (b := wIdx4 1) (c := wIdx4 7)
       (by decide) (by decide) (by decide)
       elemSym4_9_1_in_span reach4_1_7
-  have hcomm : DyadicLieSpan Gen4 (matComm (L4 1) (elemSym (wIdx4 9) (wIdx4 7))) :=
+  have hcomm1 : DyadicLieSpan Gen4 (matComm (L4 1) (elemSym (wIdx4 9) (wIdx4 7))) :=
     DyadicLieSpan.comm (L4_in_span 1) hsym_9_7
+  have hcomm2 : DyadicLieSpan Gen4
+      (matComm (matComm (L4 1) (elemSym (wIdx4 9) (wIdx4 7))) (elemSym (wIdx4 9) (wIdx4 7))) :=
+    DyadicLieSpan.comm hcomm1 hsym_9_7
   have hreach_9_7 : DyadicSkewReach Gen4 (wIdx4 9) (wIdx4 7) := by
     first
-    | have heq : matComm (L4 1) (elemSym (wIdx4 9) (wIdx4 7)) =
-          matSmul (Int.ofNat (2 ^ 1)) (elemSkew (wIdx4 9) (wIdx4 7)) := by
+    | have heq : matComm (matComm (L4 1) (elemSym (wIdx4 9) (wIdx4 7)))
+          (elemSym (wIdx4 9) (wIdx4 7)) =
+          matSmul (Int.ofNat (2 ^ 2)) (elemSkew (wIdx4 9) (wIdx4 7)) := by
         funext i j; revert i j; decide
-      rw [heq] at hcomm
-      exact ⟨1, hcomm⟩
-    | have heq : matComm (L4 1) (elemSym (wIdx4 9) (wIdx4 7)) =
-          matSmul (-1) (matSmul (Int.ofNat (2 ^ 1)) (elemSkew (wIdx4 9) (wIdx4 7))) := by
+      rw [heq] at hcomm2
+      exact ⟨2, hcomm2⟩
+    | have heq : matComm (matComm (L4 1) (elemSym (wIdx4 9) (wIdx4 7)))
+          (elemSym (wIdx4 9) (wIdx4 7)) =
+          matSmul (-1) (matSmul (Int.ofNat (2 ^ 2)) (elemSkew (wIdx4 9) (wIdx4 7))) := by
         funext i j; revert i j; decide
       have hpos : DyadicLieSpan Gen4
-          (matSmul (Int.ofNat (2 ^ 1)) (elemSkew (wIdx4 9) (wIdx4 7))) := by
-        have hneg := DyadicLieSpan.smul (-1) hcomm
+          (matSmul (Int.ofNat (2 ^ 2)) (elemSkew (wIdx4 9) (wIdx4 7))) := by
+        have hneg := DyadicLieSpan.smul (-1) hcomm2
         rw [heq] at hneg
         have hclean : matSmul (-1)
-            (matSmul (-1) (matSmul (Int.ofNat (2 ^ 1)) (elemSkew (wIdx4 9) (wIdx4 7)))) =
-            matSmul (Int.ofNat (2 ^ 1)) (elemSkew (wIdx4 9) (wIdx4 7)) := by
+            (matSmul (-1) (matSmul (Int.ofNat (2 ^ 2)) (elemSkew (wIdx4 9) (wIdx4 7)))) =
+            matSmul (Int.ofNat (2 ^ 2)) (elemSkew (wIdx4 9) (wIdx4 7)) := by
           funext i j; dsimp only [matSmul]; omega
         rw [hclean] at hneg
         exact hneg
-      exact ⟨1, hpos⟩
+      exact ⟨2, hpos⟩
   have hsym_7_1 : DyadicLieSpan Gen4 (elemSym (wIdx4 7) (wIdx4 1)) :=
     dyadic_sym_transport_left (a := wIdx4 9) (b := wIdx4 1) (c := wIdx4 7)
       (by decide) (by decide) (by decide)
