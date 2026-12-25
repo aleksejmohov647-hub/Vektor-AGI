@@ -3092,27 +3092,22 @@ theorem double_comm_pivot_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c : I
 
 private theorem comm_L0_elemSym_12_5 :
     matComm (L4 0) (elemSym (wIdx4 12) (wIdx4 5)) =
-      matSub (elemSym (wIdx4 11) (wIdx4 5)) (elemSym (wIdx4 12) (wIdx4 6)) := by
+      matAdd (elemSym (wIdx4 11) (wIdx4 5)) (elemSym (wIdx4 12) (wIdx4 6)) := by
   funext i j; revert i j; decide
 
 private theorem elemSym4_1_6 : DyadicLieSpan Gen4 (elemSym (wIdx4 1) (wIdx4 6)) := by
-  have hdiff : DyadicLieSpan Gen4
-      (matSub (elemSym (wIdx4 11) (wIdx4 5)) (elemSym (wIdx4 12) (wIdx4 6))) := by
+  have hsum : DyadicLieSpan Gen4
+      (matAdd (elemSym (wIdx4 11) (wIdx4 5)) (elemSym (wIdx4 12) (wIdx4 6))) := by
     rw [← comm_L0_elemSym_12_5]
     exact DyadicLieSpan.comm (L4_in_span 0) elemSym4_12_5_in_span
-  have hc := DyadicLieSpan.comm hdiff (dyadic_reach_implies_unit (dyadic_reach_symm reach4_1_12))
+  have hc := DyadicLieSpan.comm hsum (dyadic_reach_implies_unit (dyadic_reach_symm reach4_1_12))
   have hval : matComm
-      (matSub (elemSym (wIdx4 11) (wIdx4 5)) (elemSym (wIdx4 12) (wIdx4 6)))
+      (matAdd (elemSym (wIdx4 11) (wIdx4 5)) (elemSym (wIdx4 12) (wIdx4 6)))
       (elemSkew (wIdx4 12) (wIdx4 1)) =
-      matSmul (-1) (elemSym (wIdx4 1) (wIdx4 6)) := by
+      elemSym (wIdx4 1) (wIdx4 6) := by
     funext i j; revert i j; decide
   rw [hval] at hc
-  have hpos : matSmul (-1) (matSmul (-1) (elemSym (wIdx4 1) (wIdx4 6))) =
-      elemSym (wIdx4 1) (wIdx4 6) := by
-    funext i j; dsimp only [matSmul]; omega
-  have hc2 := DyadicLieSpan.smul (-1) hc
-  rw [hpos] at hc2
-  exact hc2
+  exact hc
 
 private theorem reach4_5_1 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 1) :=
   dyadic_reach_of_two_sym (a := wIdx4 5) (b := wIdx4 6) (c := wIdx4 1)
@@ -3153,7 +3148,7 @@ private theorem elemSym4_5_7 : DyadicLieSpan Gen4 (elemSym (wIdx4 5) (wIdx4 7)) 
 
 private theorem elemSym4_1_7 : DyadicLieSpan Gen4 (elemSym (wIdx4 1) (wIdx4 7)) :=
   dyadic_sym_transport_left (a := wIdx4 5) (b := wIdx4 7) (c := wIdx4 1)
-    (by decide) (by decide) (by decide) elemSym4_5_7 (dyadic_reach_symm reach4_5_1)
+    (by decide) (by decide) (by decide) elemSym4_5_7 reach4_5_1
 
 private theorem elemSym4_7_12 : DyadicLieSpan Gen4 (elemSym (wIdx4 7) (wIdx4 12)) :=
   dyadic_sym_transport (a := wIdx4 7) (b := wIdx4 1) (c := wIdx4 12)
@@ -3277,5 +3272,3 @@ theorem reach4_all (u v : WorkIdx 4) : DyadicSkewReach Gen4 u v := by
   exact dyadic_reach_trans gen4_nonempty (to12 u) (dyadic_reach_symm (to12 v))
 
 -- === [TRANSPORT-BLOCK 6I-3 END] ===
-
-  
