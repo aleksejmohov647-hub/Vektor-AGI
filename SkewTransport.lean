@@ -3088,7 +3088,7 @@ theorem double_comm_pivot_extract {m : Nat} (X : Mat m) (e v w u : Fin m) (c : I
             try rw [ite_eq_right (Ne.symm hpu)]
             omega
 
--- === [TRANSPORT-BLOCK 6I-3 START: Полная связность базы n = 4 (reach4_all)] ===
+ -- === [TRANSPORT-BLOCK 6I-3 START: Полная связность базы n = 4 (reach4_all)] ===
 
 private theorem comm_L0_elemSym_12_5 :
     matComm (L4 0) (elemSym (wIdx4 12) (wIdx4 5)) =
@@ -3124,7 +3124,7 @@ private theorem reach4_5_12 : DyadicSkewReach Gen4 (wIdx4 5) (wIdx4 12) := by
       (by decide) (by decide) (by decide) elemSym4_5_6_in_span reach4_6_1
   have hsym_6_1 : DyadicLieSpan Gen4 (elemSym (wIdx4 6) (wIdx4 1)) :=
     dyadic_sym_transport_left (a := wIdx4 5) (b := wIdx4 1) (c := wIdx4 6)
-      (by decide) (by decide) (by decide) hsym_5_1 (dyadic_reach_symm reach4_6_1)
+      (by decide) (by decide) (by decide) hsym_5_1 reach4_6_1
   have hskew_5_6 : DyadicLieSpan Gen4 (elemSkew (wIdx4 5) (wIdx4 6)) := by
     have hval : matComm (elemSym (wIdx4 5) (wIdx4 1)) (elemSym (wIdx4 6) (wIdx4 1)) =
         elemSkew (wIdx4 5) (wIdx4 6) := by
