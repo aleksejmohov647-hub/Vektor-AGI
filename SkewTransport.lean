@@ -1775,10 +1775,12 @@ def liftUpper {n : Nat} (M : Mat (workDim n)) : Mat (workDim (n + 1)) :=
       if hq : 2 ^ n ≤ q.val then
         M ⟨p.val - 2 ^ n, by
             have h := p.isLt; dsimp only [workDim] at h ⊢
-            rw [Nat.pow_succ, Nat.mul_two] at h; omega⟩
+            have hdim : 2 ^ (n + 1) = 2 ^ n + 2 ^ n := by rw [Nat.pow_succ, Nat.mul_two]
+            omega⟩
           ⟨q.val - 2 ^ n, by
             have h := q.isLt; dsimp only [workDim] at h ⊢
-            rw [Nat.pow_succ, Nat.mul_two] at h; omega⟩
+            have hdim : 2 ^ (n + 1) = 2 ^ n + 2 ^ n := by rw [Nat.pow_succ, Nat.mul_two]
+            omega⟩
       else 0
     else 0
 
