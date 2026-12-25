@@ -3117,35 +3117,29 @@ private theorem reach4_9_12 : DyadicSkewReach Gen4 (wIdx4 9) (wIdx4 12) := by
     dyadic_sym_transport (a := wIdx4 9) (b := wIdx4 1) (c := wIdx4 7)
       (by decide) (by decide) (by decide)
       elemSym4_9_1_in_span reach4_1_7
-  have hsym_1_9 : DyadicLieSpan Gen4 (elemSym (wIdx4 1) (wIdx4 9)) := by
-    rw [elemSym_symm]; exact elemSym4_9_1_in_span
+  have hcomm : DyadicLieSpan Gen4 (matComm (L4 1) (elemSym (wIdx4 9) (wIdx4 7))) :=
+    DyadicLieSpan.comm (L4_in_span 1) hsym_9_7
   have hreach_9_7 : DyadicSkewReach Gen4 (wIdx4 9) (wIdx4 7) := by
-    apply dyadic_reach_symm
     first
-    | exact dyadic_reach_of_sym_L_pole_same (@cubicCochain 4 (by decide)) 0
-        (wIdx4 1) (wIdx4 9) (wIdx4 7) 1 (Or.inl rfl)
-        hsym_1_9 (by decide) (by decide) (by decide) (by decide)
-    | exact dyadic_reach_of_sym_L_pole_same (@cubicCochain 4 (by decide)) 0
-        (wIdx4 1) (wIdx4 9) (wIdx4 7) (-1) (Or.inr rfl)
-        hsym_1_9 (by decide) (by decide) (by decide) (by decide)
-    | exact dyadic_reach_of_sym_L_pole_same (@cubicCochain 4 (by decide)) 1
-        (wIdx4 1) (wIdx4 9) (wIdx4 7) 1 (Or.inl rfl)
-        hsym_1_9 (by decide) (by decide) (by decide) (by decide)
-    | exact dyadic_reach_of_sym_L_pole_same (@cubicCochain 4 (by decide)) 1
-        (wIdx4 1) (wIdx4 9) (wIdx4 7) (-1) (Or.inr rfl)
-        hsym_1_9 (by decide) (by decide) (by decide) (by decide)
-    | exact dyadic_reach_of_sym_L_pole_same (@cubicCochain 4 (by decide)) 2
-        (wIdx4 1) (wIdx4 9) (wIdx4 7) 1 (Or.inl rfl)
-        hsym_1_9 (by decide) (by decide) (by decide) (by decide)
-    | exact dyadic_reach_of_sym_L_pole_same (@cubicCochain 4 (by decide)) 2
-        (wIdx4 1) (wIdx4 9) (wIdx4 7) (-1) (Or.inr rfl)
-        hsym_1_9 (by decide) (by decide) (by decide) (by decide)
-    | exact dyadic_reach_of_sym_L_pole_same (@cubicCochain 4 (by decide)) 3
-        (wIdx4 1) (wIdx4 9) (wIdx4 7) 1 (Or.inl rfl)
-        hsym_1_9 (by decide) (by decide) (by decide) (by decide)
-    | exact dyadic_reach_of_sym_L_pole_same (@cubicCochain 4 (by decide)) 3
-        (wIdx4 1) (wIdx4 9) (wIdx4 7) (-1) (Or.inr rfl)
-        hsym_1_9 (by decide) (by decide) (by decide) (by decide)
+    | have heq : matComm (L4 1) (elemSym (wIdx4 9) (wIdx4 7)) =
+          matSmul (Int.ofNat (2 ^ 1)) (elemSkew (wIdx4 9) (wIdx4 7)) := by
+        funext i j; revert i j; decide
+      rw [heq] at hcomm
+      exact ⟨1, hcomm⟩
+    | have heq : matComm (L4 1) (elemSym (wIdx4 9) (wIdx4 7)) =
+          matSmul (-1) (matSmul (Int.ofNat (2 ^ 1)) (elemSkew (wIdx4 9) (wIdx4 7))) := by
+        funext i j; revert i j; decide
+      have hpos : DyadicLieSpan Gen4
+          (matSmul (Int.ofNat (2 ^ 1)) (elemSkew (wIdx4 9) (wIdx4 7))) := by
+        have hneg := DyadicLieSpan.smul (-1) hcomm
+        rw [heq] at hneg
+        have hclean : matSmul (-1)
+            (matSmul (-1) (matSmul (Int.ofNat (2 ^ 1)) (elemSkew (wIdx4 9) (wIdx4 7)))) =
+            matSmul (Int.ofNat (2 ^ 1)) (elemSkew (wIdx4 9) (wIdx4 7)) := by
+          funext i j; dsimp only [matSmul]; omega
+        rw [hclean] at hneg
+        exact hneg
+      exact ⟨1, hpos⟩
   have hsym_7_1 : DyadicLieSpan Gen4 (elemSym (wIdx4 7) (wIdx4 1)) :=
     dyadic_sym_transport_left (a := wIdx4 9) (b := wIdx4 1) (c := wIdx4 7)
       (by decide) (by decide) (by decide)
