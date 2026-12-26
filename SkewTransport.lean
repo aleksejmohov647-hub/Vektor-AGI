@@ -4136,4 +4136,48 @@ theorem sl4_reach_4_13 : DyadicSkewReach slGen4 (wIdx4 4) (wIdx4 13) :=
 theorem sl4_reach_2_13 : DyadicSkewReach slGen4 (wIdx4 2) (wIdx4 13) :=
   sl4_skewReach_of_span (sl4_unit_comm_span (slL4_in_span 0) (dyadic_reach_implies_unit sl4_reach_1_13))
 
--- === [TRANSPORT-BLOCK 7.10C-2a END] ===
+-- === [TRANSPORT-BLOCK 7.10C-2b START: Замыкание остовного дерева базы n = 4 (sl4_reach_all)] ===
+
+theorem sl4_sym_1_11 : DyadicLieSpan slGen4 (elemSym (wIdx4 1) (wIdx4 11)) :=
+  sl4_neg_comm_span (slL4_in_span 1) (dyadic_reach_implies_unit sl4_reach_1_13)
+
+theorem sl4_sym_3_9 : DyadicLieSpan slGen4 (elemSym (wIdx4 3) (wIdx4 9)) :=
+  sl4_neg_comm_span (slL4_in_span 2) (dyadic_reach_implies_unit sl4_reach_3_13)
+
+theorem sl4_sym_11_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 11) (wIdx4 13)) :=
+  sl4_unit_comm_span sl4_sym_1_11 (dyadic_reach_implies_unit sl4_reach_1_13)
+
+theorem sl4_sym_9_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 9) (wIdx4 13)) :=
+  sl4_unit_comm_span sl4_sym_3_9 (dyadic_reach_implies_unit sl4_reach_3_13)
+
+theorem sl4_sym_12_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 12) (wIdx4 13)) :=
+  sl4_unit_comm_span (slL4_in_span 0) sl4_sym_11_13
+
+theorem sl4_sym_10_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 10) (wIdx4 13)) :=
+  sl4_unit_comm_span (slL4_in_span 0) sl4_sym_9_13
+
+theorem sl4_reach_11_12 : DyadicSkewReach slGen4 (wIdx4 11) (wIdx4 12) :=
+  sl4_skewReach_of_span (sl4_unit_comm_span (slL4_in_span 1) sl4_sym_12_13)
+
+theorem sl4_reach_9_10 : DyadicSkewReach slGen4 (wIdx4 9) (wIdx4 10) :=
+  sl4_skewReach_of_span (sl4_unit_comm_span (slL4_in_span 2) sl4_sym_10_13)
+
+theorem sl4_sym_1_9 : DyadicLieSpan slGen4 (elemSym (wIdx4 1) (wIdx4 9)) :=
+  sl4_neg_comm_span sl4_sym_9_13 (dyadic_reach_implies_unit sl4_reach_1_13)
+
+theorem sl4_sym_1_10 : DyadicLieSpan slGen4 (elemSym (wIdx4 1) (wIdx4 10)) :=
+  sl4_neg_comm_span sl4_sym_10_13 (dyadic_reach_implies_unit sl4_reach_1_13)
+
+theorem sl4_sym_2_12 : DyadicLieSpan slGen4 (elemSym (wIdx4 2) (wIdx4 12)) :=
+  sl4_neg_comm_span sl4_sym_12_13 (dyadic_reach_implies_unit sl4_reach_2_13)
+
+theorem sl4_reach_1_7 : DyadicSkewReach slGen4 (wIdx4 1) (wIdx4 7) :=
+  sl4_skewReach_of_span (sl4_neg_comm_span (slL4_in_span 1) sl4_sym_1_9)
+
+theorem sl4_reach_1_8 : DyadicSkewReach slGen4 (wIdx4 1) (wIdx4 8) :=
+  sl4_skewReach_of_span (sl4_neg_comm_span (slL4_in_span 1) sl4_sym_1_10)
+
+theorem sl4_reach_0_12 : DyadicSkewReach slGen4 (wIdx4 0) (wIdx4 12) :=
+  sl4_skewReach_of_span (sl4_unit_comm_span (slL4_in_span 1) sl4_sym_2_12)
+
+-- === [TRANSPORT-BLOCK 7.10C-2b END] ===
