@@ -232,3 +232,64 @@ theorem matMul_elemE_ne {m : Nat} (a b c d : Fin m) (hbc : b ≠ c) :
   · rw [ite_eq_right hia]
 
 -- === [RANKJUMP-BLOCK 4 END] ===
+-- === [RANKJUMP-BLOCK 5 START: Билинейность умножения и точные коммутаторы рёбер] ===
+
+theorem matMul_add_left {m : Nat} (A B C : Mat m) :
+    matMul (matAdd A B) C = matAdd (matMul A C) (matMul B C) := by
+  funext i j; dsimp only [matMul, matAdd]
+  have hfn : (fun acc k => acc + (A i k + B i k) * C k j) =
+      (fun acc k => acc + (A i k * C k j + B i k * C k j)) := by
+    funext acc k; rw [Int.add_mul]
+  rw [hfn, foldl_add_int m (fun k => A i k * C k j) (fun k => B i k * C k j)]
+
+theorem matMul_sub_left {m : Nat} (A B C : Mat m) :
+    matMul (matSub A B) C = matSub (matMul A C) (matMul B C) := by
+  funext i j; dsimp only [matMul, matSub]
+  have hfn : (fun acc k => acc + (A i k - B i k) * C k j) =
+      (fun acc k => acc + (A i k * C k j - B i k * C k j)) := by
+    funext acc k; rw [Int.sub_mul]
+  rw [hfn, foldl_sub_int m (fun k => A i k * C k j) (fun k => B i k * C k j)]
+
+theorem matMul_add_right {m : Nat} (A B C : Mat m) :
+    matMul A (matAdd B C) = matAdd (matMul A B) (matMul A C) := by
+  funext i j; dsimp only [matMul, matAdd]
+  have hfn : (fun acc k => acc + A i k * (B k j + C k j)) =
+      (fun acc k => acc + (A i k * B k j + A i k * C k j)) := by
+    funext acc k; rw [Int.mul_add]
+  rw [hfn, foldl_add_int m (fun k => A i k * B k j) (fun k => A i k * C k j)]
+
+theorem matMul_sub_right {m : Nat} (A B C : Mat m) :
+    matMul A (matSub B C) = matSub (matMul A B) (matMul A C) := by
+  funext i j; dsimp only [matMul, matSub]
+  have hfn : (fun acc k => acc + A i k * (B k j - C k j)) =
+      (fun acc k => acc + (A i k * B k j - A i k * C k j)) := by
+    funext acc k; rw [Int.mul_sub]
+  rw [hfn, foldl_sub_int m (fun k => A i k * B k j) (fun k => A i k * C k j)]
+
+theorem comm_elemSkew_chain {m : Nat} (a b c : Fin m)
+    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
+    matComm (elemSkew a b) (elemSkew b c) = elemSkew a c := by
+  dsimp only [matComm, elemSkew]
+  rw [matMul_sub_left (elemE a b) (elemE b a), matMul_sub_right (elemE a b),
+      matMul_sub_right (elemE b a), matMul_sub_left (elemE b c) (elemE c b),
+      matMul_sub_right (elemE b c), matMul_sub_right (elemE c b),
+      matMul_elemE_eq a b c, matMul_elemE_ne a b c b hbc,
+      matMul_elemE_ne b a b c hab, matMul_elemE_ne b a c b hac,
+      matMul_elemE_ne b c a b hac.symm, matMul_elemE_ne b c b a hbc.symm,
+      matMul_elemE_ne c b a b hab.symm, matMul_elemE_eq c b a]
+  funext i j; dsimp only [matSub]; omega
+
+theorem comm_elemSym_elemSkew {m : Nat} (a b c : Fin m)
+    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
+    matComm (elemSym a b) (elemSkew b c) = elemSym a c := by
+  dsimp only [matComm, elemSym, elemSkew]
+  rw [matMul_add_left (elemE a b) (elemE b a), matMul_sub_right (elemE a b),
+      matMul_sub_right (elemE b a), matMul_sub_left (elemE b c) (elemE c b),
+      matMul_add_right (elemE b c), matMul_add_right (elemE c b),
+      matMul_elemE_eq a b c, matMul_elemE_ne a b c b hbc,
+      matMul_elemE_ne b a b c hab, matMul_elemE_ne b a c b hac,
+      matMul_elemE_ne b c a b hac.symm, matMul_elemE_ne b c b a hbc.symm,
+      matMul_elemE_ne c b a b hab.symm, matMul_elemE_eq c b a]
+  funext i j; dsimp only [matAdd, matSub]; omega
+
+-- === [RANKJUMP-BLOCK 5 END] ===
