@@ -4089,7 +4089,7 @@ theorem comm_elemSym_elemSkew_disjoint {m : Nat} (a b c d : Fin m)
       matMul_elemE_ne d c a b i j hac.symm, matMul_elemE_ne d c b a i j hbc.symm]
   rfl
 
--- === [TRANSPORT-BLOCK 7.10C-2a START: Симметрические лучи звезды 13] ===
+-- === [TRANSPORT-BLOCK 7.10C-2a START: Остовная звезда вершины 13 (часть 1)] ===
 
 theorem sl4_unit_comm_span {X Y M : Mat (workDim 4)}
     (hX : DyadicLieSpan slGen4 X) (hY : DyadicLieSpan slGen4 Y)
@@ -4100,46 +4100,40 @@ theorem sl4_unit_comm_span {X Y M : Mat (workDim 4)}
   have h1 : matSmul 1 M = M := by funext i j; dsimp only [matSmul]; omega
   rw [h1] at hc; exact hc
 
+theorem sl4_neg_comm_span {X Y M : Mat (workDim 4)}
+    (hX : DyadicLieSpan slGen4 X) (hY : DyadicLieSpan slGen4 Y)
+    (heq : matComm X Y = matSmul (-1) M := by funext i j; revert i j; decide) :
+    DyadicLieSpan slGen4 M := by
+  have hc := DyadicLieSpan.comm hX hY
+  rw [heq] at hc
+  have h1 : matSmul (-1) (matSmul (-1) M) = M := by funext i j; dsimp only [matSmul]; omega
+  have hc2 := DyadicLieSpan.smul (-1) hc
+  rw [h1] at hc2; exact hc2
+
 theorem sl4_sym_6_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 6) (wIdx4 13)) :=
   sl4_sym_6_13_and_skew_5_6.1
 
 theorem sl4_reach_5_6 : DyadicSkewReach slGen4 (wIdx4 5) (wIdx4 6) :=
   sl4_sym_6_13_and_skew_5_6.2
 
-theorem sl4_shift_1_56_in_span :
-    DyadicLieSpan slGen4 (matAdd (elemSkew (wIdx4 3) (wIdx4 6)) (elemSkew (wIdx4 4) (wIdx4 5))) :=
+theorem sl4_shift_1_56 :
+    DyadicLieSpan slGen4 (matSub (elemSym (wIdx4 3) (wIdx4 6)) (elemSym (wIdx4 4) (wIdx4 5))) :=
   sl4_unit_comm_span (slL4_in_span 1) sl4_elemSkew_5_6_in_span
 
-theorem sl4_shift_2_56_in_span :
-    DyadicLieSpan slGen4 (matAdd (elemSkew (wIdx4 1) (wIdx4 6)) (elemSkew (wIdx4 2) (wIdx4 5))) :=
+theorem sl4_shift_2_56 :
+    DyadicLieSpan slGen4 (matSub (elemSym (wIdx4 1) (wIdx4 6)) (elemSym (wIdx4 2) (wIdx4 5))) :=
   sl4_unit_comm_span (slL4_in_span 2) sl4_elemSkew_5_6_in_span
 
-theorem sl4_sym_3_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 3) (wIdx4 13)) :=
-  sl4_unit_comm_span sl4_shift_1_56_in_span sl4_sym_6_13
+theorem sl4_reach_3_13 : DyadicSkewReach slGen4 (wIdx4 3) (wIdx4 13) :=
+  sl4_skewReach_of_span (sl4_unit_comm_span sl4_shift_1_56 sl4_sym_6_13)
 
-theorem sl4_sym_1_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 1) (wIdx4 13)) :=
-  sl4_unit_comm_span sl4_shift_2_56_in_span sl4_sym_6_13
+theorem sl4_reach_1_13 : DyadicSkewReach slGen4 (wIdx4 1) (wIdx4 13) :=
+  sl4_skewReach_of_span (sl4_unit_comm_span sl4_shift_2_56 sl4_sym_6_13)
 
-theorem sl4_sym_13_3 : DyadicLieSpan slGen4 (elemSym (wIdx4 13) (wIdx4 3)) := by
-  rw [elemSym_symm]; exact sl4_sym_3_13
+theorem sl4_reach_4_13 : DyadicSkewReach slGen4 (wIdx4 4) (wIdx4 13) :=
+  sl4_skewReach_of_span (sl4_unit_comm_span (slL4_in_span 0) (dyadic_reach_implies_unit sl4_reach_3_13))
 
-theorem sl4_reach_3_6 : DyadicSkewReach slGen4 (wIdx4 3) (wIdx4 6) :=
-  dyadic_reach_of_two_sym (by decide) (by decide) (by decide) sl4_sym_3_13
-    (by rw [elemSym_symm]; exact sl4_sym_6_13)
-
-theorem sl4_reach_1_3 : DyadicSkewReach slGen4 (wIdx4 1) (wIdx4 3) :=
-  dyadic_reach_of_two_sym (by decide) (by decide) (by decide) sl4_sym_1_13 sl4_sym_13_3
-
-theorem sl4_sym_4_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 4) (wIdx4 13)) :=
-  sl4_unit_comm_span (slL4_in_span 0) sl4_sym_3_13
-
-theorem sl4_reach_7_13 : DyadicSkewReach slGen4 (wIdx4 7) (wIdx4 13) :=
-  sl4_skewReach_of_span (sl4_unit_comm_span (slL4_in_span 0) sl4_sym_6_13)
-
-theorem sl4_reach_11_6 : DyadicSkewReach slGen4 (wIdx4 11) (wIdx4 6) :=
-  sl4_skewReach_of_span (sl4_unit_comm_span (slL4_in_span 3) (dyadic_reach_implies_unit sl4_reach_3_6))
-
-theorem sl4_reach_9_3 : DyadicSkewReach slGen4 (wIdx4 9) (wIdx4 3) :=
-  sl4_skewReach_of_span (sl4_unit_comm_span (slL4_in_span 2) sl4_sym_13_3)
+theorem sl4_reach_2_13 : DyadicSkewReach slGen4 (wIdx4 2) (wIdx4 13) :=
+  sl4_skewReach_of_span (sl4_unit_comm_span (slL4_in_span 0) (dyadic_reach_implies_unit sl4_reach_1_13))
 
 -- === [TRANSPORT-BLOCK 7.10C-2a END] ===
