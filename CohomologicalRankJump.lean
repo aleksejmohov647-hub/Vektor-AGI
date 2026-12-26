@@ -1125,8 +1125,7 @@ theorem matComm_elemDiag_elemE {m : Nat} (u v : Fin m) (huv : u ≠ v) :
   rw [matMul_sub_left (elemE u u) (elemE v v) (elemE u v),
       matMul_sub_right (elemE u v) (elemE u u) (elemE v v),
       matMul_elemE_eq u u v, matMul_elemE_ne v v u v huv.symm,
-      matMul_elemE_ne u v u u huv, matMul_elemE_eq u v v]
+      matMul_elemE_ne u v u u huv.symm, matMul_elemE_eq u v v]
   funext i j; dsimp only [matSub, matSmul]; omega
 
 -- === [RANKJUMP-BLOCK 19A END] ===
-
