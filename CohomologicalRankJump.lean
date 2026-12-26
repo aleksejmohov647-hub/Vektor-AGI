@@ -1544,18 +1544,52 @@ theorem cohomological_rank_jump_succ_cascade (n : Nat) (hn : 4 ≤ n)
 end CliffordOdd.CohomologicalRankJump
 
 -- === [RANKJUMP-BLOCK 22B END] ===
+-- === [RANKJUMP-BLOCK 23A START: Индексы дефекта и неассоциативный коммутатор D_n] ===
+
+private theorem sixteen_le_two_pow {n : Nat} (hn : 4 ≤ n) : 16 ≤ 2 ^ n :=
+  Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+
+def defectU0 (n : Nat) (hn : 4 ≤ n) : WorkIdx n :=
+  ⟨2, by have := sixteen_le_two_pow hn; dsimp only [workDim]; omega⟩
+
+def defectV0 (n : Nat) (hn : 4 ≤ n) : WorkIdx n :=
+  ⟨4, by have := sixteen_le_two_pow hn; dsimp only [workDim]; omega⟩
+
+theorem defectU0_ne_defectV0 (n : Nat) (hn : 4 ≤ n) : defectU0 n hn ≠ defectV0 n hn := by
+  intro h; have hv := congrArg Fin.val h; dsimp only [defectU0, defectV0] at hv; omega
+
+def defectMat (n : Nat) (hn : 4 ≤ n) : Mat (workDim n) :=
+  matComm (compressedR (slTwistCochain n) ⟨2, by omega⟩)
+    (matComm (compressedL (slTwistCochain n) ⟨0, by omega⟩)
+             (compressedR (slTwistCochain n) ⟨1, by omega⟩))
+
+theorem defectMat_in_span (n : Nat) (hn : 4 ≤ n) :
+    DyadicLieSpan (CompressedGen (slTwistCochain n)) (defectMat n hn) := by
+  dsimp only [defectMat]
+  exact DyadicLieSpan.comm
+    (DyadicLieSpan.of_gen (CompressedGen.right ⟨2, by omega⟩))
+    (DyadicLieSpan.comm
+      (DyadicLieSpan.of_gen (CompressedGen.left ⟨0, by omega⟩))
+      (DyadicLieSpan.of_gen (CompressedGen.right ⟨1, by omega⟩)))
+
+-- === [RANKJUMP-BLOCK 23A END] ===
+
 -- === [RANKJUMP-BLOCK 23B START: Локализация T_{2,1} на младшие 3 бита] ===
+
+private theorem one_shiftLeft_lt_eight {a : Nat} (ha : a < 3) : 1 <<< a < 8 := by
+  rw [Nat.shiftLeft_eq, Nat.one_mul]
+  exact Nat.pow_lt_pow_right (by decide : 1 < 2) ha
 
 private theorem xor_lt_eight_of_lt_three {a x : Nat} (ha : a < 3) (hx : x < 8) :
     ((1 <<< a) ^^^ x) < 8 :=
-  Nat.xor_lt_two_pow (one_shiftLeft_lt_two_pow ha) hx
+  Nat.xor_lt_two_pow (one_shiftLeft_lt_eight ha) hx
 
 private theorem lt_eight_of_xor_lt_eight {a x : Nat} (ha : a < 3) (hxor : ((1 <<< a) ^^^ x) < 8) :
     x < 8 := by
   have h1 : (1 <<< a) ^^^ ((1 <<< a) ^^^ x) = x := by
     rw [← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
   rw [← h1]
-  exact Nat.xor_lt_two_pow (one_shiftLeft_lt_two_pow ha) hxor
+  exact Nat.xor_lt_two_pow (one_shiftLeft_lt_eight ha) hxor
 
 private theorem testBit_one_succ (m : Nat) : (1 : Nat).testBit (m + 1) = false := by
   have hpow : 2 ≤ 2 ^ (m + 1) := Nat.pow_le_pow_right (by decide : 1 ≤ 2) (by omega)
@@ -1568,6 +1602,7 @@ private theorem and_seven_shr_and_one (z s : Nat) (hs : s < 3) :
   rw [Nat.testBit_and, Nat.testBit_and, Nat.testBit_shiftRight, Nat.testBit_shiftRight, Nat.testBit_and]
   cases k with
   | zero =>
+    rw [Nat.add_zero]
     have h7 : (7 : Nat).testBit s = true := by
       rcases (by omega : s = 0 ∨ s = 1 ∨ s = 2) with rfl | rfl | rfl <;> decide
     rw [h7, Bool.and_true]
