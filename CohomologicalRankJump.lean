@@ -1445,18 +1445,21 @@ theorem isolated_defect_comm_eq_diag {m : Nat} (M : Mat m)
   funext i j; dsimp only [matAdd, matSmul]; rw [← Int.mul_assoc, Int.mul_comm α (-2), Int.add_zero]
 
 -- === [RANKJUMP-BLOCK 22A END] ===
+
 -- === [RANKJUMP-BLOCK 22B START: Финальный критерий Шевалле, унитарный каскад и шаг n ≥ 4] ===
 
 /-- Порождение косоэрмитова базиса Шевалле специальной унитарной алгебры Ли
     `su(m, ℤ[1/2, i]) = u(m, ℤ[1/2, i]) ∩ sl(m, ℤ[1/2, i])` в разложении Картана
-    `su(m, ℤ[1/2, i]) ≅ so(m, ℤ[1/2]) ⊕ i · sym_0(m, ℤ[1/2])`:
-    вещественная кососимметрическая подалгебра `E_{uv} - E_{vu}` и мнимая симметрическая
-    часть `i(E_{uv} + E_{vu})`, `i(E_{uu} - E_{vv})`. -/
+    `su(m, ℤ[1/2, i]) ≅ so(m, ℤ[1/2]) ⊕ i · sym_0(m, ℤ[1/2])`. -/
 def HasFullUnitaryCascade {m : Nat} (Gen : Mat m → Prop) : Prop :=
   (∀ u v : Fin m, u ≠ v → DyadicLieSpan Gen (elemSkew u v)) ∧
   (∀ u v : Fin m, u ≠ v → DyadicLieSpan Gen (elemSym u v)) ∧
   (∀ u v : Fin m, u ≠ v → DyadicLieSpan Gen (elemDiag u v)) ∧
   (∀ X : Mat m, DyadicLieSpan Gen X → matTrace X = 0)
+
+/-- Объединённый индуктивный инвариант каскада `so(m) -> sl(m, ℤ[1/2]) -> su(m, ℤ[1/2, i])`. -/
+def HasFullRankJumpCascade {m : Nat} (Gen : Mat m → Prop) : Prop :=
+  HasFullChevalleySpan Gen ∧ HasFullUnitaryCascade Gen
 
 theorem unitary_cascade_of_chevalley {m : Nat} {Gen : Mat m → Prop}
     (hchev : HasFullChevalleySpan Gen) : HasFullUnitaryCascade Gen := by
@@ -1468,54 +1471,29 @@ theorem unitary_cascade_of_chevalley {m : Nat} {Gen : Mat m → Prop}
     rw [heq] at hsum; exact hsum
   · exact DyadicLieSpan.add (hE u v huv) (hE v u huv.symm)
 
-private theorem elemSym_apply_endpoints {m : Nat} (u₀ v₀ : Fin m) (hne₀ : u₀ ≠ v₀) :
-    elemSym u₀ v₀ u₀ v₀ = 1 ∧ elemSym u₀ v₀ v₀ u₀ = 1 := by
-  dsimp only [elemSym, matAdd, elemE]
-  refine ⟨?_, ?_⟩
-  · rw [ite_eq_left' (⟨rfl, rfl⟩ : u₀ = u₀ ∧ v₀ = v₀),
-        ite_eq_right' (fun h : u₀ = v₀ ∧ v₀ = u₀ => hne₀ h.1)]; decide
-  · rw [ite_eq_right' (fun h : v₀ = u₀ ∧ u₀ = v₀ => hne₀ h.2),
-        ite_eq_left' (⟨rfl, rfl⟩ : v₀ = v₀ ∧ u₀ = u₀)]; decide
+/-- Из полного базиса Шевалле автоматически следует глобальная связность вращений `so(m, ℤ[1/2])`. -/
+theorem chevalley_implies_skew_reach {m : Nat} {Gen : Mat m → Prop}
+    (hne : ∃ G, Gen G) (hchev : HasFullChevalleySpan Gen) :
+    ∀ u v : Fin m, DyadicSkewReach Gen u v := by
+  intro u v
+  by_cases huv : u = v
+  · rw [huv]; exact dyadic_reach_refl hne v
+  · exact (unitary_cascade_of_chevalley hchev).1 u v huv
 
-/-- Самодостаточная экстракция `elemSym u₀ v₀` из `poly_filter_elemDiag` и `cubic_filter_elemDiag` (Блок 20A). -/
-private theorem symRoot_of_filters_22 {m : Nat} {Gen : Mat m → Prop}
-    (M : Mat m) (hM : DyadicLieSpan Gen M)
-    (u₀ v₀ : Fin m) (hne₀ : u₀ ≠ v₀) (hH₀ : DyadicLieSpan Gen (elemDiag u₀ v₀))
-    (hMuv : M u₀ v₀ = 1) (hMvu : M v₀ u₀ = 1) :
-    DyadicLieSpan Gen (elemSym u₀ v₀) := by
-  have hc1 := DyadicLieSpan.comm hH₀ hM
-  have hc2 := DyadicLieSpan.comm hH₀ hc1
-  have hc3 := DyadicLieSpan.comm hH₀ hc2
-  have hq : DyadicLieSpan Gen (matAdd (matSmul (2 * M u₀ v₀) (elemE u₀ v₀)) (matSmul (6 * M v₀ u₀) (elemE v₀ u₀))) := by
-    rw [← poly_filter_elemDiag M u₀ v₀ hne₀]; exact DyadicLieSpan.add hc2 (DyadicLieSpan.smul (-1) hc1)
-  have hc_cub : DyadicLieSpan Gen (matAdd (matSmul (6 * M u₀ v₀) (elemE u₀ v₀)) (matSmul (-6 * M v₀ u₀) (elemE v₀ u₀))) := by
-    rw [← cubic_filter_elemDiag M u₀ v₀ hne₀]; exact DyadicLieSpan.add hc3 (DyadicLieSpan.smul (-1) hc1)
-  have hsum := DyadicLieSpan.add hq hc_cub
-  have h8 : matAdd (matAdd (matSmul (2 * M u₀ v₀) (elemE u₀ v₀)) (matSmul (6 * M v₀ u₀) (elemE v₀ u₀)))
-                   (matAdd (matSmul (6 * M u₀ v₀) (elemE u₀ v₀)) (matSmul (-6 * M v₀ u₀) (elemE v₀ u₀))) =
-            matSmul 2 (matSmul 2 (matSmul 2 (elemE u₀ v₀))) := by
-    funext i j; dsimp only [matAdd, matSmul, elemE]; rw [hMuv]
-    by_cases h1 : i = u₀ ∧ j = v₀
-    · rw [ite_eq_left' h1]; omega
-    · rw [ite_eq_right' h1]; omega
-  rw [h8] at hsum
-  have hEuv : DyadicLieSpan Gen (elemE u₀ v₀) := DyadicLieSpan.div2 (DyadicLieSpan.div2 (DyadicLieSpan.div2 hsum))
-  have hEvu_smul : DyadicLieSpan Gen (matSmul (6 * M v₀ u₀) (elemE v₀ u₀)) := by
-    have hsub := DyadicLieSpan.add hq (DyadicLieSpan.smul (-(2 * M u₀ v₀)) hEuv)
-    have h6 : matAdd (matAdd (matSmul (2 * M u₀ v₀) (elemE u₀ v₀)) (matSmul (6 * M v₀ u₀) (elemE v₀ u₀)))
-                     (matSmul (-(2 * M u₀ v₀)) (elemE u₀ v₀)) =
-              matSmul (6 * M v₀ u₀) (elemE v₀ u₀) := by
-      funext i j; dsimp only [matAdd, matSmul]; omega
-    rw [h6] at hsub; exact hsub
-  have hsym8 : DyadicLieSpan Gen (matSmul 2 (matSmul 2 (matSmul 2 (elemSym u₀ v₀)))) := by
-    have hcomb := DyadicLieSpan.add (DyadicLieSpan.smul 6 hEuv)
-      (DyadicLieSpan.add hEvu_smul (DyadicLieSpan.smul 2 hEuv))
-    have heq : matAdd (matSmul 6 (elemE u₀ v₀))
-                      (matAdd (matSmul (6 * M v₀ u₀) (elemE v₀ u₀)) (matSmul 2 (elemE u₀ v₀))) =
-               matSmul 2 (matSmul 2 (matSmul 2 (elemSym u₀ v₀))) := by
-      funext i j; dsimp only [matAdd, matSmul, elemSym]; rw [hMvu]; omega
-    rw [heq] at hcomb; exact hcomb
-  exact DyadicLieSpan.div2 (DyadicLieSpan.div2 (DyadicLieSpan.div2 hsym8))
+private theorem matComm_elemDiag_elemSkew {m : Nat} (u v : Fin m) (huv : u ≠ v) :
+    matComm (elemDiag u v) (elemSkew u v) = matSmul 2 (elemSym u v) := by
+  dsimp only [matComm, elemDiag, elemSkew]
+  rw [matMul_sub_left (elemE u u) (elemE v v) (matSub (elemE u v) (elemE v u)),
+      matMul_sub_right (elemE u u) (elemE u v) (elemE v u),
+      matMul_sub_right (elemE v v) (elemE u v) (elemE v u),
+      matMul_sub_left (elemE u v) (elemE v u) (matSub (elemE u u) (elemE v v)),
+      matMul_sub_right (elemE u v) (elemE u u) (elemE v v),
+      matMul_sub_right (elemE v u) (elemE u u) (elemE v v),
+      matMul_elemE_eq u u v, matMul_elemE_ne u u v u huv,
+      matMul_elemE_ne v v u v huv.symm, matMul_elemE_eq v v u,
+      matMul_elemE_ne u v u u huv.symm, matMul_elemE_eq u v v,
+      matMul_elemE_eq v u u, matMul_elemE_ne v u v v huv]
+  funext i j; dsimp only [matAdd, matSub, matSmul, elemSym]; omega
 
 /-- Безусловный критерий Шевалле для изолированного дефекта `M` с единичным масштабом. -/
 theorem chevalley_from_isolated_defect {m : Nat} {Gen : Mat m → Prop}
@@ -1534,13 +1512,10 @@ theorem chevalley_from_isolated_defect {m : Nat} {Gen : Mat m → Prop}
   have hH₀ : DyadicLieSpan Gen (elemDiag u₀ v₀) := by
     have hc2 := DyadicLieSpan.smul (-1) hc
     rw [hpos] at hc2; exact DyadicLieSpan.div2 hc2
-  have hend := elemSym_apply_endpoints u₀ v₀ hne₀
-  have hMuv : M u₀ v₀ = 1 := by
-    rw [hM_iso u₀ v₀ (Or.inl rfl)]; dsimp only [matSmul]; rw [hend.1]; omega
-  have hMvu : M v₀ u₀ = 1 := by
-    rw [hM_iso v₀ u₀ (Or.inr (Or.inl rfl))]; dsimp only [matSmul]; rw [hend.2]; omega
-  obtain ⟨hE, hH⟩ := cartan_full_expansion hconn u₀ v₀ hne₀
-    (symRoot_of_filters_22 M hM u₀ v₀ hne₀ hH₀ hMuv hMvu)
+  have hsym2 := DyadicLieSpan.comm hH₀ (hconn u₀ v₀)
+  rw [matComm_elemDiag_elemSkew u₀ v₀ hne₀] at hsym2
+  have hsym₀ : DyadicLieSpan Gen (elemSym u₀ v₀) := DyadicLieSpan.div2 hsym2
+  obtain ⟨hE, hH⟩ := cartan_full_expansion hconn u₀ v₀ hne₀ hsym₀
   exact ⟨hE, hH, fun X hX => trace_zero_of_dyadicLieSpan htrace hX⟩
 
 /-- Комбинатор индуктивного шага `n → n + 1` (при `n ≥ 4`): полный каскад `sl` и `su` для коцепи `T_{2,1}`. -/
@@ -1556,8 +1531,7 @@ theorem cohomological_rank_jump_succ_cascade (n : Nat) (hn : 4 ≤ n)
     (hM_iso : ∀ a b : WorkIdx (n + 1),
       (a = u₀ ∨ a = v₀ ∨ b = u₀ ∨ b = v₀) →
       M a b = matSmul 1 (elemSym u₀ v₀) a b) :
-    HasFullChevalleySpan (CompressedGen (slTwistCochain (n + 1))) ∧
-    HasFullUnitaryCascade (CompressedGen (slTwistCochain (n + 1))) := by
+    HasFullRankJumpCascade (CompressedGen (slTwistCochain (n + 1))) := by
   have hconn := dyadic_reach_glue_succ n (by omega : 2 ≤ n)
     (compressedGen_nonempty (by omega : 1 ≤ n + 1) (slTwistCochain (n + 1)))
     hlow hup heq_low heq_high hbridge
