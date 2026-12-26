@@ -4160,13 +4160,27 @@ theorem sl4_sym_3_6 : DyadicLieSpan slGen4 (elemSym (wIdx4 3) (wIdx4 6)) := by
       sl4_sym_6_13 (dyadic_reach_symm sl4_reach_3_13)
   rw [elemSym_symm]; exact h6_3
 
-theorem sl4_sym_5_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 5) (wIdx4 13)) :=
+-- Выход по оси a = 3 (полюс v = 6): 3 ↦ 11:
+theorem sl4_reach_11_6 : DyadicSkewReach slGen4 (wIdx4 11) (wIdx4 6) :=
+  sl4_skewReach_of_span
+    (sl4_span_of_comm_unit 1 (Or.inl rfl) (slL4_in_span 3) sl4_sym_3_6
+      (by funext i j; revert i j; decide))
+
+theorem sl4_sym_11_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 11) (wIdx4 13)) :=
   dyadic_sym_transport_left (by decide) (by decide) (by decide)
-    sl4_sym_6_13 (dyadic_reach_symm sl4_reach_5_6)
+    sl4_sym_6_13 (dyadic_reach_symm sl4_reach_11_6)
+
+theorem sl4_sym_3_11 : DyadicLieSpan slGen4 (elemSym (wIdx4 3) (wIdx4 11)) :=
+  dyadic_sym_transport (by decide) (by decide) (by decide)
+    sl4_sym_3_6 (dyadic_reach_symm sl4_reach_11_6)
+
+theorem sl4_reach_3_11 : DyadicSkewReach slGen4 (wIdx4 3) (wIdx4 11) :=
+  dyadic_reach_of_two_sym (by decide) (by decide) (by decide)
+    sl4_sym_3_6 (by rw [elemSym_symm]; exact sl4_sym_3_11)
 
 theorem sl4_sym_3_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 3) (wIdx4 13)) :=
-  sl4_span_of_comm_unit (-1) (Or.inr (Or.inl rfl)) (slL4_in_span 1) sl4_sym_5_13
-    (by funext i j; revert i j; decide)
+  dyadic_sym_transport_left (by decide) (by decide) (by decide)
+    sl4_sym_11_13 (dyadic_reach_symm sl4_reach_3_11)
 
 theorem sl4_sym_13_3 : DyadicLieSpan slGen4 (elemSym (wIdx4 13) (wIdx4 3)) := by
   rw [elemSym_symm]; exact sl4_sym_3_13
@@ -4182,13 +4196,7 @@ theorem sl4_sym_1_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 1) (wIdx4 13)) :=
   dyadic_sym_transport_left (by decide) (by decide) (by decide)
     sl4_sym_3_13 (dyadic_reach_trans sl_gen4_nonempty sl4_reach_3_13 (dyadic_reach_symm sl4_reach_1_13))
 
--- 3. Полюсные выходы по осям a = 0, 2, 3:
--- Ось a = 3 (полюс v = 6): 3 ↦ 11:
-theorem sl4_reach_11_6 : DyadicSkewReach slGen4 (wIdx4 11) (wIdx4 6) :=
-  sl4_skewReach_of_span
-    (sl4_span_of_comm_unit 1 (Or.inl rfl) (slL4_in_span 3) sl4_sym_3_6
-      (by funext i j; revert i j; decide))
-
+-- 3. Полюсные выходы по осям a = 0, 2:
 -- Ось a = 2 (полюс v = 3): 13 ↦ 9:
 theorem sl4_reach_9_3 : DyadicSkewReach slGen4 (wIdx4 9) (wIdx4 3) :=
   sl4_skewReach_of_span
@@ -4196,10 +4204,6 @@ theorem sl4_reach_9_3 : DyadicSkewReach slGen4 (wIdx4 9) (wIdx4 3) :=
       (by funext i j; revert i j; decide))
 
 -- Ось a = 0 (полюс v = 13): 11 ↦ 12, 1 ↦ 2, 3 ↦ 4, 9 ↦ 10:
-theorem sl4_sym_11_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 11) (wIdx4 13)) :=
-  dyadic_sym_transport_left (by decide) (by decide) (by decide)
-    sl4_sym_6_13 (dyadic_reach_symm sl4_reach_11_6)
-
 theorem sl4_sym_12_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 12) (wIdx4 13)) :=
   sl4_span_of_comm_unit 1 (Or.inl rfl) (slL4_in_span 0) sl4_sym_11_13
     (by funext i j; revert i j; decide)
