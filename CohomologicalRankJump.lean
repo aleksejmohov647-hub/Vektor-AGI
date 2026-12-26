@@ -48,3 +48,69 @@ def HasFullChevalleySpan {m : Nat} (Gen : Mat m → Prop) : Prop :=
   (∀ X : Mat m, DyadicLieSpan Gen X → matTrace X = 0)
 
 -- === [RANKJUMP-BLOCK 1A END] ===
+-- === [RANKJUMP-BLOCK 2 START: Линейность свёртки Fin.foldl и перестановка двойной суммы] ===
+
+private theorem foldl_zero_int (m : Nat) (f : Fin m → Int) (hz : ∀ k : Fin m, f k = 0) :
+    Fin.foldl m (fun acc k => acc + f k) 0 = 0 := by
+  have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+      Fin.foldl lim (fun acc (k : Fin lim) => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 = 0 := by
+    intro lim; induction lim with
+    | zero => intro _; rfl
+    | succ d ih =>
+      intro hl; rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl), hz ⟨d, hl⟩, Int.zero_add]
+  exact gen m (Nat.le_refl m)
+
+private theorem foldl_add_int (m : Nat) (f g : Fin m → Int) :
+    Fin.foldl m (fun acc k => acc + (f k + g k)) 0 =
+      Fin.foldl m (fun acc k => acc + f k) 0 + Fin.foldl m (fun acc k => acc + g k) 0 := by
+  have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + (f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ + g ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩)) 0 =
+      Fin.foldl lim (fun acc (k : Fin lim) => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 +
+      Fin.foldl lim (fun acc (k : Fin lim) => acc + g ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 := by
+    intro lim; induction lim with
+    | zero => intro _; rfl
+    | succ d ih =>
+      intro hl; rw [Fin.foldl_succ_last, Fin.foldl_succ_last, Fin.foldl_succ_last]
+      dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl)]; omega
+  exact gen m (Nat.le_refl m)
+
+private theorem foldl_sub_int (m : Nat) (f g : Fin m → Int) :
+    Fin.foldl m (fun acc k => acc + (f k - g k)) 0 =
+      Fin.foldl m (fun acc k => acc + f k) 0 - Fin.foldl m (fun acc k => acc + g k) 0 := by
+  have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + (f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ - g ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩)) 0 =
+      Fin.foldl lim (fun acc (k : Fin lim) => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 -
+      Fin.foldl lim (fun acc (k : Fin lim) => acc + g ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 := by
+    intro lim; induction lim with
+    | zero => intro _; rfl
+    | succ d ih =>
+      intro hl; rw [Fin.foldl_succ_last, Fin.foldl_succ_last, Fin.foldl_succ_last]
+      dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl)]; omega
+  exact gen m (Nat.le_refl m)
+
+private theorem foldl_comm_2d (m : Nat) (f : Fin m → Fin m → Int) :
+    Fin.foldl m (fun acc i => acc + Fin.foldl m (fun acc₂ j => acc₂ + f i j) 0) 0 =
+      Fin.foldl m (fun acc j => acc + Fin.foldl m (fun acc₁ i => acc₁ + f i j) 0) 0 := by
+  have gen : ∀ (limJ : Nat) (hlJ : limJ ≤ m),
+      Fin.foldl m (fun acc i => acc + Fin.foldl limJ (fun acc₂ (j : Fin limJ) =>
+        acc₂ + f i ⟨j.val, Nat.lt_of_lt_of_le j.isLt hlJ⟩) 0) 0 =
+      Fin.foldl limJ (fun acc (j : Fin limJ) =>
+        acc + Fin.foldl m (fun acc₁ i => acc₁ + f i ⟨j.val, Nat.lt_of_lt_of_le j.isLt hlJ⟩) 0) 0 := by
+    intro limJ; induction limJ with
+    | zero => intro _; exact foldl_zero_int m (fun _ => 0) (fun _ => rfl)
+    | succ d ih =>
+      intro hlJ; rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
+      have hbody : (fun acc i => acc + Fin.foldl (d + 1) (fun acc₂ (j : Fin (d + 1)) =>
+          acc₂ + f i ⟨j.val, Nat.lt_of_lt_of_le j.isLt hlJ⟩) 0) =
+        (fun acc i => acc + (Fin.foldl d (fun acc₂ (j : Fin d) =>
+          acc₂ + f i ⟨j.val, Nat.lt_of_lt_of_le j.isLt (Nat.le_of_succ_le hlJ)⟩) 0 + f i ⟨d, hlJ⟩)) := by
+        funext acc i; rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [hbody, foldl_add_int m _ _, ih (Nat.le_of_succ_le hlJ)]
+  exact gen m (Nat.le_refl m)
+
+-- === [RANKJUMP-BLOCK 2 END] ===
