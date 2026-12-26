@@ -936,7 +936,7 @@ theorem liftUpper_comm {n : Nat} (hn : 2 ≤ n) (A B : Mat (workDim n)) :
   dsimp only [matComm]; rw [liftUpper_sub, liftUpper_mul hn A B, liftUpper_mul hn B A]
 
 -- === [RANKJUMP-BLOCK 16 END] ===
--- === [RANKJUMP-BLOCK 17 START: Расщепление генераторов T_{2,1} на полукубы W_n -> W_{n+1}] ===
+-- === [RANKJUMP-BLOCK 17 START: Расщепление L_a^{(n+1)} по 4 квадрантам (микро-леммы)] ===
 
 private theorem xor_lt_two_pow_iff {a x n : Nat} (ha : a < 2 ^ n) :
     (a ^^^ x) < 2 ^ n ↔ x < 2 ^ n := by
@@ -944,62 +944,78 @@ private theorem xor_lt_two_pow_iff {a x n : Nat} (ha : a < 2 ^ n) :
   have h1 : a ^^^ (a ^^^ x) = x := by rw [← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
   rw [← h1]; exact Nat.xor_lt_two_pow ha h
 
-private theorem compressedL_sl_split (n : Nat) (hn : 4 ≤ n) (a : Fin n) :
+private theorem compressedL_sl_quad_LL (n : Nat) (a : Fin n) (p q : WorkIdx (n + 1))
+    (hp : p.val < workDim n) (hq : q.val < workDim n) :
     let a' : Fin (n + 1) := ⟨a.val, Nat.lt_succ_of_lt a.isLt⟩
-    compressedL (slTwistCochain (n + 1)) a' =
-      matAdd (liftLower (compressedL (slTwistCochain n) a)) (liftUpper (compressedL (slTwistCochain n) a)) := by
-  intro a'; funext p q
-  have : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
-  have ha : 1 <<< a.val < 2 ^ n := (basisCubeIdx a).isLt
-  have : 2 ^ (n + 1) = 2 ^ n + 2 ^ n := by rw [Nat.pow_succ, Nat.mul_two]
-  dsimp only [matAdd]
-  by_cases hp_low : p.val < workDim n
-  · have : p.val < 2 ^ n - 2 := hp_low
-    have hnot_up : ¬(2 ^ n ≤ p.val) := by omega
-    have hup0 : liftUpper (compressedL (slTwistCochain n) a) p q = 0 := by dsimp only [liftUpper]; rw [dite_eq_right hnot_up]
-    rw [hup0, Int.add_zero]
-    by_cases hq_low : q.val < workDim n
-    · have hlow : liftLower (compressedL (slTwistCochain n) a) p q =
-          compressedL (slTwistCochain n) a ⟨p.val, hp_low⟩ ⟨q.val, hq_low⟩ := by
-        dsimp only [liftLower]; rw [dite_eq_left hp_low, dite_eq_left hq_low]
-      rw [hlow]; exact sl_compressedL_lower_eq a ⟨p.val, hp_low⟩ ⟨q.val, hq_low⟩
-    · have : ¬(q.val < 2 ^ n - 2) := hq_low
-      have hlow0 : liftLower (compressedL (slTwistCochain n) a) p q = 0 := by
-        dsimp only [liftLower]; rw [dite_eq_left hp_low, dite_eq_right hq_low]
-      rw [hlow0]; dsimp only [compressedL, a']; apply ite_eq_right; intro hxor
-      have : (1 <<< a.val) ^^^ (q.val + 1) = p.val + 1 := hxor
-      have : q.val + 1 < 2 ^ n := (xor_lt_two_pow_iff ha).mp (by omega)
-      omega
-  · have : ¬(p.val < 2 ^ n - 2) := hp_low
-    have hlow0 : liftLower (compressedL (slTwistCochain n) a) p q = 0 := by dsimp only [liftLower]; rw [dite_eq_right hp_low]
-    rw [hlow0, Int.zero_add]
-    by_cases hp_up : 2 ^ n ≤ p.val
-    · by_cases hq_up : 2 ^ n ≤ q.val
-      · let p0 : WorkIdx n := ⟨p.val - 2 ^ n, sub_two_pow_lt_workDim p hp_up⟩
-        let q0 : WorkIdx n := ⟨q.val - 2 ^ n, sub_two_pow_lt_workDim q hq_up⟩
-        have hup : liftUpper (compressedL (slTwistCochain n) a) p q = compressedL (slTwistCochain n) a p0 q0 := by
-          dsimp only [liftUpper]; rw [dite_eq_left hp_up, dite_eq_left hq_up]
-        have hp_eq : p = embedUpper p0 := Fin.ext (by dsimp only [embedUpper, p0]; omega)
-        have hq_eq : q = embedUpper q0 := Fin.ext (by dsimp only [embedUpper, q0]; omega)
-        rw [hup]
-        exact (congrArg (fun x => compressedL (slTwistCochain (n + 1)) a' x q) hp_eq).trans
-          ((congrArg (compressedL (slTwistCochain (n + 1)) a' (embedUpper p0)) hq_eq).trans
-            (sl_compressedL_upper_eq hn a p0 q0))
-      · have hup0 : liftUpper (compressedL (slTwistCochain n) a) p q = 0 := by
-          dsimp only [liftUpper]; rw [dite_eq_left hp_up, dite_eq_right hq_up]
-        rw [hup0]; dsimp only [compressedL, a']; apply ite_eq_right; intro hxor
-        have : (1 <<< a.val) ^^^ (q.val + 1) = p.val + 1 := hxor
-        have : q.val < 2 ^ n := by omega
-        have : (1 <<< a.val) ^^^ (q.val + 1) < 2 ^ n := Nat.xor_lt_two_pow ha (by omega)
-        omega
-    · have hup0 : liftUpper (compressedL (slTwistCochain n) a) p q = 0 := by dsimp only [liftUpper]; rw [dite_eq_right hp_up]
-      rw [hup0]; dsimp only [compressedL, a']; apply ite_eq_right; intro hxor
-      have hp_eq : p.val + 1 = 2 ^ n := by omega
-      have hq_xor : q.val + 1 = (1 <<< a.val) ^^^ 2 ^ n := by
-        have h1 := congrArg ((1 <<< a.val) ^^^ ·) hxor
-        rw [← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor, hp_eq] at h1; exact h1
-      rw [(add_two_pow_eq_xor ha).symm] at hq_xor
-      have : q.val < 2 ^ (n + 1) - 2 := q.isLt
-      omega
+    compressedL (slTwistCochain (n + 1)) a' p q =
+      matAdd (liftLower (compressedL (slTwistCochain n) a)) (liftUpper (compressedL (slTwistCochain n) a)) p q := by
+  intro a'; dsimp only [matAdd, liftLower, liftUpper]
+  have : p.val < 2 ^ n - 2 := hp
+  have hup : ¬(2 ^ n ≤ p.val) := by omega
+  rw [dite_eq_left hp, dite_eq_left hq, dite_eq_right hup, Int.add_zero]
+  exact sl_compressedL_lower_eq a ⟨p.val, hp⟩ ⟨q.val, hq⟩
+
+private theorem compressedL_sl_quad_UU (n : Nat) (hn : 4 ≤ n) (a : Fin n) (p q : WorkIdx (n + 1))
+    (hp : 2 ^ n ≤ p.val) (hq : 2 ^ n ≤ q.val) :
+    let a' : Fin (n + 1) := ⟨a.val, Nat.lt_succ_of_lt a.isLt⟩
+    compressedL (slTwistCochain (n + 1)) a' p q =
+      matAdd (liftLower (compressedL (slTwistCochain n) a)) (liftUpper (compressedL (slTwistCochain n) a)) p q := by
+  intro a'; dsimp only [matAdd, liftLower, liftUpper]
+  have : ¬(p.val < 2 ^ n - 2) := by omega
+  have hlow : ¬(p.val < workDim n) := this
+  rw [dite_eq_right hlow, dite_eq_left hp, dite_eq_left hq, Int.zero_add]
+  let p0 : WorkIdx n := ⟨p.val - 2 ^ n, sub_two_pow_lt_workDim p hp⟩
+  let q0 : WorkIdx n := ⟨q.val - 2 ^ n, sub_two_pow_lt_workDim q hq⟩
+  have hp_eq : p = embedUpper p0 := Fin.ext (by dsimp only [embedUpper, p0]; omega)
+  have hq_eq : q = embedUpper q0 := Fin.ext (by dsimp only [embedUpper, q0]; omega)
+  exact (congrArg (fun x => compressedL (slTwistCochain (n + 1)) a' x q) hp_eq).trans
+    ((congrArg (compressedL (slTwistCochain (n + 1)) a' (embedUpper p0)) hq_eq).trans
+      (sl_compressedL_upper_eq hn a p0 q0))
+
+private theorem compressedL_sl_quad_off (n : Nat) (a : Fin n) (p q : WorkIdx (n + 1))
+    (h1 : p.val < 2 ^ n - 2 → ¬(q.val < 2 ^ n - 2))
+    (h2 : 2 ^ n ≤ p.val → ¬(2 ^ n ≤ q.val))
+    (hp_ne1 : p.val ≠ 2 ^ n - 2) (hp_ne2 : p.val ≠ 2 ^ n - 1)
+    (hq_ne1 : q.val ≠ 2 ^ n - 2) (hq_ne2 : q.val ≠ 2 ^ n - 1) :
+    let a' : Fin (n + 1) := ⟨a.val, Nat.lt_succ_of_lt a.isLt⟩
+    compressedL (slTwistCochain (n + 1)) a' p q =
+      matAdd (liftLower (compressedL (slTwistCochain n) a)) (liftUpper (compressedL (slTwistCochain n) a)) p q := by
+  intro a'; have ha : 1 <<< a.val < 2 ^ n := (basisCubeIdx a).isLt
+  have hRHS : matAdd (liftLower (compressedL (slTwistCochain n) a)) (liftUpper (compressedL (slTwistCochain n) a)) p q = 0 := by
+    dsimp only [matAdd, liftLower, liftUpper]
+    by_cases hp_l : p.val < workDim n
+    · have : p.val < 2 ^ n - 2 := hp_l
+      rw [dite_eq_left hp_l, dite_eq_right (h1 this : ¬(q.val < workDim n)), dite_eq_right (by omega : ¬(2 ^ n ≤ p.val)), Int.add_zero]
+    · rw [dite_eq_right hp_l]; by_cases hp_u : 2 ^ n ≤ p.val
+      · rw [dite_eq_left hp_u, dite_eq_right (h2 hp_u), Int.zero_add]
+      · rw [dite_eq_right hp_u, Int.zero_add]
+  rw [hRHS]; dsimp only [compressedL, a']; apply ite_eq_right; intro hxor
+  by_cases hp_l : p.val < 2 ^ n - 2
+  · have : ¬(q.val < 2 ^ n - 2) := h1 hp_l
+    have hlt : (1 <<< a.val) ^^^ (q.val + 1) < 2 ^ n := by rw [hxor]; omega
+    have : q.val + 1 < 2 ^ n := (xor_lt_two_pow_iff ha).mp hlt
+    omega
+  · by_cases hp_u : 2 ^ n ≤ p.val
+    · have : ¬(2 ^ n ≤ q.val) := h2 hp_u
+      have : (1 <<< a.val) ^^^ (q.val + 1) < 2 ^ n := Nat.xor_lt_two_pow ha (by omega)
+      rw [hxor] at this; omega
+    · exfalso; omega
+
+theorem compressedL_sl_split_off_eq (n : Nat) (hn : 4 ≤ n) (a : Fin n)
+    (p q : WorkIdx (n + 1))
+    (hp_ne1 : p.val ≠ 2 ^ n - 2) (hp_ne2 : p.val ≠ 2 ^ n - 1)
+    (hq_ne1 : q.val ≠ 2 ^ n - 2) (hq_ne2 : q.val ≠ 2 ^ n - 1) :
+    let a' : Fin (n + 1) := ⟨a.val, Nat.lt_succ_of_lt a.isLt⟩
+    compressedL (slTwistCochain (n + 1)) a' p q =
+      matAdd (liftLower (compressedL (slTwistCochain n) a)) (liftUpper (compressedL (slTwistCochain n) a)) p q := by
+  by_cases hp_l : p.val < workDim n
+  · by_cases hq_l : q.val < workDim n
+    · exact compressedL_sl_quad_LL n a p q hp_l hq_l
+    · exact compressedL_sl_quad_off n a p q (fun _ => hq_l) (fun hp_u => by have : p.val < 2 ^ n - 2 := hp_l; omega) hp_ne1 hp_ne2 hq_ne1 hq_ne2
+  · by_cases hp_u : 2 ^ n ≤ p.val
+    · by_cases hq_u : 2 ^ n ≤ q.val
+      · exact compressedL_sl_quad_UU n hn a p q hp_u hq_u
+      · exact compressedL_sl_quad_off n a p q (fun hp_l => absurd hp_l hp_l) (fun _ => hq_u) hp_ne1 hp_ne2 hq_ne1 hq_ne2
+    · exfalso; have : ¬(p.val < 2 ^ n - 2) := hp_l; omega
 
 -- === [RANKJUMP-BLOCK 17 END] ===
