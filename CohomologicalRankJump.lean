@@ -1626,9 +1626,6 @@ private theorem slTwistCochain_mod8 {n : Nat} (x y : CubeIdx n) :
   have hy0 : (y.val &&& 7) &&& 1 = y.val &&& 1 := and_seven_shr_and_one y.val 0 (by omega)
   rw [hx0, hy0, and_seven_shr_and_one y.val 1 (by omega), and_seven_shr_and_one y.val 2 (by omega)]
 
-end CliffordOdd.CohomologicalRankJump
-
--- === [RANKJUMP-BLOCK 23B END] ===
 -- === [RANKJUMP-BLOCK 23C START: Обрезка Fin.foldl до 6 элементов и изоляция строк вне {0..5}] ===
 
 private theorem foldl_trunc_six {m : Nat} (hm : 6 ≤ m) (f : Fin m → Int)
@@ -1670,11 +1667,14 @@ private theorem foldl_trunc_six {m : Nat} (hm : 6 ≤ m) (f : Fin m → Int)
                 cases d5 with
                 | zero => rfl
                 | succ d6 =>
-                  rw [hz ⟨d6 + 6, hl⟩ (by omega), Int.add_zero]; rfl
-  have hres := gen m (Nat.le_refl m)
+                  have hge6 : 6 ≤ (⟨d6 + 6, hl⟩ : Fin m).val := Nat.le_add_left 6 d6
+                  rw [hz ⟨d6 + 6, hl⟩ hge6, Int.add_zero]; rfl
   have hm6 : m = (m - 6) + 6 := by omega
-  rw [hm6] at hres
-  exact hres
+  have hspec : spec m =
+      f ⟨0, by omega⟩ + f ⟨1, by omega⟩ + f ⟨2, by omega⟩ +
+      f ⟨3, by omega⟩ + f ⟨4, by omega⟩ + f ⟨5, by omega⟩ := by
+    exact (congrArg spec hm6)
+  exact (gen m (Nat.le_refl m)).trans hspec
 
 private theorem compressedL_block6_row_zero {n : Nat} (a : Fin n) (ha : a.val < 3)
     (i k : WorkIdx n) (hi : i.val < 6) (hk : 6 ≤ k.val) :
@@ -1714,3 +1714,4 @@ private theorem compressedR_block6_row_zero {n : Nat} (b : Fin n) (hb : b.val < 
     rw [hv] at hxor; omega
 
 -- === [RANKJUMP-BLOCK 23C END] ===
+
