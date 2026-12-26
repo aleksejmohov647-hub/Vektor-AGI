@@ -293,6 +293,7 @@ theorem comm_elemSym_elemSkew {m : Nat} (a b c : Fin m)
   funext i j; dsimp only [matAdd, matSub]; omega
 
 -- === [RANKJUMP-BLOCK 5 END] ===
+
 -- === [RANKJUMP-BLOCK 6 START: Тор Картана, комбинаторы графа и транзитивность Шевалле] ===
 
 theorem elemSym_symm {m : Nat} (u v : Fin m) : elemSym u v = elemSym v u := by
@@ -347,16 +348,16 @@ theorem cartan_full_expansion {m : Nat} {Gen : Mat m → Prop}
     by_cases hwv₀ : w = v₀
     · rw [hwv₀]; exact hsym₀
     · have hc := DyadicLieSpan.comm hsym₀ (hconn v₀ w)
-      rw [comm_elemSym_elemSkew u₀ v₀ w hne₀ hwu₀.symm hwv₀.symm] at hc; exact hc
+      rw [comm_elemSym_elemSkew u₀ v₀ w hne₀ (Ne.symm hwu₀) (Ne.symm hwv₀)] at hc; exact hc
   have hsym_all : ∀ u v : Fin m, u ≠ v → DyadicLieSpan Gen (elemSym u v) := by
     intro u v huv
     by_cases huu₀ : u = u₀
-    · rw [huu₀] at huv; rw [huu₀]; exact hstep1 v huv.symm
+    · rw [huu₀] at huv; rw [huu₀]; exact hstep1 v (Ne.symm huv)
     · have h1 : DyadicLieSpan Gen (elemSym u u₀) := by rw [elemSym_symm]; exact hstep1 u huu₀
       by_cases hvu₀ : v = u₀
       · rw [hvu₀]; exact h1
       · have hc := DyadicLieSpan.comm h1 (hconn u₀ v)
-        rw [comm_elemSym_elemSkew u u₀ v huu₀ huv hvu₀.symm] at hc; exact hc
+        rw [comm_elemSym_elemSkew u u₀ v huu₀ huv (Ne.symm hvu₀)] at hc; exact hc
   refine ⟨fun u v huv => ?_, fun u v huv => ?_⟩
   · have hsum := DyadicLieSpan.add (hsym_all u v huv) (hconn u v)
     have h2e : matAdd (elemSym u v) (elemSkew u v) = matSmul 2 (elemE u v) := by
@@ -370,3 +371,4 @@ theorem cartan_full_expansion {m : Nat} {Gen : Mat m → Prop}
     rw [hpos] at hc2; exact DyadicLieSpan.div2 hc2
 
 -- === [RANKJUMP-BLOCK 6 END] ===
+
