@@ -1701,4 +1701,68 @@ private theorem compressedR_block7_row_zero {n : Nat} (b : Fin n) (hb : b.val < 
   have hk8 : k.val + 1 < 8 := lt_eight_of_xor_lt_eight hb hlt8
   omega
 
--- === [RANKJUMP-BLOCK 23C END] ===
+-- === [RANKJUMP-BLOCK 23D START: Зануление столбцов вне {0..6}, блочная замкнутость и 7x7 проекция] ===
+
+private theorem compressedL_block7_col_zero {n : Nat} (a : Fin n) (ha : a.val < 3)
+    (k j : WorkIdx n) (hk : 7 ≤ k.val) (hj : j.val < 7) :
+    compressedL (slTwistCochain n) a k j = 0 := by
+  dsimp only [compressedL]; apply ite_eq_right; intro hxor
+  have hk7 : 7 ≤ k.val := hk
+  have hj7 : j.val < 7 := hj
+  have hlt8 : (1 <<< a.val) ^^^ (j.val + 1) < 8 :=
+    xor_lt_eight_of_lt_three ha (by omega : j.val + 1 < 8)
+  rw [hxor] at hlt8
+  omega
+
+private theorem compressedR_block7_col_zero {n : Nat} (b : Fin n) (hb : b.val < 3)
+    (k j : WorkIdx n) (hk : 7 ≤ k.val) (hj : j.val < 7) :
+    compressedR (slTwistCochain n) b k j = 0 := by
+  dsimp only [compressedR]; apply ite_eq_right; intro hxor
+  rw [Nat.xor_comm] at hxor
+  have hk7 : 7 ≤ k.val := hk
+  have hj7 : j.val < 7 := hj
+  have hlt8 : (1 <<< b.val) ^^^ (j.val + 1) < 8 :=
+    xor_lt_eight_of_lt_three hb (by omega : j.val + 1 < 8)
+  rw [hxor] at hlt8
+  omega
+
+private theorem matMul_block7_row_zero {m : Nat} (A B : Mat m)
+    (hAz : ∀ i k : Fin m, i.val < 7 → 7 ≤ k.val → A i k = 0)
+    (hBz : ∀ i k : Fin m, i.val < 7 → 7 ≤ k.val → B i k = 0)
+    (i k : Fin m) (hi : i.val < 7) (hk : 7 ≤ k.val) :
+    matMul A B i k = 0 := by
+  dsimp only [matMul]; apply foldl_zero_int; intro r
+  by_cases hr : r.val < 7
+  · rw [hBz r k hr hk, Int.mul_zero]
+  · rw [hAz i r hi (by omega), Int.zero_mul]
+
+private theorem matMul_block7_col_zero {m : Nat} (A B : Mat m)
+    (hAz : ∀ k j : Fin m, 7 ≤ k.val → j.val < 7 → A k j = 0)
+    (hBz : ∀ k j : Fin m, 7 ≤ k.val → j.val < 7 → B k j = 0)
+    (k j : Fin m) (hk : 7 ≤ k.val) (hj : j.val < 7) :
+    matMul A B k j = 0 := by
+  dsimp only [matMul]; apply foldl_zero_int; intro r
+  by_cases hr : r.val < 7
+  · rw [hAz k r hk hr, Int.zero_mul]
+  · rw [hBz r j (by omega) hj, Int.mul_zero]
+
+private theorem matComm_block7_row_zero {m : Nat} (A B : Mat m)
+    (hAz : ∀ i k : Fin m, i.val < 7 → 7 ≤ k.val → A i k = 0)
+    (hBz : ∀ i k : Fin m, i.val < 7 → 7 ≤ k.val → B i k = 0)
+    (i k : Fin m) (hi : i.val < 7) (hk : 7 ≤ k.val) :
+    matComm A B i k = 0 := by
+  dsimp only [matComm, matSub]
+  rw [matMul_block7_row_zero A B hAz hBz i k hi hk,
+      matMul_block7_row_zero B A hBz hAz i k hi hk, Int.sub_self]
+
+private theorem matComm_block7_col_zero {m : Nat} (A B : Mat m)
+    (hAz : ∀ k j : Fin m, 7 ≤ k.val → j.val < 7 → A k j = 0)
+    (hBz : ∀ k j : Fin m, 7 ≤ k.val → j.val < 7 → B k j = 0)
+    (k j : Fin m) (hk : 7 ≤ k.val) (hj : j.val < 7) :
+    matComm A B k j = 0 := by
+  dsimp only [matComm, matSub]
+  rw [matMul_block7_col_zero A B hAz hBz k j hk hj,
+      matMul_block7_col_zero B A hBz hAz k j hk hj, Int.sub_self]
+
+-- === [RANKJUMP-BLOCK 23D END] ===
+
