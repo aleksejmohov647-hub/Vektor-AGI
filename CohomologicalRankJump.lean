@@ -1139,47 +1139,52 @@ private theorem matComm_elemDiag_apply {m : Nat} (u v : Fin m) (X : Mat m) (i j 
   rw [matMul_sub_left (elemE u u) (elemE v v) X, matMul_sub_right X (elemE u u) (elemE v v)]
   dsimp only [matSub]; rw [matMul_elemE_left, matMul_elemE_left, matMul_elemE_right, matMul_elemE_right]
 
+private theorem ite_eq_left' {α : Type} {c : Prop} [h : Decidable c] (hc : c) (t e : α) :
+    @ite α c h t e = t := by
+  cases h with
+  | isFalse hn => exact absurd hc hn
+  | isTrue _ => rfl
+
+private theorem ite_eq_right' {α : Type} {c : Prop} [h : Decidable c] (hc : ¬c) (t e : α) :
+    @ite α c h t e = e := by
+  cases h with
+  | isFalse _ => rfl
+  | isTrue hp => exact absurd hp hc
+
 theorem double_comm_elemDiag_filter {m : Nat} (M : Mat m) (u v : Fin m) (huv : u ≠ v) :
     matComm (elemDiag u v) (matComm (elemDiag u v) M) =
       matAdd (matSmul (4 * M u v) (elemE u v)) (matSmul (4 * M v u) (elemE v u)) := by
   funext i j; rw [matComm_elemDiag_apply, matComm_elemDiag_apply, matComm_elemDiag_apply,
                     matComm_elemDiag_apply, matComm_elemDiag_apply]
   dsimp only [matAdd, matSmul, elemE]
-  repeat (rw [ite_eq_left (rfl : u = u)])
-  repeat (rw [ite_eq_left (rfl : v = v)])
-  repeat (rw [ite_eq_right huv])
-  repeat (rw [ite_eq_right huv.symm])
+  repeat (rw [ite_eq_left' (rfl : u = u)])
+  repeat (rw [ite_eq_left' (rfl : v = v)])
+  repeat (rw [ite_eq_right' huv])
+  repeat (rw [ite_eq_right' huv.symm])
   by_cases hiu : i = u
   · have hiv : i ≠ v := fun h => huv (hiu.symm.trans h)
-    repeat (rw [ite_eq_left hiu]); repeat (rw [ite_eq_right hiv])
+    repeat (rw [ite_eq_left' hiu]); repeat (rw [ite_eq_right' hiv])
     by_cases hju : j = u
     · have hjv : j ≠ v := fun h => huv (hju.symm.trans h)
-      have h1 : ¬(i = u ∧ j = v) := fun h => hjv h.2
-      have h2 : ¬(i = v ∧ j = u) := fun h => hiv h.1
-      repeat (rw [ite_eq_left hju]); repeat (rw [ite_eq_right hjv]); rw [ite_eq_right h1, ite_eq_right h2]; omega
+      repeat (rw [ite_eq_left' hju]); repeat (rw [ite_eq_right' hjv])
+      rw [ite_eq_right' (fun h : i = u ∧ j = v => hjv h.2), ite_eq_right' (fun h : i = v ∧ j = u => hiv h.1)]; omega
     · by_cases hjv : j = v
-      · have h1 : i = u ∧ j = v := ⟨hiu, hjv⟩
-        have h2 : ¬(i = v ∧ j = u) := fun h => hiv h.1
-        repeat (rw [ite_eq_right hju]); repeat (rw [ite_eq_left hjv]); rw [ite_eq_left h1, ite_eq_right h2]; omega
-      · have h1 : ¬(i = u ∧ j = v) := fun h => hjv h.2
-        have h2 : ¬(i = v ∧ j = u) := fun h => hiv h.1
-        repeat (rw [ite_eq_right hju]); repeat (rw [ite_eq_right hjv]); rw [ite_eq_right h1, ite_eq_right h2]; omega
+      · repeat (rw [ite_eq_right' hju]); repeat (rw [ite_eq_left' hjv])
+        rw [ite_eq_left' ⟨hiu, hjv⟩, ite_eq_right' (fun h : i = v ∧ j = u => hiv h.1)]; omega
+      · repeat (rw [ite_eq_right' hju]); repeat (rw [ite_eq_right' hjv])
+        rw [ite_eq_right' (fun h : i = u ∧ j = v => hjv h.2), ite_eq_right' (fun h : i = v ∧ j = u => hiv h.1)]; omega
   · by_cases hiv : i = v
-    · repeat (rw [ite_eq_right hiu]); repeat (rw [ite_eq_left hiv])
+    · repeat (rw [ite_eq_right' hiu]); repeat (rw [ite_eq_left' hiv])
       by_cases hju : j = u
       · have hjv : j ≠ v := fun h => huv (hju.symm.trans h)
-        have h1 : ¬(i = u ∧ j = v) := fun h => hiu h.1
-        have h2 : i = v ∧ j = u := ⟨hiv, hju⟩
-        repeat (rw [ite_eq_left hju]); repeat (rw [ite_eq_right hjv]); rw [ite_eq_right h1, ite_eq_left h2]; omega
+        repeat (rw [ite_eq_left' hju]); repeat (rw [ite_eq_right' hjv])
+        rw [ite_eq_right' (fun h : i = u ∧ j = v => hiu h.1), ite_eq_left' ⟨hiv, hju⟩]; omega
       · by_cases hjv : j = v
-        · have h1 : ¬(i = u ∧ j = v) := fun h => hiu h.1
-          have h2 : ¬(i = v ∧ j = u) := fun h => hju h.2
-          repeat (rw [ite_eq_right hju]); repeat (rw [ite_eq_left hjv]); rw [ite_eq_right h1, ite_eq_right h2]; omega
-        · have h1 : ¬(i = u ∧ j = v) := fun h => hiu h.1
-          have h2 : ¬(i = v ∧ j = u) := fun h => hju h.2
-          repeat (rw [ite_eq_right hju]); repeat (rw [ite_eq_right hjv]); rw [ite_eq_right h1, ite_eq_right h2]; omega
-    · have h1 : ¬(i = u ∧ j = v) := fun h => hiu h.1
-      have h2 : ¬(i = v ∧ j = u) := fun h => hiv h.1
-      repeat (rw [ite_eq_right hiu]); repeat (rw [ite_eq_right hiv]); rw [ite_eq_right h1, ite_eq_right h2]; omega
+        · repeat (rw [ite_eq_right' hju]); repeat (rw [ite_eq_left' hjv])
+          rw [ite_eq_right' (fun h : i = u ∧ j = v => hiu h.1), ite_eq_right' (fun h : i = v ∧ j = u => hju h.2)]; omega
+        · repeat (rw [ite_eq_right' hju]); repeat (rw [ite_eq_right' hjv])
+          rw [ite_eq_right' (fun h : i = u ∧ j = v => hiu h.1), ite_eq_right' (fun h : i = v ∧ j = u => hju h.2)]; omega
+    · repeat (rw [ite_eq_right' hiu]); repeat (rw [ite_eq_right' hiv])
+      rw [ite_eq_right' (fun h : i = u ∧ j = v => hiu h.1), ite_eq_right' (fun h : i = v ∧ j = u => hiv h.1)]; omega
 
 -- === [RANKJUMP-BLOCK 19B END] ===
