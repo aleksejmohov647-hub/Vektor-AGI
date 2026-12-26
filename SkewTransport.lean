@@ -4153,7 +4153,7 @@ private theorem comm_skew_sub_sym6_13 {m : Nat} (a b c5 c6 c13 : Fin m)
   have h1 : matMul (elemSkew a c6) (elemSym c6 c13) i j -
       matMul (elemSym c6 c13) (elemSkew a c6) i j = - elemSym a c13 i j := by
     have hs := congrFun (congrFun (comm_elemSym_elemSkew c13 c6 a h613.symm ha13.symm ha6.symm) i) j
-    rw [elemSym_symm c13 c6, elemSkew_antisymm c6 a] at hs
+    rw [elemSym_symm c13 c6, elemSkew_antisymm a c6] at hs
     dsimp only [matComm, matSub] at hs
     rw [matMul_smul_right_elem, matMul_smul_left_elem] at hs
     have hsym : elemSym c13 a i j = elemSym a c13 i j :=
@@ -4169,4 +4169,3 @@ private theorem comm_skew_sub_sym6_13 {m : Nat} (a b c5 c6 c13 : Fin m)
 -- === [TRANSPORT-BLOCK 7.10C-1 END] ===
 
 end CliffordOdd.SkewTransport
-
