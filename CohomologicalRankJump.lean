@@ -1353,6 +1353,18 @@ theorem dyadic_reach_glue_succ (n : Nat) (hn : 2 ≤ n)
 
 -- === [RANKJUMP-BLOCK 21 END] ===
 
+M = matAdd (matSmul α (elemSym u₀ v₀)) Δ := by
+    funext i j; dsimp only [Δ, matAdd, matSub]; omega
+  rw [hM_decomp]
+  have hlin : matComm (matAdd (matSmul α (elemSym u₀ v₀)) Δ) (elemSkew u₀ v₀) =
+      matAdd (matComm (matSmul α (elemSym u₀ v₀)) (elemSkew u₀ v₀)) (matComm Δ (elemSkew u₀ v₀)) := by
+    dsimp only [matComm]; rw [matMul_add_left, matMul_add_right]
+    funext i j; dsimp only [matAdd, matSub]; omega
+  rw [hlin, hΔ_zero, matComm_smul_left_22, comm_elemSym_elemSkew_diag u₀ v₀ hne₀]
+  funext i j; dsimp only [matAdd, matSmul]; rw [Int.mul_assoc]; omega
+
+-- === [RANKJUMP-BLOCK 22A END] ===
+
 -- === [RANKJUMP-BLOCK 22A START: Экстракция тора Картана из изолированного дефекта] ===
 
 private theorem matComm_elemSkew_zero_of_cross_zero {m : Nat} (Δ : Mat m) (u₀ v₀ : Fin m)
@@ -1383,31 +1395,42 @@ private theorem matComm_elemSkew_zero_of_cross_zero {m : Nat} (Δ : Mat m) (u₀
     · rw [ite_eq_right' h]
   rw [t1, t2, t3, t4]; decide
 
-private theorem matComm_smul_left_22 {m : Nat} (c : Int) (A B : Mat m) :
-    matComm (matSmul c A) B = matSmul c (matComm A B) := by
-  funext i j; dsimp only [matComm, matSub, matMul, matSmul]
+private theorem matMul_smul_left_22 {m : Nat} (c : Int) (A B : Mat m) :
+    matMul (matSmul c A) B = matSmul c (matMul A B) := by
+  funext i j; dsimp only [matMul, matSmul]
   have gen : ∀ (lim : Nat) (hl : lim ≤ m),
       Fin.foldl lim (fun acc (k : Fin lim) =>
-        acc + (c * A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) * B ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j) 0 -
-      Fin.foldl lim (fun acc (k : Fin lim) =>
-        acc + B i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ * (c * A ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j)) 0 =
-      c * (Fin.foldl lim (fun acc (k : Fin lim) =>
-        acc + A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ * B ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j) 0 -
-      Fin.foldl lim (fun acc (k : Fin lim) =>
-        acc + B i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ * A ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j) 0) := by
+        acc + (c * A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) * B ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j) 0 =
+      c * Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ * B ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j) 0 := by
     intro lim; induction lim with
-    | zero => intro _; dsimp only [Fin.foldl]; omega
+    | zero => intro _; exact (Int.mul_zero c).symm
     | succ d ih =>
-      intro hl; rw [Fin.foldl_succ_last, Fin.foldl_succ_last, Fin.foldl_succ_last, Fin.foldl_succ_last]
+      intro hl; rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
       dsimp only [Fin.val_castSucc, Fin.val_last]
-      have hih := ih (Nat.le_of_succ_le hl)
-      have h1 : (c * A i ⟨d, hl⟩) * B ⟨d, hl⟩ j = c * (A i ⟨d, hl⟩ * B ⟨d, hl⟩ j) := Int.mul_assoc _ _ _
-      have h2 : B i ⟨d, hl⟩ * (c * A ⟨d, hl⟩ j) = c * (B i ⟨d, hl⟩ * A ⟨d, hl⟩ j) := Int.mul_left_comm _ _ _
-      rw [h1, h2]
-      have hstep : ∀ p q x y : Int, (p + c * x) - (q + c * y) = (p - q) + c * (x - y) := by
-        intro p q x y; rw [Int.mul_sub]; omega
-      rw [hstep, hih, ← Int.mul_add]
+      rw [ih (Nat.le_of_succ_le hl), Int.mul_assoc, ← Int.mul_add]
   exact gen m (Nat.le_refl m)
+
+private theorem matMul_smul_right_22 {m : Nat} (c : Int) (A B : Mat m) :
+    matMul A (matSmul c B) = matSmul c (matMul A B) := by
+  funext i j; dsimp only [matMul, matSmul]
+  have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ * (c * B ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j)) 0 =
+      c * Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ * B ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j) 0 := by
+    intro lim; induction lim with
+    | zero => intro _; exact (Int.mul_zero c).symm
+    | succ d ih =>
+      intro hl; rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
+      dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl), Int.mul_left_comm, ← Int.mul_add]
+  exact gen m (Nat.le_refl m)
+
+private theorem matComm_smul_left_22 {m : Nat} (c : Int) (A B : Mat m) :
+    matComm (matSmul c A) B = matSmul c (matComm A B) := by
+  dsimp only [matComm]; rw [matMul_smul_left_22, matMul_smul_right_22]
+  funext i j; dsimp only [matSub, matSmul]; rw [Int.mul_sub]
 
 theorem isolated_defect_comm_eq_diag {m : Nat} (M : Mat m)
     (u₀ v₀ : Fin m) (hne₀ : u₀ ≠ v₀) (α : Int)
@@ -1431,7 +1454,6 @@ theorem isolated_defect_comm_eq_diag {m : Nat} (M : Mat m)
     dsimp only [matComm]; rw [matMul_add_left, matMul_add_right]
     funext i j; dsimp only [matAdd, matSub]; omega
   rw [hlin, hΔ_zero, matComm_smul_left_22, comm_elemSym_elemSkew_diag u₀ v₀ hne₀]
-  funext i j; dsimp only [matAdd, matSmul]; rw [Int.mul_assoc]; omega
+  funext i j; dsimp only [matAdd, matSmul]; rw [← Int.mul_assoc, Int.mul_comm α (-2), Int.add_zero]
 
 -- === [RANKJUMP-BLOCK 22A END] ===
-
