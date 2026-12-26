@@ -830,9 +830,34 @@ theorem liftLower_comm {n : Nat} (hn : 2 ≤ n) (A B : Mat (workDim n)) :
 
 theorem sub_two_pow_lt_workDim {n : Nat} (p : WorkIdx (n + 1)) (hp : 2 ^ n ≤ p.val) :
     p.val - 2 ^ n < workDim n := by
-  have := p.isLt; dsimp only [workDim] at this ⊢
-  have : 2 ^ (n + 1) = 2 ^ n + 2 ^ n := by rw [Nat.pow_succ, Nat.mul_two]
+  have hlt := p.isLt; dsimp only [workDim] at hlt ⊢
+  have hpow : 2 ^ (n + 1) = 2 ^ n + 2 ^ n := by rw [Nat.pow_succ, Nat.mul_two]
   omega
+
+private def natSumU : Nat → (Nat → Int) → Int
+  | 0, _ => 0
+  | d + 1, f => natSumU d f + f d
+
+private theorem foldl_eq_natSumU (m : Nat) (f : Nat → Int) :
+    Fin.foldl m (fun acc (k : Fin m) => acc + f k.val) 0 = natSumU m f := by
+  induction m with
+  | zero => rfl
+  | succ d ih =>
+    rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last, natSumU]; rw [ih]
+
+private theorem natSumU_zero (a : Nat) (f : Nat → Int) (hz : ∀ k : Nat, k < a → f k = 0) :
+    natSumU a f = 0 := by
+  induction a with
+  | zero => rfl
+  | succ d ih =>
+    dsimp only [natSumU]
+    rw [ih (fun k hk => hz k (Nat.lt_succ_of_lt hk)), hz d (Nat.lt_succ_self d), Int.add_zero]
+
+private theorem natSumU_split (a b : Nat) (f : Nat → Int) (hz : ∀ k : Nat, k < a → f k = 0) :
+    natSumU (a + b) f = natSumU b (fun d => f (a + d)) := by
+  induction b with
+  | zero => exact natSumU_zero a f hz
+  | succ d ih => rw [Nat.add_succ]; dsimp only [natSumU]; rw [ih]
 
 theorem foldl_shift_upper (n : Nat) (hn : 2 ≤ n) (g : WorkIdx (n + 1) → Int)
     (hz : ∀ k : WorkIdx (n + 1), ¬(2 ^ n ≤ k.val) → g k = 0) :
@@ -841,27 +866,19 @@ theorem foldl_shift_upper (n : Nat) (hn : 2 ≤ n) (g : WorkIdx (n + 1) → Int)
   have hdim : workDim (n + 1) = 2 ^ n + workDim n := by
     have hp4 : 4 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
     dsimp only [workDim]; rw [Nat.pow_succ, Nat.mul_two]; omega
-  have hsplit : ∀ (m : Nat) (hm : m = 2 ^ n + workDim n),
-      Fin.foldl m (fun acc (k : Fin m) => acc + g ⟨k.val, Nat.lt_of_lt_of_eq k.isLt (hm.trans hdim.symm)⟩) 0 =
-      Fin.foldl (workDim n) (fun acc k => acc + g (embedUpper k)) 0 := by
-    intro m hm; subst hm
-    have hind : ∀ (d : Nat) (hd : d ≤ workDim n),
-        Fin.foldl (2 ^ n + d) (fun acc (k : Fin (2 ^ n + d)) =>
-          acc + g ⟨k.val, Nat.lt_of_lt_of_le k.isLt (Nat.le_of_le_of_eq (Nat.add_le_add_left hd (2 ^ n)) hdim.symm)⟩) 0 =
-        Fin.foldl d (fun acc (k : Fin d) => acc + g (embedUpper ⟨k.val, Nat.lt_of_lt_of_le k.isLt hd⟩)) 0 := by
-      intro d; induction d with
-      | zero =>
-        intro _; rw [Nat.add_zero]; apply foldl_zero_int; intro k
-        let k₀ : WorkIdx (n + 1) := ⟨k.val, Nat.lt_of_lt_of_le k.isLt (Nat.le_of_le_of_eq (Nat.le_add_right (2 ^ n) (workDim n)) hdim.symm)⟩
-        exact hz k₀ (by dsimp only [k₀]; have := k.isLt; omega)
-      | succ d ih =>
-        intro hd; rw [Nat.add_succ, Fin.foldl_succ_last, Fin.foldl_succ_last]
-        dsimp only [Fin.val_castSucc, Fin.val_last]
-        rw [ih (Nat.le_of_succ_le hd)]
-        have hidx : (⟨2 ^ n + d, Nat.lt_of_lt_of_le (Nat.lt_succ_self (2 ^ n + d)) (Nat.le_of_le_of_eq (Nat.add_le_add_left hd (2 ^ n)) hdim.symm)⟩ : WorkIdx (n + 1)) =
-            embedUpper ⟨d, hd⟩ := Fin.ext (by dsimp only [embedUpper]; omega)
-        rw [hidx]
-    exact hind (workDim n) (Nat.le_refl _)
-  exact hsplit (workDim (n + 1)) hdim
+  let f : Nat → Int := fun k => if hk : k < workDim (n + 1) then g ⟨k, hk⟩ else 0
+  have hL : (fun acc (k : WorkIdx (n + 1)) => acc + g k) =
+      (fun acc (k : WorkIdx (n + 1)) => acc + f k.val) := by
+    funext acc k; dsimp only [f]; rw [dif_pos k.isLt]
+  have hR : (fun acc (k : WorkIdx n) => acc + g (embedUpper k)) =
+      (fun acc (k : WorkIdx n) => acc + f (2 ^ n + k.val)) := by
+    funext acc k
+    have heq : (⟨2 ^ n + k.val, by have hk := (embedUpper k).isLt; dsimp only [embedUpper] at hk; omega⟩ : WorkIdx (n + 1)) =
+        embedUpper k := Fin.ext (by dsimp only [embedUpper]; omega)
+    dsimp only [f]; rw [dif_pos (by have hk := (embedUpper k).isLt; dsimp only [embedUpper] at hk; omega), heq]
+  rw [hL, hR, foldl_eq_natSumU, foldl_eq_natSumU, hdim]
+  exact natSumU_split (2 ^ n) (workDim n) f (fun k hk => by
+    have hlt : k < workDim (n + 1) := by omega
+    dsimp only [f]; rw [dif_pos hlt]; exact hz ⟨k, hlt⟩ (by omega))
 
 -- === [RANKJUMP-BLOCK 15 END] ===
