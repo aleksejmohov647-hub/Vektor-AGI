@@ -114,3 +114,52 @@ private theorem foldl_comm_2d (m : Nat) (f : Fin m → Fin m → Int) :
   exact gen m (Nat.le_refl m)
 
 -- === [RANKJUMP-BLOCK 2 END] ===
+-- === [RANKJUMP-BLOCK 3 START: Бесследовость коммутатора и диадической оболочки] ===
+
+theorem matTrace_add {m : Nat} (A B : Mat m) :
+    matTrace (matAdd A B) = matTrace A + matTrace B :=
+  foldl_add_int m (fun k => A k k) (fun k => B k k)
+
+theorem matTrace_smul {m : Nat} (c : Int) (A : Mat m) :
+    matTrace (matSmul c A) = c * matTrace A := by
+  have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + matSmul c A ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 =
+      c * Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + A ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 := by
+    intro lim; induction lim with
+    | zero => intro _; exact (Int.mul_zero c).symm
+    | succ d ih =>
+      intro hl; rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
+      dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl)]; exact (Int.mul_add c _ _).symm
+  exact gen m (Nat.le_refl m)
+
+theorem matTrace_comm_zero {m : Nat} (A B : Mat m) :
+    matTrace (matComm A B) = 0 := by
+  dsimp only [matComm, matTrace, matSub, matMul]
+  rw [foldl_sub_int, foldl_comm_2d m (fun i k => A i k * B k i)]
+  have hfn : (fun acc k => acc + Fin.foldl m (fun acc₁ i => acc₁ + A i k * B k i) 0) =
+      (fun acc k => acc + Fin.foldl m (fun acc₁ i => acc₁ + B k i * A i k) 0) := by
+    funext acc k
+    congr 1
+    funext acc₁ i
+    exact congrArg (acc₁ + ·) (Int.mul_comm (A i k) (B k i))
+  rw [hfn, Int.sub_self]
+
+/-- Инвариант бесследовости для всей диадической оболочки Ли `DyadicLieSpan Gen` (включая `div2`). -/
+theorem trace_zero_of_dyadicLieSpan {m : Nat} {Gen : Mat m → Prop}
+    (hgen : ∀ G : Mat m, Gen G → matTrace G = 0)
+    {X : Mat m} (hX : DyadicLieSpan Gen X) :
+    matTrace X = 0 := by
+  induction hX with
+  | of_gen hg => exact hgen _ hg
+  | add _ _ ihA ihB => rw [matTrace_add, ihA, ihB, Int.add_zero]
+  | smul c _ ihA => rw [matTrace_smul, ihA, Int.mul_zero]
+  | comm _ _ => exact matTrace_comm_zero _ _
+  | div2 _ ih =>
+    rw [matTrace_smul] at ih
+    change (2 : Int) * matTrace _ = 0 at ih
+    omega
+
+-- === [RANKJUMP-BLOCK 3 END] ===
