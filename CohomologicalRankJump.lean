@@ -1685,14 +1685,15 @@ private theorem compressedL_block6_row_zero {n : Nat} (a : Fin n) (ha : a.val < 
   have hk8 : k.val + 1 < 8 := lt_eight_of_xor_lt_eight ha hlt8
   have _ := hk8
   have hk7 : k.val + 1 = 7 := by omega
-  rw [hk7] at hxor
+  have hxor7 : (1 <<< a.val) ^^^ 7 = i.val + 1 :=
+    (congrArg ((1 <<< a.val) ^^^ ·) hk7.symm).trans hxor
   rcases (by omega : a.val = 0 ∨ a.val = 1 ∨ a.val = 2) with h0 | h1 | h2
   · have hv : (1 <<< a.val) ^^^ 7 = 6 := by rw [h0]; decide
-    rw [hv] at hxor; omega
+    rw [hv] at hxor7; omega
   · have hv : (1 <<< a.val) ^^^ 7 = 5 := by rw [h1]; decide
-    rw [hv] at hxor; omega
+    rw [hv] at hxor7; omega
   · have hv : (1 <<< a.val) ^^^ 7 = 3 := by rw [h2]; decide
-    rw [hv] at hxor; omega
+    rw [hv] at hxor7; omega
 
 private theorem compressedR_block6_row_zero {n : Nat} (b : Fin n) (hb : b.val < 3)
     (i k : WorkIdx n) (hi : i.val < 6) (hk : 6 ≤ k.val) :
@@ -1704,13 +1705,14 @@ private theorem compressedR_block6_row_zero {n : Nat} (b : Fin n) (hb : b.val < 
   have hk8 : k.val + 1 < 8 := lt_eight_of_xor_lt_eight hb hlt8
   have _ := hk8
   have hk7 : k.val + 1 = 7 := by omega
-  rw [hk7] at hxor
+  have hxor7 : (1 <<< b.val) ^^^ 7 = i.val + 1 :=
+    (congrArg ((1 <<< b.val) ^^^ ·) hk7.symm).trans hxor
   rcases (by omega : b.val = 0 ∨ b.val = 1 ∨ b.val = 2) with h0 | h1 | h2
   · have hv : (1 <<< b.val) ^^^ 7 = 6 := by rw [h0]; decide
-    rw [hv] at hxor; omega
+    rw [hv] at hxor7; omega
   · have hv : (1 <<< b.val) ^^^ 7 = 5 := by rw [h1]; decide
-    rw [hv] at hxor; omega
+    rw [hv] at hxor7; omega
   · have hv : (1 <<< b.val) ^^^ 7 = 3 := by rw [h2]; decide
-    rw [hv] at hxor; omega
+    rw [hv] at hxor7; omega
 
 -- === [RANKJUMP-BLOCK 23C END] ===
