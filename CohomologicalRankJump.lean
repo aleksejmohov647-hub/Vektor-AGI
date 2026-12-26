@@ -936,3 +936,70 @@ theorem liftUpper_comm {n : Nat} (hn : 2 ≤ n) (A B : Mat (workDim n)) :
   dsimp only [matComm]; rw [liftUpper_sub, liftUpper_mul hn A B, liftUpper_mul hn B A]
 
 -- === [RANKJUMP-BLOCK 16 END] ===
+-- === [RANKJUMP-BLOCK 17 START: Расщепление генераторов T_{2,1} на полукубы W_n -> W_{n+1}] ===
+
+private theorem xor_lt_two_pow_iff {a x n : Nat} (ha : a < 2 ^ n) :
+    (a ^^^ x) < 2 ^ n ↔ x < 2 ^ n := by
+  refine ⟨fun h => ?_, fun h => Nat.xor_lt_two_pow ha h⟩
+  have h1 : a ^^^ (a ^^^ x) = x := by rw [← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+  rw [← h1]; exact Nat.xor_lt_two_pow ha h
+
+private theorem compressedL_sl_split (n : Nat) (hn : 4 ≤ n) (a : Fin n) :
+    let a' : Fin (n + 1) := ⟨a.val, Nat.lt_succ_of_lt a.isLt⟩
+    compressedL (slTwistCochain (n + 1)) a' =
+      matAdd (liftLower (compressedL (slTwistCochain n) a)) (liftUpper (compressedL (slTwistCochain n) a)) := by
+  intro a'; funext p q
+  have : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+  have ha : 1 <<< a.val < 2 ^ n := (basisCubeIdx a).isLt
+  have : 2 ^ (n + 1) = 2 ^ n + 2 ^ n := by rw [Nat.pow_succ, Nat.mul_two]
+  dsimp only [matAdd]
+  by_cases hp_low : p.val < workDim n
+  · have : p.val < 2 ^ n - 2 := hp_low
+    have hnot_up : ¬(2 ^ n ≤ p.val) := by omega
+    have hup0 : liftUpper (compressedL (slTwistCochain n) a) p q = 0 := by dsimp only [liftUpper]; rw [dite_eq_right hnot_up]
+    rw [hup0, Int.add_zero]
+    by_cases hq_low : q.val < workDim n
+    · have hlow : liftLower (compressedL (slTwistCochain n) a) p q =
+          compressedL (slTwistCochain n) a ⟨p.val, hp_low⟩ ⟨q.val, hq_low⟩ := by
+        dsimp only [liftLower]; rw [dite_eq_left hp_low, dite_eq_left hq_low]
+      rw [hlow]; exact sl_compressedL_lower_eq a ⟨p.val, hp_low⟩ ⟨q.val, hq_low⟩
+    · have : ¬(q.val < 2 ^ n - 2) := hq_low
+      have hlow0 : liftLower (compressedL (slTwistCochain n) a) p q = 0 := by
+        dsimp only [liftLower]; rw [dite_eq_left hp_low, dite_eq_right hq_low]
+      rw [hlow0]; dsimp only [compressedL, a']; apply ite_eq_right; intro hxor
+      have : (1 <<< a.val) ^^^ (q.val + 1) = p.val + 1 := hxor
+      have : q.val + 1 < 2 ^ n := (xor_lt_two_pow_iff ha).mp (by omega)
+      omega
+  · have : ¬(p.val < 2 ^ n - 2) := hp_low
+    have hlow0 : liftLower (compressedL (slTwistCochain n) a) p q = 0 := by dsimp only [liftLower]; rw [dite_eq_right hp_low]
+    rw [hlow0, Int.zero_add]
+    by_cases hp_up : 2 ^ n ≤ p.val
+    · by_cases hq_up : 2 ^ n ≤ q.val
+      · let p0 : WorkIdx n := ⟨p.val - 2 ^ n, sub_two_pow_lt_workDim p hp_up⟩
+        let q0 : WorkIdx n := ⟨q.val - 2 ^ n, sub_two_pow_lt_workDim q hq_up⟩
+        have hup : liftUpper (compressedL (slTwistCochain n) a) p q = compressedL (slTwistCochain n) a p0 q0 := by
+          dsimp only [liftUpper]; rw [dite_eq_left hp_up, dite_eq_left hq_up]
+        have hp_eq : p = embedUpper p0 := Fin.ext (by dsimp only [embedUpper, p0]; omega)
+        have hq_eq : q = embedUpper q0 := Fin.ext (by dsimp only [embedUpper, q0]; omega)
+        rw [hup]
+        exact (congrArg (fun x => compressedL (slTwistCochain (n + 1)) a' x q) hp_eq).trans
+          ((congrArg (compressedL (slTwistCochain (n + 1)) a' (embedUpper p0)) hq_eq).trans
+            (sl_compressedL_upper_eq hn a p0 q0))
+      · have hup0 : liftUpper (compressedL (slTwistCochain n) a) p q = 0 := by
+          dsimp only [liftUpper]; rw [dite_eq_left hp_up, dite_eq_right hq_up]
+        rw [hup0]; dsimp only [compressedL, a']; apply ite_eq_right; intro hxor
+        have : (1 <<< a.val) ^^^ (q.val + 1) = p.val + 1 := hxor
+        have : (1 <<< a.val) ^^^ (q.val + 1) < 2 ^ n := Nat.xor_lt_two_pow ha (by omega)
+        omega
+    · have hup0 : liftUpper (compressedL (slTwistCochain n) a) p q = 0 := by dsimp only [liftUpper]; rw [dite_eq_right hp_up]
+      rw [hup0]; dsimp only [compressedL, a']; apply ite_eq_right; intro hxor
+      have hp_eq : p.val + 1 = 2 ^ n := by omega
+      have : q.val + 1 = (1 <<< a.val) ^^^ 2 ^ n := by
+        have h1 := congrArg ((1 <<< a.val) ^^^ ·) hxor
+        rw [← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor, hp_eq] at h1; exact h1
+      have : (1 <<< a.val) ^^^ 2 ^ n = (1 <<< a.val) + 2 ^ n := (add_two_pow_eq_xor ha).symm
+      have : q.val < 2 ^ (n + 1) - 2 := q.isLt
+      omega
+
+-- === [RANKJUMP-BLOCK 17 END] ===
+
