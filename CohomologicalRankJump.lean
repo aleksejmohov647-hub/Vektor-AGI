@@ -1541,8 +1541,6 @@ theorem cohomological_rank_jump_succ_cascade (n : Nat) (hn : 4 ≤ n)
       | right b => exact trace_compressedR_zero (slTwistCochain (n + 1)) b)
   exact ⟨hchev, unitary_cascade_of_chevalley hchev⟩
 
-end CliffordOdd.CohomologicalRankJump
-
 -- === [RANKJUMP-BLOCK 22B END] ===
 -- === [RANKJUMP-BLOCK 23A START: Индексы дефекта и неассоциативный коммутатор D_n] ===
 
@@ -1553,7 +1551,7 @@ def defectU0 (n : Nat) (hn : 4 ≤ n) : WorkIdx n :=
   ⟨2, by have := sixteen_le_two_pow hn; dsimp only [workDim]; omega⟩
 
 def defectV0 (n : Nat) (hn : 4 ≤ n) : WorkIdx n :=
-  ⟨4, by have := sixteen_le_two_pow hn; dsimp only [workDim]; omega⟩
+  ⟨3, by have := sixteen_le_two_pow hn; dsimp only [workDim]; omega⟩
 
 theorem defectU0_ne_defectV0 (n : Nat) (hn : 4 ≤ n) : defectU0 n hn ≠ defectV0 n hn := by
   intro h; have hv := congrArg Fin.val h; dsimp only [defectU0, defectV0] at hv; omega
@@ -1565,6 +1563,7 @@ def defectMat (n : Nat) (hn : 4 ≤ n) : Mat (workDim n) :=
 
 theorem defectMat_in_span (n : Nat) (hn : 4 ≤ n) :
     DyadicLieSpan (CompressedGen (slTwistCochain n)) (defectMat n hn) := by
+  have _ := hn
   dsimp only [defectMat]
   exact DyadicLieSpan.comm
     (DyadicLieSpan.of_gen (CompressedGen.right ⟨2, by omega⟩))
@@ -1573,27 +1572,33 @@ theorem defectMat_in_span (n : Nat) (hn : 4 ≤ n) :
       (DyadicLieSpan.of_gen (CompressedGen.right ⟨1, by omega⟩)))
 
 -- === [RANKJUMP-BLOCK 23A END] ===
-
 -- === [RANKJUMP-BLOCK 23B START: Локализация T_{2,1} на младшие 3 бита] ===
 
-private theorem one_shiftLeft_lt_eight {a : Nat} (ha : a < 3) : 1 <<< a < 8 := by
+private theorem one_shiftLeft_lt_two_pow_three {a : Nat} (ha : a < 3) : 1 <<< a < 2 ^ 3 := by
   rw [Nat.shiftLeft_eq, Nat.one_mul]
   exact Nat.pow_lt_pow_right (by decide : 1 < 2) ha
 
 private theorem xor_lt_eight_of_lt_three {a x : Nat} (ha : a < 3) (hx : x < 8) :
-    ((1 <<< a) ^^^ x) < 8 :=
-  Nat.xor_lt_two_pow (one_shiftLeft_lt_eight ha) hx
+    ((1 <<< a) ^^^ x) < 8 := by
+  have _ := hx
+  have hlt : ((1 <<< a) ^^^ x) < 2 ^ 3 :=
+    Nat.xor_lt_two_pow (one_shiftLeft_lt_two_pow_three ha) (by omega : x < 2 ^ 3)
+  omega
 
 private theorem lt_eight_of_xor_lt_eight {a x : Nat} (ha : a < 3) (hxor : ((1 <<< a) ^^^ x) < 8) :
     x < 8 := by
+  have _ := hxor
   have h1 : (1 <<< a) ^^^ ((1 <<< a) ^^^ x) = x := by
     rw [← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
-  rw [← h1]
-  exact Nat.xor_lt_two_pow (one_shiftLeft_lt_eight ha) hxor
+  have hlt : (1 <<< a) ^^^ ((1 <<< a) ^^^ x) < 2 ^ 3 :=
+    Nat.xor_lt_two_pow (one_shiftLeft_lt_two_pow_three ha) (by omega : ((1 <<< a) ^^^ x) < 2 ^ 3)
+  rw [h1] at hlt
+  omega
 
 private theorem testBit_one_succ (m : Nat) : (1 : Nat).testBit (m + 1) = false := by
   have hpow : 2 ≤ 2 ^ (m + 1) := Nat.pow_le_pow_right (by decide : 1 ≤ 2) (by omega)
-  rw [Nat.testBit_eq_decide_div_mod_eq, Nat.div_eq_of_lt (by omega)]
+  rw [Nat.testBit_eq_decide_div_mod_eq,
+      Nat.div_eq_of_lt (Nat.lt_of_lt_of_le (by decide : 1 < 2) hpow)]
   rfl
 
 private theorem and_seven_shr_and_one (z s : Nat) (hs : s < 3) :
@@ -1620,4 +1625,7 @@ private theorem slTwistCochain_mod8 {n : Nat} (x y : CubeIdx n) :
   have hy0 : (y.val &&& 7) &&& 1 = y.val &&& 1 := and_seven_shr_and_one y.val 0 (by omega)
   rw [hx0, hy0, and_seven_shr_and_one y.val 1 (by omega), and_seven_shr_and_one y.val 2 (by omega)]
 
+end CliffordOdd.CohomologicalRankJump
+
 -- === [RANKJUMP-BLOCK 23B END] ===
+
