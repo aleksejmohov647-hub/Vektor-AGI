@@ -1215,8 +1215,12 @@ theorem cubic_filter_elemDiag {m : Nat} (M : Mat m) (u v : Fin m) (huv : u ≠ v
            (matComm (elemDiag u v) M) =
       matAdd (matSmul (6 * M u v) (elemE u v)) (matSmul (-6 * M v u) (elemE v u)) := by
   funext i j; dsimp only [matSub, matAdd, matSmul, elemE]
-  rw [double_comm_elemDiag_apply, matComm_elemDiag_eq_diagWeight, ← Int.mul_assoc, ← Int.sub_mul]
-  rw [diagWeight_cubic_cases u v i j huv, Int.add_mul]
+  rw [double_comm_elemDiag_apply, matComm_elemDiag_eq_diagWeight, ← Int.mul_assoc]
+  have hw : (diagWeight u v i j * diagWeight u v i j) * (diagWeight u v i j * M i j) -
+      diagWeight u v i j * M i j =
+      ((diagWeight u v i j * diagWeight u v i j - 1) * diagWeight u v i j) * M i j := by
+    rw [Int.sub_mul, Int.sub_mul, Int.one_mul]
+  rw [hw, diagWeight_cubic_cases u v i j huv, Int.add_mul]
   by_cases h1 : i = u ∧ j = v
   · have h2 : ¬(i = v ∧ j = u) := fun h => huv (h1.1.symm.trans h.2)
     rw [ite_eq_left' h1, ite_eq_left' h1, ite_eq_right' h2, ite_eq_right' h2, h1.1, h1.2, Int.mul_one, Int.mul_zero]; omega
@@ -1225,4 +1229,3 @@ theorem cubic_filter_elemDiag {m : Nat} (M : Mat m) (u v : Fin m) (huv : u ≠ v
     · rw [ite_eq_right' h1, ite_eq_right' h1, ite_eq_right' h2, ite_eq_right' h2, Int.mul_zero, Int.mul_zero]; omega
 
 -- === [RANKJUMP-BLOCK 20A END] ===
-
