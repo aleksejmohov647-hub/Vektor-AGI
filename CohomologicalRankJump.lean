@@ -1141,15 +1141,11 @@ private theorem matComm_elemDiag_apply {m : Nat} (u v : Fin m) (X : Mat m) (i j 
 
 private theorem ite_eq_left' {α : Type} {c : Prop} [h : Decidable c] (hc : c) (t e : α) :
     @ite α c h t e = t := by
-  cases h with
-  | isFalse hn => exact absurd hc hn
-  | isTrue _ => rfl
+  cases h with | isFalse hn => exact absurd hc hn | isTrue _ => rfl
 
 private theorem ite_eq_right' {α : Type} {c : Prop} [h : Decidable c] (hc : ¬c) (t e : α) :
     @ite α c h t e = e := by
-  cases h with
-  | isFalse _ => rfl
-  | isTrue hp => exact absurd hp hc
+  cases h with | isFalse _ => rfl | isTrue hp => exact absurd hp hc
 
 theorem double_comm_elemDiag_filter {m : Nat} (M : Mat m) (u v : Fin m) (huv : u ≠ v) :
     matComm (elemDiag u v) (matComm (elemDiag u v) M) =
@@ -1167,23 +1163,23 @@ theorem double_comm_elemDiag_filter {m : Nat} (M : Mat m) (u v : Fin m) (huv : u
     by_cases hju : j = u
     · have hjv : j ≠ v := fun h => huv (hju.symm.trans h)
       repeat (rw [ite_eq_left' hju]); repeat (rw [ite_eq_right' hjv])
-      rw [ite_eq_right' (fun h : i = u ∧ j = v => hjv h.2), ite_eq_right' (fun h : i = v ∧ j = u => hiv h.1)]; omega
+      rw [ite_eq_right' (fun h : i = u ∧ j = v => hjv h.2), ite_eq_right' (fun h : i = v ∧ j = u => hiv h.1), hiu, hju]; omega
     · by_cases hjv : j = v
       · repeat (rw [ite_eq_right' hju]); repeat (rw [ite_eq_left' hjv])
-        rw [ite_eq_left' ⟨hiu, hjv⟩, ite_eq_right' (fun h : i = v ∧ j = u => hiv h.1)]; omega
+        rw [ite_eq_left' ⟨hiu, hjv⟩, ite_eq_right' (fun h : i = v ∧ j = u => hiv h.1), hiu, hjv]; omega
       · repeat (rw [ite_eq_right' hju]); repeat (rw [ite_eq_right' hjv])
-        rw [ite_eq_right' (fun h : i = u ∧ j = v => hjv h.2), ite_eq_right' (fun h : i = v ∧ j = u => hiv h.1)]; omega
+        rw [ite_eq_right' (fun h : i = u ∧ j = v => hjv h.2), ite_eq_right' (fun h : i = v ∧ j = u => hiv h.1), hiu]; omega
   · by_cases hiv : i = v
     · repeat (rw [ite_eq_right' hiu]); repeat (rw [ite_eq_left' hiv])
       by_cases hju : j = u
       · have hjv : j ≠ v := fun h => huv (hju.symm.trans h)
         repeat (rw [ite_eq_left' hju]); repeat (rw [ite_eq_right' hjv])
-        rw [ite_eq_right' (fun h : i = u ∧ j = v => hiu h.1), ite_eq_left' ⟨hiv, hju⟩]; omega
+        rw [ite_eq_right' (fun h : i = u ∧ j = v => hiu h.1), ite_eq_left' ⟨hiv, hju⟩, hiv, hju]; omega
       · by_cases hjv : j = v
         · repeat (rw [ite_eq_right' hju]); repeat (rw [ite_eq_left' hjv])
-          rw [ite_eq_right' (fun h : i = u ∧ j = v => hiu h.1), ite_eq_right' (fun h : i = v ∧ j = u => hju h.2)]; omega
+          rw [ite_eq_right' (fun h : i = u ∧ j = v => hiu h.1), ite_eq_right' (fun h : i = v ∧ j = u => hju h.2), hiv, hjv]; omega
         · repeat (rw [ite_eq_right' hju]); repeat (rw [ite_eq_right' hjv])
-          rw [ite_eq_right' (fun h : i = u ∧ j = v => hiu h.1), ite_eq_right' (fun h : i = v ∧ j = u => hju h.2)]; omega
+          rw [ite_eq_right' (fun h : i = u ∧ j = v => hiu h.1), ite_eq_right' (fun h : i = v ∧ j = u => hju h.2), hiv]; omega
     · repeat (rw [ite_eq_right' hiu]); repeat (rw [ite_eq_right' hiv])
       rw [ite_eq_right' (fun h : i = u ∧ j = v => hiu h.1), ite_eq_right' (fun h : i = v ∧ j = u => hiv h.1)]; omega
 
