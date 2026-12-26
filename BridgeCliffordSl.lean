@@ -1258,31 +1258,29 @@ theorem slTwist_breaks_D_invariance (n : Nat) (hn : 4 ≤ n) :
   let i5 : WorkIdx n := ⟨5, hi5_lt⟩
   refine ⟨i6, i5, ?_⟩
   have h65 : L0 i6 i5 = -1 := by
-    dsimp only [L0, compressedL, monomialShift, xorIdx, genIdx, embedWork, i6, i5, e0]
-    split
-    · dsimp only [slTwistCochain]
-      change (if (((1 &&& 1) &&& (6 &&& 1)) ^^^
-        (((1 &&& 1) &&& ((6 >>> 1) &&& 1)) &&& ((6 >>> 2) &&& 1))) == 1 then (-1 : Int) else 1) = -1
-      decide
-    · next hneq =>
-      exfalso
-      apply hneq
+    have hcond : xorIdx (genIdx e0) (embedWork i5) = embedWork i6 := by
       apply Fin.ext
+      dsimp only [xorIdx, genIdx, embedWork, i6, i5, e0]
       change 2 ^ 0 ^^^ (5 + 1) = 6 + 1
       decide
+    dsimp only [L0, compressedL, monomialShift]
+    rw [ite_eq_left hcond]
+    dsimp only [slTwistCochain, genIdx, embedWork, i5, e0]
+    change (if (((1 &&& 1) &&& (6 &&& 1)) ^^^
+      (((1 &&& 1) &&& ((6 >>> 1) &&& 1)) &&& ((6 >>> 2) &&& 1))) == 1 then (-1 : Int) else 1) = -1
+    decide
   have h56 : L0 i5 i6 = 1 := by
-    dsimp only [L0, compressedL, monomialShift, xorIdx, genIdx, embedWork, i6, i5, e0]
-    split
-    · dsimp only [slTwistCochain]
-      change (if (((1 &&& 1) &&& (7 &&& 1)) ^^^
-        (((1 &&& 1) &&& ((7 >>> 1) &&& 1)) &&& ((7 >>> 2) &&& 1))) == 1 then (-1 : Int) else 1) = 1
-      decide
-    · next hneq =>
-      exfalso
-      apply hneq
+    have hcond : xorIdx (genIdx e0) (embedWork i6) = embedWork i5 := by
       apply Fin.ext
+      dsimp only [xorIdx, genIdx, embedWork, i6, i5, e0]
       change 2 ^ 0 ^^^ (6 + 1) = 5 + 1
       decide
+    dsimp only [L0, compressedL, monomialShift]
+    rw [ite_eq_left hcond]
+    dsimp only [slTwistCochain, genIdx, embedWork, i6, e0]
+    change (if (((1 &&& 1) &&& (7 &&& 1)) ^^^
+      (((1 &&& 1) &&& ((7 >>> 1) &&& 1)) &&& ((7 >>> 2) &&& 1))) == 1 then (-1 : Int) else 1) = 1
+    decide
   rw [h65, h56]; decide
 
 private theorem slTwist_bit3_eq (n : Nat) (a : Fin n) (ha : 2 ^ a.val < 8)
