@@ -4235,4 +4235,3 @@ theorem sl4_full_chevalley :
 
 -- === [TRANSPORT-BLOCK 7.10C-3 END] ===
 end CliffordOdd.SkewTransport
- 
