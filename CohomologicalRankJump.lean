@@ -1774,11 +1774,11 @@ private theorem matMul_block7_restrict {m : Nat} (hm : 7 ≤ m) (A B : Mat m) (A
     matMul A B ⟨i.val, Nat.lt_of_lt_of_le i.isLt hm⟩ ⟨j.val, Nat.lt_of_lt_of_le j.isLt hm⟩ = matMul A7 B7 i j := by
   dsimp only [matMul]
   rw [foldl_trunc_seven hm _ (fun k hk => by rw [hAz _ k i.isLt hk, Int.zero_mul])]
+  rw [foldl_trunc_seven (Nat.le_refl 7) _ (fun k hk => absurd k.isLt (by omega))]
   rw [hA7 i ⟨0, by decide⟩, hB7 ⟨0, by decide⟩ j, hA7 i ⟨1, by decide⟩, hB7 ⟨1, by decide⟩ j,
       hA7 i ⟨2, by decide⟩, hB7 ⟨2, by decide⟩ j, hA7 i ⟨3, by decide⟩, hB7 ⟨3, by decide⟩ j,
       hA7 i ⟨4, by decide⟩, hB7 ⟨4, by decide⟩ j, hA7 i ⟨5, by decide⟩, hB7 ⟨5, by decide⟩ j,
       hA7 i ⟨6, by decide⟩, hB7 ⟨6, by decide⟩ j]
-  rfl
 
 private theorem matComm_block7_restrict {m : Nat} (hm : 7 ≤ m) (A B : Mat m) (A7 B7 : Mat 7)
     (hAz : ∀ i k : Fin m, i.val < 7 → 7 ≤ k.val → A i k = 0)
