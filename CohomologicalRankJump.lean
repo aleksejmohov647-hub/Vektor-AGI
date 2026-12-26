@@ -1445,7 +1445,7 @@ theorem isolated_defect_comm_eq_diag {m : Nat} (M : Mat m)
   funext i j; dsimp only [matAdd, matSmul]; rw [← Int.mul_assoc, Int.mul_comm α (-2), Int.add_zero]
 
 -- === [RANKJUMP-BLOCK 22A END] ===
- -- === [RANKJUMP-BLOCK 22B START: Финальный критерий Шевалле, унитарный каскад и шаг n ≥ 4] ===
+-- === [RANKJUMP-BLOCK 22B START: Финальный критерий Шевалле, унитарный каскад и шаг n ≥ 4] ===
 
 /-- Порождение косоэрмитова базиса Шевалле специальной унитарной алгебры Ли
     `su(m, ℤ[1/2, i]) = u(m, ℤ[1/2, i]) ∩ sl(m, ℤ[1/2, i])` в разложении Картана
@@ -1494,13 +1494,20 @@ theorem chevalley_from_isolated_defect {m : Nat} {Gen : Mat m → Prop}
   have hH₀ : DyadicLieSpan Gen (elemDiag u₀ v₀) := by
     have hc2 := DyadicLieSpan.smul (-1) hc
     rw [hpos] at hc2; exact DyadicLieSpan.div2 hc2
+  have hH₀' : DyadicLieSpan Gen (elemDiag v₀ u₀) := by
+    have hflip : matSmul (-1) (elemDiag u₀ v₀) = elemDiag v₀ u₀ := by
+      funext i j; dsimp only [matSmul, elemDiag, matSub]; omega
+    rw [← hflip]; exact DyadicLieSpan.smul (-1) hH₀
   have hend := elemSym_apply_endpoints u₀ v₀ hne₀
   have hMuv : M u₀ v₀ = 1 := by
     rw [hM_iso u₀ v₀ (Or.inl rfl)]; dsimp only [matSmul]; rw [hend.1]; omega
   have hMvu : M v₀ u₀ = 1 := by
     rw [hM_iso v₀ u₀ (Or.inr (Or.inl rfl))]; dsimp only [matSmul]; rw [hend.2]; omega
-  obtain ⟨hE, hH⟩ := cartan_full_expansion hconn u₀ v₀ hne₀
-    (extract_elemSym_from_filters M hM u₀ v₀ hne₀ hH₀ hMuv hMvu)
+  have hsym₀ : DyadicLieSpan Gen (elemSym u₀ v₀) :=
+    DyadicLieSpan.add
+      (extract_elemE_from_filters M hM u₀ v₀ hne₀ hH₀ hMuv)
+      (extract_elemE_from_filters M hM v₀ u₀ hne₀.symm hH₀' hMvu)
+  obtain ⟨hE, hH⟩ := cartan_full_expansion hconn u₀ v₀ hne₀ hsym₀
   exact ⟨hE, hH, fun X hX => trace_zero_of_dyadicLieSpan htrace hX⟩
 
 /-- Комбинатор индуктивного шага `n → n + 1` (при `n ≥ 4`): полный каскад `sl` и `su` для коцепи `T_{2,1}`. -/
