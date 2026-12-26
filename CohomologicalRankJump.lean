@@ -989,17 +989,17 @@ private theorem compressedL_sl_split (n : Nat) (hn : 4 ≤ n) (a : Fin n) :
           dsimp only [liftUpper]; rw [dite_eq_left hp_up, dite_eq_right hq_up]
         rw [hup0]; dsimp only [compressedL, a']; apply ite_eq_right; intro hxor
         have : (1 <<< a.val) ^^^ (q.val + 1) = p.val + 1 := hxor
+        have : q.val < 2 ^ n := by omega
         have : (1 <<< a.val) ^^^ (q.val + 1) < 2 ^ n := Nat.xor_lt_two_pow ha (by omega)
         omega
     · have hup0 : liftUpper (compressedL (slTwistCochain n) a) p q = 0 := by dsimp only [liftUpper]; rw [dite_eq_right hp_up]
       rw [hup0]; dsimp only [compressedL, a']; apply ite_eq_right; intro hxor
       have hp_eq : p.val + 1 = 2 ^ n := by omega
-      have : q.val + 1 = (1 <<< a.val) ^^^ 2 ^ n := by
+      have hq_xor : q.val + 1 = (1 <<< a.val) ^^^ 2 ^ n := by
         have h1 := congrArg ((1 <<< a.val) ^^^ ·) hxor
         rw [← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor, hp_eq] at h1; exact h1
-      have : (1 <<< a.val) ^^^ 2 ^ n = (1 <<< a.val) + 2 ^ n := (add_two_pow_eq_xor ha).symm
+      rw [(add_two_pow_eq_xor ha).symm] at hq_xor
       have : q.val < 2 ^ (n + 1) - 2 := q.isLt
       omega
 
 -- === [RANKJUMP-BLOCK 17 END] ===
-
