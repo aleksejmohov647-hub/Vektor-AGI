@@ -4052,6 +4052,8 @@ theorem sl4_reach_of_comm_neg {X M : Mat (workDim 4)}
   rw [hpos] at hc2
   exact hc2
 
+namespace CliffordOdd.SkewTransport
+
 -- === [TRANSPORT-BLOCK 7.10C-1a START: Остовное дерево базы n = 4 (часть 1)] ===
 
 /-- Универсальное извлечение `M ∈ DyadicLieSpan slGen4` из `[X, Y] = s • M` (`s ∈ {1, -1, 2, -2}`). -/
@@ -4075,53 +4077,54 @@ theorem sl4_span_of_comm_unit {X Y M : Mat (workDim 4)} (s : Int)
     rw [hpos] at hc2
     exact DyadicLieSpan.div2 hc2
 
-/-- Аналитическое зануление коммутатора двух симметрических блоков
+/-- Аналитическое зануление коммутатора симметрического и кососимметрического блоков
     с попарно различными носителями. -/
-private theorem comm_elemSym_disjoint {m : Nat} (a b c d : Fin m)
+private theorem comm_elemSym_elemSkew_disjoint {m : Nat} (a b c d : Fin m)
     (hac : a ≠ c) (had : a ≠ d) (hbc : b ≠ c) (hbd : b ≠ d) :
-    matComm (elemSym a b) (elemSym c d) = fun _ _ => 0 := by
+    matComm (elemSym a b) (elemSkew c d) = fun _ _ => 0 := by
   funext i j
-  change matMul (matAdd (elemE a b) (elemE b a)) (matAdd (elemE c d) (elemE d c)) i j -
-         matMul (matAdd (elemE c d) (elemE d c)) (matAdd (elemE a b) (elemE b a)) i j = 0
-  rw [matMul_add_add_bilin, matMul_add_add_bilin,
+  change matMul (matAdd (elemE a b) (elemE b a)) (matSub (elemE c d) (elemE d c)) i j -
+         matMul (matSub (elemE c d) (elemE d c)) (matAdd (elemE a b) (elemE b a)) i j = 0
+  rw [matMul_add_sub_bilin, matMul_sub_add_bilin,
       matMul_elemE_ne a b c d i j hbc, matMul_elemE_ne a b d c i j hbd,
       matMul_elemE_ne b a c d i j hac, matMul_elemE_ne b a d c i j had,
       matMul_elemE_ne c d a b i j had.symm, matMul_elemE_ne c d b a i j hbd.symm,
       matMul_elemE_ne d c a b i j hac.symm, matMul_elemE_ne d c b a i j hbc.symm]
   omega
 
-/-- Аналитическая свертка `[elemSym a c6 - elemSym b c5, elemSym c6 c13] = 1 • elemSkew a c13`. -/
-private theorem comm_sym_sub_sym6_13 {m : Nat} (a b c5 c6 c13 : Fin m)
+/-- Аналитическая свертка `[elemSkew a c6 - elemSkew b c5, elemSym c6 c13] = -1 • elemSym a c13`. -/
+private theorem comm_skew_sub_sym6_13 {m : Nat} (a b c5 c6 c13 : Fin m)
     (ha6 : a ≠ c6) (ha13 : a ≠ c13)
     (hb6 : b ≠ c6) (hb13 : b ≠ c13) (h56 : c5 ≠ c6) (h513 : c5 ≠ c13) (h613 : c6 ≠ c13) :
-    matComm (matSub (elemSym a c6) (elemSym b c5)) (elemSym c6 c13) =
-      matSmul 1 (elemSkew a c13) := by
+    matComm (matSub (elemSkew a c6) (elemSkew b c5)) (elemSym c6 c13) =
+      matSmul (-1) (elemSym a c13) := by
   funext i j
-  have hsubL : matMul (matSub (elemSym a c6) (elemSym b c5)) (elemSym c6 c13) i j =
-      matMul (elemSym a c6) (elemSym c6 c13) i j - matMul (elemSym b c5) (elemSym c6 c13) i j := by
+  have hsubL : matMul (matSub (elemSkew a c6) (elemSkew b c5)) (elemSym c6 c13) i j =
+      matMul (elemSkew a c6) (elemSym c6 c13) i j - matMul (elemSkew b c5) (elemSym c6 c13) i j := by
     dsimp only [matMul, matSub]
-    have hs : (fun acc k => acc + (elemSym a c6 i k - elemSym b c5 i k) * elemSym c6 c13 k j) =
-        (fun acc k => acc + (elemSym a c6 i k * elemSym c6 c13 k j - elemSym b c5 i k * elemSym c6 c13 k j)) := by
+    have hs : (fun acc k => acc + (elemSkew a c6 i k - elemSkew b c5 i k) * elemSym c6 c13 k j) =
+        (fun acc k => acc + (elemSkew a c6 i k * elemSym c6 c13 k j - elemSkew b c5 i k * elemSym c6 c13 k j)) := by
       funext acc k; rw [Int.sub_mul]
     rw [hs, foldl_sub_elem]
-  have hsubR : matMul (elemSym c6 c13) (matSub (elemSym a c6) (elemSym b c5)) i j =
-      matMul (elemSym c6 c13) (elemSym a c6) i j - matMul (elemSym c6 c13) (elemSym b c5) i j := by
+  have hsubR : matMul (elemSym c6 c13) (matSub (elemSkew a c6) (elemSkew b c5)) i j =
+      matMul (elemSym c6 c13) (elemSkew a c6) i j - matMul (elemSym c6 c13) (elemSkew b c5) i j := by
     dsimp only [matMul, matSub]
-    have hs : (fun acc k => acc + elemSym c6 c13 i k * (elemSym a c6 k j - elemSym b c5 k j)) =
-        (fun acc k => acc + (elemSym c6 c13 i k * elemSym a c6 k j - elemSym c6 c13 i k * elemSym b c5 k j)) := by
+    have hs : (fun acc k => acc + elemSym c6 c13 i k * (elemSkew a c6 k j - elemSkew b c5 k j)) =
+        (fun acc k => acc + (elemSym c6 c13 i k * elemSkew a c6 k j - elemSym c6 c13 i k * elemSkew b c5 k j)) := by
       funext acc k; rw [Int.mul_sub]
     rw [hs, foldl_sub_elem]
   dsimp only [matComm, matSub, matSmul]
   rw [hsubL, hsubR]
   have hrearr : ∀ x y z w : Int, (x - y) - (z - w) = (x - z) - (y - w) := fun _ _ _ _ => by omega
-  have h1 : matMul (elemSym a c6) (elemSym c6 c13) i j -
-      matMul (elemSym c6 c13) (elemSym a c6) i j = elemSkew a c13 i j := by
-    have hs := congrFun (congrFun (comm_elemSym_elemSym a c6 c13 ha6 ha13 h613) i) j
-    dsimp only [matComm, matSub] at hs; exact hs
-  have h2 : matMul (elemSym b c5) (elemSym c6 c13) i j -
-      matMul (elemSym c6 c13) (elemSym b c5) i j = 0 := by
-    have hd := congrFun (congrFun (comm_elemSym_disjoint b c5 c6 c13 hb6 hb13 h56 h513) i) j
-    dsimp only [matComm, matSub] at hd; exact hd
+  have h1 : matMul (elemSkew a c6) (elemSym c6 c13) i j -
+      matMul (elemSym c6 c13) (elemSkew a c6) i j = - elemSym a c13 i j := by
+    have hs := congrFun (congrFun (comm_elemSym_elemSkew c13 c6 a h613.symm ha13.symm ha6.symm) i) j
+    have hsym : elemSym c13 a i j = elemSym a c13 i j := congrFun (congrFun (elemSym_symm c13 a) i) j
+    dsimp only [matComm, matSub] at hs; omega
+  have h2 : matMul (elemSkew b c5) (elemSym c6 c13) i j -
+      matMul (elemSym c6 c13) (elemSkew b c5) i j = 0 := by
+    have hd := congrFun (congrFun (comm_elemSym_elemSkew_disjoint c6 c13 b c5 hb6.symm h56.symm hb13.symm h513.symm) i) j
+    dsimp only [matComm, matSub] at hd; omega
   rw [hrearr, h1, h2]
   omega
 
@@ -4131,37 +4134,27 @@ theorem sl4_sym_6_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 6) (wIdx4 13)) :=
 theorem sl4_reach_5_6 : DyadicSkewReach slGen4 (wIdx4 5) (wIdx4 6) :=
   sl4_sym_6_13_and_skew_5_6.2
 
--- 1. Разреженные сдвиги ребра `elemSkew 5 6` по осям `L_1` и `L_2` (разность симметрических блоков):
+-- 1. Разреженные сдвиги ребра `elemSkew 5 6` по осям `L_1` и `L_2` (разность рёбер):
 private theorem sl4_shift_1_56_in_span :
-    DyadicLieSpan slGen4 (matSub (elemSym (wIdx4 3) (wIdx4 6)) (elemSym (wIdx4 4) (wIdx4 5))) :=
+    DyadicLieSpan slGen4 (matSub (elemSkew (wIdx4 3) (wIdx4 6)) (elemSkew (wIdx4 4) (wIdx4 5))) :=
   sl4_span_of_comm_unit 1 (Or.inl rfl) (slL4_in_span 1) sl4_elemSkew_5_6_in_span
     (by funext i j; revert i j; decide)
 
 private theorem sl4_shift_2_56_in_span :
-    DyadicLieSpan slGen4 (matSub (elemSym (wIdx4 1) (wIdx4 6)) (elemSym (wIdx4 2) (wIdx4 5))) :=
+    DyadicLieSpan slGen4 (matSub (elemSkew (wIdx4 1) (wIdx4 6)) (elemSkew (wIdx4 2) (wIdx4 5))) :=
   sl4_span_of_comm_unit 1 (Or.inl rfl) (slL4_in_span 2) sl4_elemSkew_5_6_in_span
     (by funext i j; revert i j; decide)
 
--- 2. Рёбра 3 ~ 13, 1 ~ 13 и симметрические звёзды на {1, 3, 6, 13}:
-theorem sl4_reach_3_13 : DyadicSkewReach slGen4 (wIdx4 3) (wIdx4 13) :=
-  sl4_skewReach_of_span
-    (sl4_span_of_comm_unit 1 (Or.inl rfl) sl4_shift_1_56_in_span sl4_sym_6_13
-      (comm_sym_sub_sym6_13 (wIdx4 3) (wIdx4 4) (wIdx4 5) (wIdx4 6) (wIdx4 13)
-        (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)))
-
-theorem sl4_reach_1_13 : DyadicSkewReach slGen4 (wIdx4 1) (wIdx4 13) :=
-  sl4_skewReach_of_span
-    (sl4_span_of_comm_unit 1 (Or.inl rfl) sl4_shift_2_56_in_span sl4_sym_6_13
-      (comm_sym_sub_sym6_13 (wIdx4 1) (wIdx4 2) (wIdx4 5) (wIdx4 6) (wIdx4 13)
-        (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)))
-
+-- 2. Симметрические звёзды на {1, 3, 6, 13} и рёбра связности:
 theorem sl4_sym_3_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 3) (wIdx4 13)) :=
-  dyadic_sym_transport_left (by decide) (by decide) (by decide)
-    sl4_sym_6_13 (dyadic_reach_symm sl4_reach_3_13)
+  sl4_span_of_comm_unit (-1) (Or.inr (Or.inl rfl)) sl4_shift_1_56_in_span sl4_sym_6_13
+    (comm_skew_sub_sym6_13 (wIdx4 3) (wIdx4 4) (wIdx4 5) (wIdx4 6) (wIdx4 13)
+      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
 
 theorem sl4_sym_1_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 1) (wIdx4 13)) :=
-  dyadic_sym_transport_left (by decide) (by decide) (by decide)
-    sl4_sym_6_13 (dyadic_reach_symm sl4_reach_1_13)
+  sl4_span_of_comm_unit (-1) (Or.inr (Or.inl rfl)) sl4_shift_2_56_in_span sl4_sym_6_13
+    (comm_skew_sub_sym6_13 (wIdx4 1) (wIdx4 2) (wIdx4 5) (wIdx4 6) (wIdx4 13)
+      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
 
 theorem sl4_sym_13_3 : DyadicLieSpan slGen4 (elemSym (wIdx4 13) (wIdx4 3)) := by
   rw [elemSym_symm]; exact sl4_sym_3_13
@@ -4194,20 +4187,20 @@ theorem sl4_reach_9_3 : DyadicSkewReach slGen4 (wIdx4 9) (wIdx4 3) :=
     (sl4_span_of_comm_unit 1 (Or.inl rfl) (slL4_in_span 2) sl4_sym_13_3
       (by funext i j; revert i j; decide))
 
--- Ось a = 0 (полюс v = 13, x = 14): 11 ↦ 10, 1 ↦ 0, 3 ↦ 2, 9 ↦ 8 (смена знака F_sl -> elemSym):
+-- Ось a = 0 (полюс v = 13): 11 ↦ 12, 1 ↦ 2, 3 ↦ 4, 9 ↦ 10:
 theorem sl4_sym_11_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 11) (wIdx4 13)) :=
   dyadic_sym_transport_left (by decide) (by decide) (by decide)
     sl4_sym_6_13 (dyadic_reach_symm sl4_reach_11_6)
 
-theorem sl4_sym_10_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 10) (wIdx4 13)) :=
+theorem sl4_sym_12_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 12) (wIdx4 13)) :=
   sl4_span_of_comm_unit 1 (Or.inl rfl) (slL4_in_span 0) sl4_sym_11_13
     (by funext i j; revert i j; decide)
 
-theorem sl4_sym_0_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 0) (wIdx4 13)) :=
+theorem sl4_sym_2_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 2) (wIdx4 13)) :=
   sl4_span_of_comm_unit 1 (Or.inl rfl) (slL4_in_span 0) sl4_sym_1_13
     (by funext i j; revert i j; decide)
 
-theorem sl4_sym_2_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 2) (wIdx4 13)) :=
+theorem sl4_sym_4_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 4) (wIdx4 13)) :=
   sl4_span_of_comm_unit 1 (Or.inl rfl) (slL4_in_span 0) sl4_sym_3_13
     (by funext i j; revert i j; decide)
 
@@ -4215,9 +4208,11 @@ theorem sl4_sym_9_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 9) (wIdx4 13)) :=
   dyadic_sym_transport_left (by decide) (by decide) (by decide)
     sl4_sym_3_13 (dyadic_reach_symm sl4_reach_9_3)
 
-theorem sl4_sym_8_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 8) (wIdx4 13)) :=
+theorem sl4_sym_10_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 10) (wIdx4 13)) :=
   sl4_span_of_comm_unit 1 (Or.inl rfl) (slL4_in_span 0) sl4_sym_9_13
     (by funext i j; revert i j; decide)
 
 -- === [TRANSPORT-BLOCK 7.10C-1a END] ===
+
+end CliffordOdd.SkewTransport
 
