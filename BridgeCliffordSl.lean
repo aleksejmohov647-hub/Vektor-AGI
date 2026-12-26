@@ -1360,9 +1360,9 @@ theorem comm_R2_elemSkew13_eq_elemSym53 (n : Nat) (hn : 4 ≤ n) :
     intro p q hneq
     dsimp only [elemSkew, matSub, elemE]
     by_cases h1 : p = i1 ∧ q = i3
-    · exfalso; apply hneq; rw [h1.1, h1.2]; dsimp [i1, i3]; decide
+    · exfalso; apply hneq; rw [h1.1, h1.2]
     · by_cases h2 : p = i3 ∧ q = i1
-      · exfalso; apply hneq; rw [h2.1, h2.2]; dsimp [i1, i3]; decide
+      · exfalso; apply hneq; rw [h2.1, h2.2]
       · rw [ite_eq_right h1, ite_eq_right h2, Int.sub_self]
   funext p q
   by_cases hp7 : p.val < 7
@@ -1375,12 +1375,11 @@ theorem comm_R2_elemSkew13_eq_elemSym53 (n : Nat) (hn : 4 ≤ n) :
         intro a b hneq
         dsimp only [elemSkew, matSub, elemE]
         by_cases h1 : a = ⟨1, by decide⟩ ∧ b = ⟨3, by decide⟩
-        · exfalso; apply hneq; rw [h1.1, h1.2]
+        · exfalso; apply hneq; rw [h1.1, h1.2]; decide
         · by_cases h2 : a = ⟨3, by decide⟩ ∧ b = ⟨1, by decide⟩
-          · exfalso; apply hneq; rw [h2.1, h2.2]
+          · exfalso; apply hneq; rw [h2.1, h2.2]; decide
           · rw [ite_eq_right h1, ite_eq_right h2, Int.sub_self]
       have hw := witness_R2_S13_7 ⟨p.val, hp7⟩ ⟨q.val, hq7⟩
-      dsimp only [R2_sl_7, S13_7] at hw
       rw [matComm_lt7_eq_n4 n hn
             (compressedR (slTwistCochain n) e2) (elemSkew i1 i3)
             (compressedR (slTwistCochain 4) 2) (elemSkew ⟨1, by decide⟩ ⟨3, by decide⟩)
