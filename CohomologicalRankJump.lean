@@ -826,7 +826,7 @@ theorem liftLower_comm {n : Nat} (hn : 2 ≤ n) (A B : Mat (workDim n)) :
   dsimp only [matComm]; rw [liftLower_sub, liftLower_mul hn A B, liftLower_mul hn B A]
 
 -- === [RANKJUMP-BLOCK 14 END] ===
--- === [RANKJUMP-BLOCK 15 START: Свёртка верхнего полукуба foldl_shift_upper] ===
+-- === [RANKJUMP-BLOCK 15 START: Свёртка верхнего полукуба через сдвиг без зависимого gen] ===
 
 theorem sub_two_pow_lt_workDim {n : Nat} (p : WorkIdx (n + 1)) (hp : 2 ^ n ≤ p.val) :
     p.val - 2 ^ n < workDim n := by
@@ -838,42 +838,30 @@ theorem foldl_shift_upper (n : Nat) (hn : 2 ≤ n) (g : WorkIdx (n + 1) → Int)
     (hz : ∀ k : WorkIdx (n + 1), ¬(2 ^ n ≤ k.val) → g k = 0) :
     Fin.foldl (workDim (n + 1)) (fun acc k => acc + g k) 0 =
     Fin.foldl (workDim n) (fun acc k => acc + g (embedUpper k)) 0 := by
-  have hw : 2 ≤ workDim n := by
-    have hp4 : 4 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn; dsimp only [workDim]; omega
   have hdim : workDim (n + 1) = 2 ^ n + workDim n := by
+    have hp4 : 4 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
     dsimp only [workDim]; rw [Nat.pow_succ, Nat.mul_two]; omega
-  have gen : ∀ (lim : Nat) (hl : lim ≤ workDim (n + 1)),
-      Fin.foldl lim (fun acc (k : Fin lim) => acc + g ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 =
-      if h : lim ≤ 2 ^ n then 0
-      else Fin.foldl (lim - 2 ^ n) (fun acc (k : Fin (lim - 2 ^ n)) =>
-        acc + g (embedUpper ⟨k.val, Nat.lt_of_lt_of_le k.isLt (by rw [hdim] at hl; omega)⟩)) 0 := by
-    intro lim; induction lim with
-    | zero => intro _; rw [dite_eq_left (Nat.zero_le _)]; rfl
-    | succ d ih =>
-      intro hl; rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
-      rw [ih (Nat.le_of_succ_le hl)]
-      by_cases hsd : d + 1 ≤ 2 ^ n
-      · rw [dite_eq_left (Nat.le_of_succ_le hsd), dite_eq_left hsd, hz ⟨d, hl⟩ (by dsimp only; omega), Int.zero_add]
-      · rw [dite_eq_right hsd]
-        by_cases hd : d ≤ 2 ^ n
-        · rw [dite_eq_left hd, Int.zero_add]
-          have h1 : ∀ (m : Nat) (hm : m = 1),
-              Fin.foldl m (fun acc (k : Fin m) => acc + g (embedUpper ⟨k.val, Nat.lt_of_lt_of_le k.isLt (Nat.le_trans (Nat.le_of_eq hm) (Nat.le_of_succ_le hw))⟩)) 0 = g ⟨d, hl⟩ := by
-            intro m hm; subst hm; rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
-            rw [show embedUpper ⟨0, Nat.lt_of_lt_of_le (Nat.zero_lt_succ 1) hw⟩ = ⟨d, hl⟩ from Fin.ext (by dsimp only [embedUpper]; have := hd; have := hsd; omega)]; exact Int.zero_add _
-          exact (h1 (d + 1 - 2 ^ n) (by omega)).symm
-        · rw [dite_eq_right hd]
-          have hstep : ∀ (m : Nat) (hm : m = (d - 2 ^ n) + 1),
-              Fin.foldl m (fun acc (k : Fin m) => acc + g (embedUpper ⟨k.val, Nat.lt_of_lt_of_le k.isLt (Nat.le_trans (Nat.le_of_eq hm) (by rw [hdim] at hl; omega))⟩)) 0 =
-              Fin.foldl (d - 2 ^ n) (fun acc (k : Fin (d - 2 ^ n)) => acc + g (embedUpper ⟨k.val, Nat.lt_of_lt_of_le k.isLt (by rw [hdim] at hl; omega)⟩)) 0 + g ⟨d, hl⟩ := by
-            intro m hm; subst hm; rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
-            rw [show embedUpper ⟨d - 2 ^ n, by rw [hdim] at hl; omega⟩ = ⟨d, hl⟩ from Fin.ext (by dsimp only [embedUpper]; have := hd; omega)]
-          exact (hstep (d + 1 - 2 ^ n) (by omega)).symm
-  have h0 := gen (workDim (n + 1)) (Nat.le_refl _)
-  rw [dite_eq_right (by omega : ¬(workDim (n + 1) ≤ 2 ^ n))] at h0
-  have hfin : ∀ (m : Nat) (hm : m = workDim n),
-      Fin.foldl m (fun acc (k : Fin m) => acc + g (embedUpper ⟨k.val, Nat.lt_of_lt_of_eq k.isLt hm⟩)) 0 =
-      Fin.foldl (workDim n) (fun acc k => acc + g (embedUpper k)) 0 := by intro m hm; subst hm; rfl
-  exact h0.trans (hfin (workDim (n + 1) - 2 ^ n) (by omega))
+  have hsplit : ∀ (m : Nat) (hm : m = 2 ^ n + workDim n),
+      Fin.foldl m (fun acc (k : Fin m) => acc + g ⟨k.val, hm ▸ k.isLt⟩) 0 =
+      Fin.foldl (workDim n) (fun acc k => acc + g (embedUpper k)) 0 := by
+    intro m hm; subst hm
+    have hind : ∀ (d : Nat) (hd : d ≤ workDim n),
+        Fin.foldl (2 ^ n + d) (fun acc (k : Fin (2 ^ n + d)) =>
+          acc + g ⟨k.val, Nat.lt_of_lt_of_le k.isLt (Nat.add_le_add_left hd (2 ^ n))⟩) 0 =
+        Fin.foldl d (fun acc (k : Fin d) => acc + g (embedUpper ⟨k.val, Nat.lt_of_lt_of_le k.isLt hd⟩)) 0 := by
+      intro d; induction d with
+      | zero =>
+        intro hd; rw [Nat.add_zero]; apply foldl_zero_int; intro k
+        let k₀ : Fin (2 ^ n + workDim n) := ⟨k.val, Nat.lt_of_lt_of_le k.isLt (Nat.add_le_add_left hd (2 ^ n))⟩
+        exact hz k₀ (by dsimp only [k₀]; have := k.isLt; omega)
+      | succ d ih =>
+        intro hd; rw [Nat.add_succ, Fin.foldl_succ_last, Fin.foldl_succ_last]
+        dsimp only [Fin.val_castSucc, Fin.val_last]
+        rw [ih (Nat.le_of_succ_le hd)]
+        have hidx : (⟨2 ^ n + d, Nat.lt_of_lt_of_le (Nat.lt_succ_self (2 ^ n + d)) (Nat.add_le_add_left hd (2 ^ n))⟩ : WorkIdx (n + 1)) =
+            embedUpper ⟨d, hd⟩ := Fin.ext (by dsimp only [embedUpper]; omega)
+        rw [hidx]
+    exact hind (workDim n) (Nat.le_refl _)
+  exact hsplit (workDim (n + 1)) hdim
 
 -- === [RANKJUMP-BLOCK 15 END] ===
