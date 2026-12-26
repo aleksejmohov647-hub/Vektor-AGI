@@ -1168,7 +1168,7 @@ theorem double_comm_elemDiag_filter {m : Nat} (M : Mat m) (u v : Fin m) (huv : u
       · repeat (rw [ite_eq_right' hju]); repeat (rw [ite_eq_left' hjv])
         rw [ite_eq_left' ⟨hiu, hjv⟩, ite_eq_right' (fun h : i = v ∧ j = u => hiv h.1), hiu, hjv]; omega
       · repeat (rw [ite_eq_right' hju]); repeat (rw [ite_eq_right' hjv])
-        rw [ite_eq_right' (fun h : i = u ∧ j = v => hjv h.2), ite_eq_right' (fun h : i = v ∧ j = u => hiv h.1), hiu]; omega
+        rw [ite_eq_right' (fun h : i = u ∧ j = v => hjv h.2), ite_eq_right' (fun h : i = v ∧ j = u => hiv h.1)]; omega
   · by_cases hiv : i = v
     · repeat (rw [ite_eq_right' hiu]); repeat (rw [ite_eq_left' hiv])
       by_cases hju : j = u
@@ -1179,7 +1179,7 @@ theorem double_comm_elemDiag_filter {m : Nat} (M : Mat m) (u v : Fin m) (huv : u
         · repeat (rw [ite_eq_right' hju]); repeat (rw [ite_eq_left' hjv])
           rw [ite_eq_right' (fun h : i = u ∧ j = v => hiu h.1), ite_eq_right' (fun h : i = v ∧ j = u => hju h.2), hiv, hjv]; omega
         · repeat (rw [ite_eq_right' hju]); repeat (rw [ite_eq_right' hjv])
-          rw [ite_eq_right' (fun h : i = u ∧ j = v => hiu h.1), ite_eq_right' (fun h : i = v ∧ j = u => hju h.2), hiv]; omega
+          rw [ite_eq_right' (fun h : i = u ∧ j = v => hiu h.1), ite_eq_right' (fun h : i = v ∧ j = u => hju h.2)]; omega
     · repeat (rw [ite_eq_right' hiu]); repeat (rw [ite_eq_right' hiv])
       rw [ite_eq_right' (fun h : i = u ∧ j = v => hiu h.1), ite_eq_right' (fun h : i = v ∧ j = u => hiv h.1)]; omega
 
