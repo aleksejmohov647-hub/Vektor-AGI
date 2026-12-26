@@ -1626,13 +1626,13 @@ private theorem slTwistCochain_mod8 {n : Nat} (x y : CubeIdx n) :
   have hy0 : (y.val &&& 7) &&& 1 = y.val &&& 1 := and_seven_shr_and_one y.val 0 (by omega)
   rw [hx0, hy0, and_seven_shr_and_one y.val 1 (by omega), and_seven_shr_and_one y.val 2 (by omega)]
 
--- === [RANKJUMP-BLOCK 23C START: Обрезка Fin.foldl до 6 элементов и изоляция строк вне {0..5}] ===
+-- === [RANKJUMP-BLOCK 23C START: Обрезка Fin.foldl до 7 элементов и изоляция блока {0..6}] ===
 
-private theorem foldl_trunc_six {m : Nat} (hm : 6 ≤ m) (f : Fin m → Int)
-    (hz : ∀ k : Fin m, 6 ≤ k.val → f k = 0) :
+private theorem foldl_trunc_seven {m : Nat} (hm : 7 ≤ m) (f : Fin m → Int)
+    (hz : ∀ k : Fin m, 7 ≤ k.val → f k = 0) :
     Fin.foldl m (fun acc k => acc + f k) 0 =
       f ⟨0, by omega⟩ + f ⟨1, by omega⟩ + f ⟨2, by omega⟩ +
-      f ⟨3, by omega⟩ + f ⟨4, by omega⟩ + f ⟨5, by omega⟩ := by
+      f ⟨3, by omega⟩ + f ⟨4, by omega⟩ + f ⟨5, by omega⟩ + f ⟨6, by omega⟩ := by
   have _ := hm
   let spec : Nat → Int
     | 0 => 0
@@ -1641,7 +1641,8 @@ private theorem foldl_trunc_six {m : Nat} (hm : 6 ≤ m) (f : Fin m → Int)
     | 3 => f ⟨0, by omega⟩ + f ⟨1, by omega⟩ + f ⟨2, by omega⟩
     | 4 => f ⟨0, by omega⟩ + f ⟨1, by omega⟩ + f ⟨2, by omega⟩ + f ⟨3, by omega⟩
     | 5 => f ⟨0, by omega⟩ + f ⟨1, by omega⟩ + f ⟨2, by omega⟩ + f ⟨3, by omega⟩ + f ⟨4, by omega⟩
-    | _ + 6 => f ⟨0, by omega⟩ + f ⟨1, by omega⟩ + f ⟨2, by omega⟩ + f ⟨3, by omega⟩ + f ⟨4, by omega⟩ + f ⟨5, by omega⟩
+    | 6 => f ⟨0, by omega⟩ + f ⟨1, by omega⟩ + f ⟨2, by omega⟩ + f ⟨3, by omega⟩ + f ⟨4, by omega⟩ + f ⟨5, by omega⟩
+    | _ + 7 => f ⟨0, by omega⟩ + f ⟨1, by omega⟩ + f ⟨2, by omega⟩ + f ⟨3, by omega⟩ + f ⟨4, by omega⟩ + f ⟨5, by omega⟩ + f ⟨6, by omega⟩
   have gen : ∀ (lim : Nat) (hl : lim ≤ m),
       Fin.foldl lim (fun acc (k : Fin lim) => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 = spec lim := by
     intro lim; induction lim with
@@ -1667,52 +1668,37 @@ private theorem foldl_trunc_six {m : Nat} (hm : 6 ≤ m) (f : Fin m → Int)
                 cases d5 with
                 | zero => rfl
                 | succ d6 =>
-                  have hge6 : 6 ≤ (⟨d6 + 6, hl⟩ : Fin m).val := Nat.le_add_left 6 d6
-                  rw [hz ⟨d6 + 6, hl⟩ hge6, Int.add_zero]
-  have hm6 : m = (m - 6) + 6 := by omega
+                  cases d6 with
+                  | zero => rfl
+                  | succ d7 =>
+                    have hge7 : 7 ≤ (⟨d7 + 7, hl⟩ : Fin m).val := Nat.le_add_left 7 d7
+                    rw [hz ⟨d7 + 7, hl⟩ hge7, Int.add_zero]
+  have hm7 : m = (m - 7) + 7 := by omega
   have hspec : spec m =
       f ⟨0, by omega⟩ + f ⟨1, by omega⟩ + f ⟨2, by omega⟩ +
-      f ⟨3, by omega⟩ + f ⟨4, by omega⟩ + f ⟨5, by omega⟩ :=
-    congrArg spec hm6
+      f ⟨3, by omega⟩ + f ⟨4, by omega⟩ + f ⟨5, by omega⟩ + f ⟨6, by omega⟩ :=
+    congrArg spec hm7
   exact (gen m (Nat.le_refl m)).trans hspec
 
-private theorem compressedL_block6_row_zero {n : Nat} (a : Fin n) (ha : a.val < 3)
-    (i k : WorkIdx n) (hi : i.val < 6) (hk : 6 ≤ k.val) :
+private theorem compressedL_block7_row_zero {n : Nat} (a : Fin n) (ha : a.val < 3)
+    (i k : WorkIdx n) (hi : i.val < 7) (hk : 7 ≤ k.val) :
     compressedL (slTwistCochain n) a i k = 0 := by
-  have _ := hi; have _ := hk
   dsimp only [compressedL]; apply ite_eq_right; intro hxor
+  have hi7 : i.val < 7 := hi
+  have hk7 : 7 ≤ k.val := hk
   have hlt8 : (1 <<< a.val) ^^^ (k.val + 1) < 8 := by rw [hxor]; omega
   have hk8 : k.val + 1 < 8 := lt_eight_of_xor_lt_eight ha hlt8
-  have _ := hk8
-  have hk7 : k.val + 1 = 7 := by omega
-  have hxor7 : (1 <<< a.val) ^^^ 7 = i.val + 1 :=
-    (congrArg ((1 <<< a.val) ^^^ ·) hk7.symm).trans hxor
-  rcases (by omega : a.val = 0 ∨ a.val = 1 ∨ a.val = 2) with h0 | h1 | h2
-  · have hv : (1 <<< a.val) ^^^ 7 = 6 := by rw [h0]; decide
-    rw [hv] at hxor7; omega
-  · have hv : (1 <<< a.val) ^^^ 7 = 5 := by rw [h1]; decide
-    rw [hv] at hxor7; omega
-  · have hv : (1 <<< a.val) ^^^ 7 = 3 := by rw [h2]; decide
-    rw [hv] at hxor7; omega
+  omega
 
-private theorem compressedR_block6_row_zero {n : Nat} (b : Fin n) (hb : b.val < 3)
-    (i k : WorkIdx n) (hi : i.val < 6) (hk : 6 ≤ k.val) :
+private theorem compressedR_block7_row_zero {n : Nat} (b : Fin n) (hb : b.val < 3)
+    (i k : WorkIdx n) (hi : i.val < 7) (hk : 7 ≤ k.val) :
     compressedR (slTwistCochain n) b i k = 0 := by
-  have _ := hi; have _ := hk
   dsimp only [compressedR]; apply ite_eq_right; intro hxor
   rw [Nat.xor_comm] at hxor
+  have hi7 : i.val < 7 := hi
+  have hk7 : 7 ≤ k.val := hk
   have hlt8 : (1 <<< b.val) ^^^ (k.val + 1) < 8 := by rw [hxor]; omega
   have hk8 : k.val + 1 < 8 := lt_eight_of_xor_lt_eight hb hlt8
-  have _ := hk8
-  have hk7 : k.val + 1 = 7 := by omega
-  have hxor7 : (1 <<< b.val) ^^^ 7 = i.val + 1 :=
-    (congrArg ((1 <<< b.val) ^^^ ·) hk7.symm).trans hxor
-  rcases (by omega : b.val = 0 ∨ b.val = 1 ∨ b.val = 2) with h0 | h1 | h2
-  · have hv : (1 <<< b.val) ^^^ 7 = 6 := by rw [h0]; decide
-    rw [hv] at hxor7; omega
-  · have hv : (1 <<< b.val) ^^^ 7 = 5 := by rw [h1]; decide
-    rw [hv] at hxor7; omega
-  · have hv : (1 <<< b.val) ^^^ 7 = 3 := by rw [h2]; decide
-    rw [hv] at hxor7; omega
+  omega
 
 -- === [RANKJUMP-BLOCK 23C END] ===
