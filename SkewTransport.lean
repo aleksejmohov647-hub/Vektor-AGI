@@ -4149,6 +4149,7 @@ private theorem comm_skew_sub_sym6_13 {m : Nat} (a b c5 c6 c13 : Fin m)
       funext acc k; rw [Int.mul_sub]
     rw [hs, foldl_sub_elem]
   dsimp only [matComm, matSub, matSmul]
+  simp only [Int.neg_mul, Int.one_mul]
   rw [hsubL, hsubR]
   have h1 : matMul (elemSkew a c6) (elemSym c6 c13) i j -
       matMul (elemSym c6 c13) (elemSkew a c6) i j = - elemSym a c13 i j := by
@@ -4156,6 +4157,7 @@ private theorem comm_skew_sub_sym6_13 {m : Nat} (a b c5 c6 c13 : Fin m)
     rw [elemSym_symm c13 c6, elemSkew_antisymm a c6] at hs
     dsimp only [matComm, matSub] at hs
     rw [matMul_smul_right_elem, matMul_smul_left_elem] at hs
+    simp only [Int.neg_mul, Int.one_mul] at hs
     have hsym : elemSym c13 a i j = elemSym a c13 i j :=
       congrFun (congrFun (elemSym_symm c13 a) i) j
     omega
