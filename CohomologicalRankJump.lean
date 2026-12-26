@@ -860,7 +860,7 @@ private theorem foldl_shift_upper (n : Nat) (hn : 2 ≤ n) (g : WorkIdx (n + 1) 
       Fin.foldl lim (fun acc (k : Fin lim) => acc + g ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 =
       if h : lim ≤ 2 ^ n then 0
       else Fin.foldl (lim - 2 ^ n) (fun acc (k : Fin (lim - 2 ^ n)) =>
-        acc + g (embedUpper ⟨k.val, Nat.lt_of_lt_of_le k.isLt (by omega)⟩)) 0 := by
+        acc + g (embedUpper ⟨k.val, Nat.lt_of_lt_of_le k.isLt (by have := hl; have := hdim; omega)⟩)) 0 := by
     intro lim; induction lim with
     | zero => intro _; rw [dite_eq_left (Nat.zero_le _)]; rfl
     | succ d ih =>
@@ -872,14 +872,14 @@ private theorem foldl_shift_upper (n : Nat) (hn : 2 ≤ n) (g : WorkIdx (n + 1) 
         by_cases hd : d ≤ 2 ^ n
         · rw [dite_eq_left hd, Int.zero_add]
           have h1 : ∀ (m : Nat) (hm : m = 1),
-              Fin.foldl m (fun acc (k : Fin m) => acc + g (embedUpper ⟨k.val, Nat.lt_of_lt_of_le k.isLt (Nat.le_of_eq_of_le hm (by omega))⟩)) 0 = g ⟨d, hl⟩ := by
+              Fin.foldl m (fun acc (k : Fin m) => acc + g (embedUpper ⟨k.val, Nat.lt_of_lt_of_le k.isLt (Nat.le_trans (Nat.le_of_eq hm) (by omega))⟩)) 0 = g ⟨d, hl⟩ := by
             intro m hm; subst hm; rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
             rw [show embedUpper ⟨0, by omega⟩ = ⟨d, hl⟩ from Fin.ext (by dsimp only [embedUpper]; omega)]; exact Int.zero_add _
           exact (h1 (d + 1 - 2 ^ n) (by omega)).symm
         · rw [dite_eq_right hd]
           have hstep : ∀ (m : Nat) (hm : m = (d - 2 ^ n) + 1),
-              Fin.foldl m (fun acc (k : Fin m) => acc + g (embedUpper ⟨k.val, Nat.lt_of_lt_of_le k.isLt (Nat.le_of_eq_of_le hm (by omega))⟩)) 0 =
-              Fin.foldl (d - 2 ^ n) (fun acc (k : Fin (d - 2 ^ n)) => acc + g (embedUpper ⟨k.val, Nat.lt_of_lt_of_le k.isLt (by omega)⟩)) 0 + g ⟨d, hl⟩ := by
+              Fin.foldl m (fun acc (k : Fin m) => acc + g (embedUpper ⟨k.val, Nat.lt_of_lt_of_le k.isLt (Nat.le_trans (Nat.le_of_eq hm) (by have := hl; have := hdim; omega))⟩)) 0 =
+              Fin.foldl (d - 2 ^ n) (fun acc (k : Fin (d - 2 ^ n)) => acc + g (embedUpper ⟨k.val, Nat.lt_of_lt_of_le k.isLt (by have := hl; have := hdim; omega)⟩)) 0 + g ⟨d, hl⟩ := by
             intro m hm; subst hm; rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
             rw [show embedUpper ⟨d - 2 ^ n, by omega⟩ = ⟨d, hl⟩ from Fin.ext (by dsimp only [embedUpper]; omega)]
           exact (hstep (d + 1 - 2 ^ n) (by omega)).symm
@@ -907,7 +907,7 @@ theorem liftUpper_mul {n : Nat} (hn : 2 ≤ n) (A B : Mat (workDim n)) :
       · rw [dite_eq_left hk, dite_eq_right hq, Int.mul_zero]
       · rw [dite_eq_right hk, Int.mul_zero]
   · have h0 : liftUpper (matMul A B) p q = 0 := by dsimp only [liftUpper]; rw [dite_eq_right hp]
-    rw [h0]; symm; apply foldl_zero_int; intro _; dsimp only [liftUpper]; rw [dite_eq_right hp, Int.zero_mul]
+    rw [h0]; symm; apply foldl_zero_int; intro _; dsimp only [liftUpper]; rw [dite_eq_right hp, Int.mul_zero]
 
 theorem liftUpper_comm {n : Nat} (hn : 2 ≤ n) (A B : Mat (workDim n)) :
     liftUpper (matComm A B) = matComm (liftUpper A) (liftUpper B) := by
