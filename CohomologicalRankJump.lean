@@ -1219,10 +1219,10 @@ theorem cubic_filter_elemDiag {m : Nat} (M : Mat m) (u v : Fin m) (huv : u ≠ v
   have hw : (diagWeight u v i j * diagWeight u v i j) * (diagWeight u v i j * M i j) -
       diagWeight u v i j * M i j =
       ((diagWeight u v i j * diagWeight u v i j - 1) * diagWeight u v i j) * M i j := by
-    rw [Int.sub_mul, Int.sub_mul, Int.one_mul]
+    rw [Int.sub_mul, Int.sub_mul, Int.one_mul, ← Int.mul_assoc]
   rw [hw, diagWeight_cubic_cases u v i j huv, Int.add_mul]
   by_cases h1 : i = u ∧ j = v
-  · have h2 : ¬(i = v ∧ j = u) := fun h => huv (h1.1.symm.trans h.2)
+  · have h2 : ¬(i = v ∧ j = u) := fun h => huv (h1.1.symm.trans h.1)
     rw [ite_eq_left' h1, ite_eq_left' h1, ite_eq_right' h2, ite_eq_right' h2, h1.1, h1.2, Int.mul_one, Int.mul_zero]; omega
   · by_cases h2 : i = v ∧ j = u
     · rw [ite_eq_right' h1, ite_eq_right' h1, ite_eq_left' h2, ite_eq_left' h2, h2.1, h2.2, Int.mul_zero, Int.mul_one]; omega
