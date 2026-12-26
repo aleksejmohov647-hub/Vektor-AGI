@@ -4089,6 +4089,7 @@ theorem comm_elemSym_elemSkew_disjoint {m : Nat} (a b c d : Fin m)
       matMul_elemE_ne d c a b i j hac.symm, matMul_elemE_ne d c b a i j hbc.symm]
   rfl
 
+
 namespace CliffordOdd.SkewTransport
 
 -- === [TRANSPORT-BLOCK 7.10C-2a START: Симметрические лучи звезды 13] ===
@@ -4158,11 +4159,11 @@ theorem sl4_reach_5_6 : DyadicSkewReach slGen4 (wIdx4 5) (wIdx4 6) :=
   sl4_sym_6_13_and_skew_5_6.2
 
 theorem sl4_shift_1_56_in_span :
-    DyadicLieSpan slGen4 (matAdd (elemSkew (wIdx4 3) (wIdx4 6)) (elemSkew (wIdx4 4) (wIdx4 5))) :=
+    DyadicLieSpan slGen4 (matAdd (elemSkew (wIdx4 3) (wIdx4 6)) (elemSkew (wIdx4 5) (wIdx4 4))) :=
   sl4_unit_comm_span (slL4_in_span 1) sl4_elemSkew_5_6_in_span
 
 theorem sl4_shift_2_56_in_span :
-    DyadicLieSpan slGen4 (matAdd (elemSkew (wIdx4 1) (wIdx4 6)) (elemSkew (wIdx4 2) (wIdx4 5))) :=
+    DyadicLieSpan slGen4 (matAdd (elemSkew (wIdx4 1) (wIdx4 6)) (elemSkew (wIdx4 5) (wIdx4 2))) :=
   sl4_unit_comm_span (slL4_in_span 2) sl4_elemSkew_5_6_in_span
 
 theorem sl4_sym_3_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 3) (wIdx4 13)) :=
@@ -4188,17 +4189,18 @@ theorem sl4_reach_1_3 : DyadicSkewReach slGen4 (wIdx4 1) (wIdx4 3) :=
 theorem sl4_sym_4_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 4) (wIdx4 13)) :=
   sl4_unit_comm_span (slL4_in_span 0) sl4_sym_3_13
 
-theorem sl4_reach_7_13 : DyadicSkewReach slGen4 (wIdx4 7) (wIdx4 13) :=
-  sl4_skewReach_of_span (sl4_neg_comm_span (slL4_in_span 0) sl4_sym_6_13)
+theorem sl4_sym_7_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 7) (wIdx4 13)) :=
+  sl4_unit_comm_span (slL4_in_span 0) sl4_sym_6_13
 
-theorem sl4_reach_6_13 : DyadicSkewReach slGen4 (wIdx4 6) (wIdx4 13) := by
-  have r4_6 : DyadicSkewReach slGen4 (wIdx4 4) (wIdx4 6) :=
-    dyadic_reach_of_two_sym (by decide) (by decide) (by decide) sl4_sym_4_13
-      (by rw [elemSym_symm]; exact sl4_sym_6_13)
-  have r4_7 : DyadicSkewReach slGen4 (wIdx4 4) (wIdx4 7) :=
-    sl4_skewReach_of_span (sl4_neg_comm_span (slL4_in_span 0) sl4_elemSkew_5_6_in_span)
-  exact dyadic_reach_trans sl_gen4_nonempty (dyadic_reach_symm r4_6)
-    (dyadic_reach_trans sl_gen4_nonempty r4_7 sl4_reach_7_13)
+theorem sl4_reach_6_13 : DyadicSkewReach slGen4 (wIdx4 6) (wIdx4 13) :=
+  dyadic_reach_of_two_sym (by decide) (by decide) (by decide)
+    (by rw [elemSym_symm]; exact sl4_sym_7_13)
+    (by rw [elemSym_symm]; exact sl4_sym_6_13) |> fun _ =>
+  dyadic_reach_trans sl_gen4_nonempty sl4_reach_5_6
+    (dyadic_reach_of_two_sym (by decide) (by decide) (by decide)
+      (dyadic_sym_transport_left (by decide) (by decide) (by decide)
+        sl4_sym_6_13 (dyadic_reach_symm sl4_reach_5_6))
+      (by rw [elemSym_symm]; exact sl4_sym_6_13))
 
 theorem sl4_sym_3_6 : DyadicLieSpan slGen4 (elemSym (wIdx4 3) (wIdx4 6)) :=
   dyadic_sym_transport (a := wIdx4 3) (b := wIdx4 13) (c := wIdx4 6)
@@ -4237,4 +4239,3 @@ theorem sl4_sym_10_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 10) (wIdx4 13)) :=
 -- === [TRANSPORT-BLOCK 7.10C-2a END] ===
 
 end CliffordOdd.SkewTransport
- 
