@@ -790,7 +790,7 @@ private theorem foldl_trunc_lower (n : Nat) (hn : 2 ≤ n) (g : WorkIdx (n + 1) 
       by_cases hsd : d + 1 ≤ workDim n
       · rw [dite_eq_left (Nat.le_of_succ_le hsd), dite_eq_left hsd, Fin.foldl_succ_last]
         dsimp only [Fin.val_castSucc, Fin.val_last]; rfl
-      · rw [dite_eq_right hsd, hz ⟨d, hl⟩ (by omega), Int.add_zero]
+      · rw [dite_eq_right hsd, hz ⟨d, hl⟩ (by dsimp only; omega), Int.add_zero]
         by_cases hd : d ≤ workDim n
         · rw [dite_eq_left hd]
           have hfin : ∀ (m : Nat) (hm : m = workDim n),
