@@ -1596,9 +1596,10 @@ private theorem lt_eight_of_xor_lt_eight {a x : Nat} (ha : a < 3) (hxor : ((1 <<
   omega
 
 private theorem testBit_one_succ (m : Nat) : (1 : Nat).testBit (m + 1) = false := by
-  have hpow : 2 ≤ 2 ^ (m + 1) := Nat.pow_le_pow_right (by decide : 1 ≤ 2) (by omega)
+  have h1 : 1 ≤ m + 1 := Nat.succ_le_succ (Nat.zero_le m)
+  have hpow : 2 ^ 1 ≤ 2 ^ (m + 1) := Nat.pow_le_pow_right (by decide : 1 ≤ 2) h1
   rw [Nat.testBit_eq_decide_div_mod_eq,
-      Nat.div_eq_of_lt (Nat.lt_of_lt_of_le (by decide : 1 < 2) hpow)]
+      Nat.div_eq_of_lt (Nat.lt_of_lt_of_le (by decide : 1 < 2 ^ 1) hpow)]
   rfl
 
 private theorem and_seven_shr_and_one (z s : Nat) (hs : s < 3) :
@@ -1628,4 +1629,3 @@ private theorem slTwistCochain_mod8 {n : Nat} (x y : CubeIdx n) :
 end CliffordOdd.CohomologicalRankJump
 
 -- === [RANKJUMP-BLOCK 23B END] ===
-
