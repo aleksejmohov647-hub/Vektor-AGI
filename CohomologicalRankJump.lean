@@ -1823,6 +1823,111 @@ private theorem compressedR_block7_val {n : Nat} (hn : 4 ≤ n) (b : Fin n) (i j
   · rw [ite_eq_left hcond, ite_eq_left hcond, slTwistCochain_mod8]; rfl
   · rw [ite_eq_right hcond, ite_eq_right hcond]
 
--- === [RANKJUMP-BLOCK 23E END] ===
+
+-- === [RANKJUMP-BLOCK 23F START: Изоляция дефекта D_n (масштаб +1) и критерий Шевалле для n ≥ 4] ===
+
+private def l0Model7 : Mat 7 := fun i j =>
+  if ((1 <<< 0) ^^^ (j.val + 1)) = i.val + 1 then
+    let x3 := (1 <<< 0) &&& 7; let y3 := (j.val + 1) &&& 7
+    if (((x3 &&& 1) &&& (y3 &&& 1)) ^^^ ((x3 &&& 1) &&& ((y3 >>> 1) &&& 1) &&& ((y3 >>> 2) &&& 1))) = 1 then -1 else 1
+  else 0
+
+private def r1Model7 : Mat 7 := fun i j =>
+  if ((j.val + 1) ^^^ (1 <<< 1)) = i.val + 1 then
+    let x3 := (j.val + 1) &&& 7; let y3 := (1 <<< 1) &&& 7
+    if (((x3 &&& 1) &&& (y3 &&& 1)) ^^^ ((x3 &&& 1) &&& ((y3 >>> 1) &&& 1) &&& ((y3 >>> 2) &&& 1))) = 1 then -1 else 1
+  else 0
+
+private def r2Model7 : Mat 7 := fun i j =>
+  if ((j.val + 1) ^^^ (1 <<< 2)) = i.val + 1 then
+    let x3 := (j.val + 1) &&& 7; let y3 := (1 <<< 2) &&& 7
+    if (((x3 &&& 1) &&& (y3 &&& 1)) ^^^ ((x3 &&& 1) &&& ((y3 >>> 1) &&& 1) &&& ((y3 >>> 2) &&& 1))) = 1 then -1 else 1
+  else 0
+
+private def dModel7 : Mat 7 := matComm r2Model7 (matComm l0Model7 r1Model7)
+
+private theorem dModel7_cross_spec (i j : Fin 7)
+    (h : i = ⟨2, by decide⟩ ∨ i = ⟨3, by decide⟩ ∨ j = ⟨2, by decide⟩ ∨ j = ⟨3, by decide⟩) :
+    dModel7 i j = matSmul 1 (elemSym ⟨2, by decide⟩ ⟨3, by decide⟩) i j := by
+  have hall : ∀ (a b : Fin 7),
+      (a = ⟨2, by decide⟩ ∨ a = ⟨3, by decide⟩ ∨ b = ⟨2, by decide⟩ ∨ b = ⟨3, by decide⟩) →
+      dModel7 a b = matSmul 1 (elemSym ⟨2, by decide⟩ ⟨3, by decide⟩) a b := by decide
+  exact hall i j h
+
+theorem defectMat_isolated (n : Nat) (hn : 4 ≤ n) :
+    ∀ a b : WorkIdx n,
+      (a = defectU0 n hn ∨ a = defectV0 n hn ∨ b = defectU0 n hn ∨ b = defectV0 n hn) →
+      defectMat n hn a b = matSmul 1 (elemSym (defectU0 n hn) (defectV0 n hn)) a b := by
+  have hm : 7 ≤ workDim n := by have := sixteen_le_two_pow hn; dsimp only [workDim]; omega
+  let L0 := compressedL (slTwistCochain n) ⟨0, by omega⟩
+  let R1 := compressedR (slTwistCochain n) ⟨1, by omega⟩
+  let R2 := compressedR (slTwistCochain n) ⟨2, by omega⟩
+  have hL0_r := compressedL_block7_row_zero ⟨0, by omega⟩ (by decide)
+  have hR1_r := compressedR_block7_row_zero ⟨1, by omega⟩ (by decide)
+  have hR2_r := compressedR_block7_row_zero ⟨2, by omega⟩ (by decide)
+  have hL0_c := compressedL_block7_col_zero ⟨0, by omega⟩ (by decide)
+  have hR1_c := compressedR_block7_col_zero ⟨1, by omega⟩ (by decide)
+  have hR2_c := compressedR_block7_col_zero ⟨2, by omega⟩ (by decide)
+  have hD_r := matComm_block7_row_zero R2 (matComm L0 R1) hR2_r (matComm_block7_row_zero L0 R1 hL0_r hR1_r)
+  have hD_c := matComm_block7_col_zero R2 (matComm L0 R1) hR2_c (matComm_block7_col_zero L0 R1 hL0_c hR1_c)
+  have hD_7 : ∀ (i j : Fin 7),
+      defectMat n hn ⟨i.val, Nat.lt_of_lt_of_le i.isLt hm⟩ ⟨j.val, Nat.lt_of_lt_of_le j.isLt hm⟩ = dModel7 i j :=
+    matComm_block7_restrict hm R2 (matComm L0 R1) r2Model7 (matComm l0Model7 r1Model7)
+      hR2_r (matComm_block7_row_zero L0 R1 hL0_r hR1_r)
+      (compressedR_block7_val hn ⟨2, by omega⟩)
+      (matComm_block7_restrict hm L0 R1 l0Model7 r1Model7 hL0_r hR1_r
+        (compressedL_block7_val hn ⟨0, by omega⟩) (compressedR_block7_val hn ⟨1, by omega⟩))
+  intro a b hcross
+  by_cases ha7 : a.val < 7
+  · by_cases hb7 : b.val < 7
+    · let af : Fin 7 := ⟨a.val, ha7⟩
+      let bf : Fin 7 := ⟨b.val, hb7⟩
+      have ha_eq : a = ⟨af.val, Nat.lt_of_lt_of_le af.isLt hm⟩ := Fin.ext rfl
+      have hb_eq : b = ⟨bf.val, Nat.lt_of_lt_of_le bf.isLt hm⟩ := Fin.ext rfl
+      have hcross7 : af = ⟨2, by decide⟩ ∨ af = ⟨3, by decide⟩ ∨ bf = ⟨2, by decide⟩ ∨ bf = ⟨3, by decide⟩ := by
+        rcases hcross with rfl | rfl | rfl | rfl
+        · exact Or.inl rfl
+        · exact Or.inr (Or.inl rfl)
+        · exact Or.inr (Or.inr (Or.inl rfl))
+        · exact Or.inr (Or.inr (Or.inr rfl))
+      rw [ha_eq, hb_eq, hD_7 af bf, dModel7_cross_spec af bf hcross7]
+      dsimp only [matSmul, elemSym, matAdd, elemE, defectU0, defectV0, af, bf]
+      simp only [Fin.ext_iff]
+    · have hb_ge : 7 ≤ b.val := by omega
+      have hb_ne_u : b ≠ defectU0 n hn := by
+        intro h; have hv := congrArg Fin.val h; dsimp only [defectU0] at hv; omega
+      have hb_ne_v : b ≠ defectV0 n hn := by
+        intro h; have hv := congrArg Fin.val h; dsimp only [defectV0] at hv; omega
+      rw [hD_r a b ha7 hb_ge]; symm; dsimp only [matSmul, elemSym, matAdd, elemE]
+      rw [ite_eq_right (fun h => hb_ne_v h.2), ite_eq_right (fun h => hb_ne_u h.2)]
+      rfl
+  · have ha_ge : 7 ≤ a.val := by omega
+    have hb_lt : b.val < 7 := by
+      rcases hcross with rfl | rfl | rfl | rfl
+      · dsimp only [defectU0] at ha_ge; omega
+      · dsimp only [defectV0] at ha_ge; omega
+      · dsimp only [defectU0]; omega
+      · dsimp only [defectV0]; omega
+    have ha_ne_u : a ≠ defectU0 n hn := by
+      intro h; have hv := congrArg Fin.val h; dsimp only [defectU0] at hv; omega
+    have ha_ne_v : a ≠ defectV0 n hn := by
+      intro h; have hv := congrArg Fin.val h; dsimp only [defectV0] at hv; omega
+    rw [hD_c a b ha_ge hb_lt]; symm; dsimp only [matSmul, elemSym, matAdd, elemE]
+    rw [ite_eq_right (fun h => ha_ne_u h.1), ite_eq_right (fun h => ha_ne_v h.1)]
+    rfl
+
+theorem chevalley_of_skew_reach_sl (n : Nat) (hn : 4 ≤ n)
+    (hconn : ∀ u v : WorkIdx n, DyadicSkewReach (CompressedGen (slTwistCochain n)) u v) :
+    HasFullRankJumpCascade (CompressedGen (slTwistCochain n)) := by
+  have hchev := chevalley_from_isolated_defect hconn
+    (defectMat n hn) (defectMat_in_span n hn)
+    (defectU0 n hn) (defectV0 n hn) (defectU0_ne_defectV0 n hn)
+    (defectMat_isolated n hn)
+    (fun G hG => by cases hG with
+      | left a => exact trace_compressedL_zero (slTwistCochain n) a
+      | right b => exact trace_compressedR_zero (slTwistCochain n) b)
+  exact ⟨hchev, unitary_cascade_of_chevalley hchev⟩
+
+-- === [RANKJUMP-BLOCK 23F END] ===
 
 
