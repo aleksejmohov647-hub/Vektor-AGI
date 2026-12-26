@@ -1668,12 +1668,12 @@ private theorem foldl_trunc_six {m : Nat} (hm : 6 ≤ m) (f : Fin m → Int)
                 | zero => rfl
                 | succ d6 =>
                   have hge6 : 6 ≤ (⟨d6 + 6, hl⟩ : Fin m).val := Nat.le_add_left 6 d6
-                  rw [hz ⟨d6 + 6, hl⟩ hge6, Int.add_zero]; rfl
+                  rw [hz ⟨d6 + 6, hl⟩ hge6, Int.add_zero]
   have hm6 : m = (m - 6) + 6 := by omega
   have hspec : spec m =
       f ⟨0, by omega⟩ + f ⟨1, by omega⟩ + f ⟨2, by omega⟩ +
-      f ⟨3, by omega⟩ + f ⟨4, by omega⟩ + f ⟨5, by omega⟩ := by
-    exact (congrArg spec hm6)
+      f ⟨3, by omega⟩ + f ⟨4, by omega⟩ + f ⟨5, by omega⟩ :=
+    congrArg spec hm6
   exact (gen m (Nat.le_refl m)).trans hspec
 
 private theorem compressedL_block6_row_zero {n : Nat} (a : Fin n) (ha : a.val < 3)
@@ -1684,8 +1684,8 @@ private theorem compressedL_block6_row_zero {n : Nat} (a : Fin n) (ha : a.val < 
   have hlt8 : (1 <<< a.val) ^^^ (k.val + 1) < 8 := by rw [hxor]; omega
   have hk8 : k.val + 1 < 8 := lt_eight_of_xor_lt_eight ha hlt8
   have _ := hk8
-  have hk6 : k.val = 6 := by omega
-  rw [hk6] at hxor
+  have hk7 : k.val + 1 = 7 := by omega
+  rw [hk7] at hxor
   rcases (by omega : a.val = 0 ∨ a.val = 1 ∨ a.val = 2) with h0 | h1 | h2
   · have hv : (1 <<< a.val) ^^^ 7 = 6 := by rw [h0]; decide
     rw [hv] at hxor; omega
@@ -1703,8 +1703,8 @@ private theorem compressedR_block6_row_zero {n : Nat} (b : Fin n) (hb : b.val < 
   have hlt8 : (1 <<< b.val) ^^^ (k.val + 1) < 8 := by rw [hxor]; omega
   have hk8 : k.val + 1 < 8 := lt_eight_of_xor_lt_eight hb hlt8
   have _ := hk8
-  have hk6 : k.val = 6 := by omega
-  rw [hk6] at hxor
+  have hk7 : k.val + 1 = 7 := by omega
+  rw [hk7] at hxor
   rcases (by omega : b.val = 0 ∨ b.val = 1 ∨ b.val = 2) with h0 | h1 | h2
   · have hv : (1 <<< b.val) ^^^ 7 = 6 := by rw [h0]; decide
     rw [hv] at hxor; omega
@@ -1714,4 +1714,3 @@ private theorem compressedR_block6_row_zero {n : Nat} (b : Fin n) (hb : b.val < 
     rw [hv] at hxor; omega
 
 -- === [RANKJUMP-BLOCK 23C END] ===
-
