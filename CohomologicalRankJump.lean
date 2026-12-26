@@ -1030,5 +1030,36 @@ theorem compressedL_sl_split_off_eq (n : Nat) (hn : 4 ≤ n) (a : Fin n) (p q : 
     · exfalso; have : ¬(p.val < 2 ^ n - 2) := hp_l; omega
 
 -- === [RANKJUMP-BLOCK 17C END] ===
+-- === [RANKJUMP-BLOCK 18A START: Квадранты LL и UU для R_b^{(n+1)}] ===
+
+private theorem compressedR_sl_quad_LL (n : Nat) (b : Fin n) (p q : WorkIdx (n + 1))
+    (hp : p.val < workDim n) (hq : q.val < workDim n) :
+    let b' : Fin (n + 1) := ⟨b.val, Nat.lt_succ_of_lt b.isLt⟩
+    compressedR (slTwistCochain (n + 1)) b' p q =
+      matAdd (liftLower (compressedR (slTwistCochain n) b)) (liftUpper (compressedR (slTwistCochain n) b)) p q := by
+  intro b'; dsimp only [matAdd, liftLower, liftUpper]
+  have : p.val < 2 ^ n - 2 := hp
+  have hup : ¬(2 ^ n ≤ p.val) := by omega
+  rw [dite_eq_left hp, dite_eq_left hq, dite_eq_right hup, Int.add_zero]
+  exact sl_compressedR_lower_eq b ⟨p.val, hp⟩ ⟨q.val, hq⟩
+
+private theorem compressedR_sl_quad_UU (n : Nat) (hn : 4 ≤ n) (b : Fin n) (p q : WorkIdx (n + 1))
+    (hp : 2 ^ n ≤ p.val) (hq : 2 ^ n ≤ q.val) :
+    let b' : Fin (n + 1) := ⟨b.val, Nat.lt_succ_of_lt b.isLt⟩
+    compressedR (slTwistCochain (n + 1)) b' p q =
+      matAdd (liftLower (compressedR (slTwistCochain n) b)) (liftUpper (compressedR (slTwistCochain n) b)) p q := by
+  intro b'; dsimp only [matAdd, liftLower, liftUpper]
+  have : ¬(p.val < 2 ^ n - 2) := by omega
+  have hlow : ¬(p.val < workDim n) := this
+  rw [dite_eq_right hlow, dite_eq_left hp, dite_eq_left hq, Int.zero_add]
+  let p0 : WorkIdx n := ⟨p.val - 2 ^ n, sub_two_pow_lt_workDim p hp⟩
+  let q0 : WorkIdx n := ⟨q.val - 2 ^ n, sub_two_pow_lt_workDim q hq⟩
+  have hp_eq : p = embedUpper p0 := Fin.ext (by dsimp only [embedUpper, p0]; omega)
+  have hq_eq : q = embedUpper q0 := Fin.ext (by dsimp only [embedUpper, q0]; omega)
+  exact (congrArg (fun x => compressedR (slTwistCochain (n + 1)) b' x q) hp_eq).trans
+    ((congrArg (compressedR (slTwistCochain (n + 1)) b' (embedUpper p0)) hq_eq).trans
+      (sl_compressedR_upper_eq hn b p0 q0))
+
+-- === [RANKJUMP-BLOCK 18A END] ===
 
 
