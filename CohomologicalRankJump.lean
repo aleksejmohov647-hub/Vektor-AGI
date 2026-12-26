@@ -870,7 +870,7 @@ theorem foldl_shift_upper (n : Nat) (hn : 2 ≤ n) (g : WorkIdx (n + 1) → Int)
   let f : Nat → Int := fun k => if hk : k < workDim (n + 1) then g ⟨k, hk⟩ else 0
   have hL : (fun acc (k : WorkIdx (n + 1)) => acc + g k) =
       (fun acc (k : WorkIdx (n + 1)) => acc + f k.val) := by
-    funext acc k; dsimp only [f]; rw [dif_pos k.isLt]
+    funext acc k; dsimp only [f]; rw [dite_eq_left k.isLt]
   have hR : (fun acc (k : WorkIdx n) => acc + g (embedUpper k)) =
       (fun acc (k : WorkIdx n) => acc + f (2 ^ n + k.val)) := by
     funext acc k
@@ -879,10 +879,11 @@ theorem foldl_shift_upper (n : Nat) (hn : 2 ≤ n) (g : WorkIdx (n + 1) → Int)
     have heq : (⟨2 ^ n + k.val, hlt⟩ : WorkIdx (n + 1)) = embedUpper k := by
       apply Fin.ext; dsimp only [embedUpper]; omega
     dsimp only [f]
-    exact (congrArg (fun x => acc + g x) heq.symm).trans (dif_pos hlt).symm
-  rw [hL, hR, foldl_eq_natSumU, foldl_eq_natSumU, hdim]
+    exact (congrArg (fun x => acc + g x) heq.symm).trans (congrArg (acc + ·) (dite_eq_left hlt)).symm
+  rw [hL, hR, foldl_eq_natSumU (workDim (n + 1)) f,
+      foldl_eq_natSumU (workDim n) (fun d => f (2 ^ n + d)), hdim]
   exact natSumU_split (2 ^ n) (workDim n) f (fun k hk => by
     have hlt : k < workDim (n + 1) := by omega
-    dsimp only [f]; rw [dif_pos hlt]; exact hz ⟨k, hlt⟩ (by omega))
+    dsimp only [f]; rw [dite_eq_left hlt]; exact hz ⟨k, hlt⟩ (by omega))
 
 -- === [RANKJUMP-BLOCK 15 END] ===
