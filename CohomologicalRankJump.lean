@@ -830,8 +830,9 @@ theorem liftLower_comm {n : Nat} (hn : 2 ≤ n) (A B : Mat (workDim n)) :
 
 theorem sub_two_pow_lt_workDim {n : Nat} (p : WorkIdx (n + 1)) (hp : 2 ^ n ≤ p.val) :
     p.val - 2 ^ n < workDim n := by
-  have hlt := p.isLt; dsimp only [workDim] at hlt ⊢
-  have hpow : 2 ^ (n + 1) = 2 ^ n + 2 ^ n := by rw [Nat.pow_succ, Nat.mul_two]
+  have : p.val < 2 ^ (n + 1) - 2 := p.isLt
+  have : 2 ^ (n + 1) = 2 ^ n + 2 ^ n := by rw [Nat.pow_succ, Nat.mul_two]
+  dsimp only [workDim]
   omega
 
 private def natSumU : Nat → (Nat → Int) → Int
@@ -864,7 +865,7 @@ theorem foldl_shift_upper (n : Nat) (hn : 2 ≤ n) (g : WorkIdx (n + 1) → Int)
     Fin.foldl (workDim (n + 1)) (fun acc k => acc + g k) 0 =
     Fin.foldl (workDim n) (fun acc k => acc + g (embedUpper k)) 0 := by
   have hdim : workDim (n + 1) = 2 ^ n + workDim n := by
-    have hp4 : 4 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+    have : 4 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
     dsimp only [workDim]; rw [Nat.pow_succ, Nat.mul_two]; omega
   let f : Nat → Int := fun k => if hk : k < workDim (n + 1) then g ⟨k, hk⟩ else 0
   have hL : (fun acc (k : WorkIdx (n + 1)) => acc + g k) =
@@ -873,9 +874,12 @@ theorem foldl_shift_upper (n : Nat) (hn : 2 ≤ n) (g : WorkIdx (n + 1) → Int)
   have hR : (fun acc (k : WorkIdx n) => acc + g (embedUpper k)) =
       (fun acc (k : WorkIdx n) => acc + f (2 ^ n + k.val)) := by
     funext acc k
-    have heq : (⟨2 ^ n + k.val, by have hk := (embedUpper k).isLt; dsimp only [embedUpper] at hk; omega⟩ : WorkIdx (n + 1)) =
-        embedUpper k := Fin.ext (by dsimp only [embedUpper]; omega)
-    dsimp only [f]; rw [dif_pos (by have hk := (embedUpper k).isLt; dsimp only [embedUpper] at hk; omega), heq]
+    have : (embedUpper k).val < workDim (n + 1) := (embedUpper k).isLt
+    have hlt : 2 ^ n + k.val < workDim (n + 1) := by dsimp only [embedUpper] at this; omega
+    have heq : (⟨2 ^ n + k.val, hlt⟩ : WorkIdx (n + 1)) = embedUpper k := by
+      apply Fin.ext; dsimp only [embedUpper]; omega
+    dsimp only [f]
+    exact (congrArg (fun x => acc + g x) heq.symm).trans (dif_pos hlt).symm
   rw [hL, hR, foldl_eq_natSumU, foldl_eq_natSumU, hdim]
   exact natSumU_split (2 ^ n) (workDim n) f (fun k hk => by
     have hlt : k < workDim (n + 1) := by omega
