@@ -163,3 +163,72 @@ theorem trace_zero_of_dyadicLieSpan {m : Nat} {Gen : Mat m → Prop}
     omega
 
 -- === [RANKJUMP-BLOCK 3 END] ===
+-- === [RANKJUMP-BLOCK 4 START: Алгебра матричных единиц elemE и умножение справа/слева] ===
+
+private theorem foldl_single_int (m : Nat) (f : Fin m → Int) (k₀ : Fin m)
+    (hz : ∀ k : Fin m, k ≠ k₀ → f k = 0) :
+    Fin.foldl m (fun acc k => acc + f k) 0 = f k₀ := by
+  have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+      Fin.foldl lim (fun acc (k : Fin lim) => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 =
+      if h : k₀.val < lim then f k₀ else 0 := by
+    intro lim; induction lim with
+    | zero => intro _; rw [dite_eq_right (Nat.not_lt_zero k₀.val)]; rfl
+    | succ d ih =>
+      intro hl; rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl)]
+      by_cases hlast : d = k₀.val
+      · have hk : (⟨d, hl⟩ : Fin m) = k₀ := Fin.ext hlast
+        rw [dite_eq_right (by omega), dite_eq_left (by omega), Int.zero_add, hk]
+      · have hne : (⟨d, hl⟩ : Fin m) ≠ k₀ := fun h => hlast (congrArg Fin.val h)
+        rw [hz ⟨d, hl⟩ hne, Int.add_zero]
+        by_cases hp : k₀.val < d
+        · rw [dite_eq_left hp, dite_eq_left (by omega)]
+        · rw [dite_eq_right hp, dite_eq_right (by omega)]
+  have hres := gen m (Nat.le_refl m)
+  rw [dite_eq_left k₀.isLt] at hres; exact hres
+
+theorem matMul_elemE_left {m : Nat} (u v : Fin m) (B : Mat m) (i j : Fin m) :
+    matMul (elemE u v) B i j = if i = u then B v j else 0 := by
+  dsimp only [matMul, elemE]
+  by_cases hiu : i = u
+  · rw [ite_eq_left hiu, foldl_single_int m _ v (fun k hkv => by
+      by_cases h : i = u ∧ k = v
+      · exact absurd h.2 hkv
+      · rw [ite_eq_right h, Int.zero_mul]), ite_eq_left ⟨hiu, rfl⟩, Int.one_mul]
+  · rw [ite_eq_right hiu]; apply foldl_zero_int; intro k
+    by_cases h : i = u ∧ k = v
+    · exact absurd h.1 hiu
+    · rw [ite_eq_right h, Int.zero_mul]
+
+theorem matMul_elemE_right {m : Nat} (A : Mat m) (u v : Fin m) (i j : Fin m) :
+    matMul A (elemE u v) i j = if j = v then A i u else 0 := by
+  dsimp only [matMul, elemE]
+  by_cases hjv : j = v
+  · rw [ite_eq_left hjv, foldl_single_int m _ u (fun k hku => by
+      by_cases h : k = u ∧ j = v
+      · exact absurd h.1 hku
+      · rw [ite_eq_right h, Int.mul_zero]), ite_eq_left ⟨rfl, hjv⟩, Int.mul_one]
+  · rw [ite_eq_right hjv]; apply foldl_zero_int; intro k
+    by_cases h : k = u ∧ j = v
+    · exact absurd h.2 hjv
+    · rw [ite_eq_right h, Int.mul_zero]
+
+theorem matMul_elemE_eq {m : Nat} (a b d : Fin m) :
+    matMul (elemE a b) (elemE b d) = elemE a d := by
+  funext i j; rw [matMul_elemE_left]; dsimp only [elemE]
+  by_cases hia : i = a
+  · rw [ite_eq_left hia]; by_cases hjd : j = d
+    · rw [ite_eq_left ⟨rfl, hjd⟩, ite_eq_left ⟨hia, hjd⟩]
+    · have h1 : ¬(b = b ∧ j = d) := fun h => hjd h.2
+      have h2 : ¬(i = a ∧ j = d) := fun h => hjd h.2
+      rw [ite_eq_right h1, ite_eq_right h2]
+  · rw [ite_eq_right hia, ite_eq_right (fun h : i = a ∧ j = d => hia h.1)]
+
+theorem matMul_elemE_ne {m : Nat} (a b c d : Fin m) (hbc : b ≠ c) :
+    matMul (elemE a b) (elemE c d) = fun _ _ => (0 : Int) := by
+  funext i j; rw [matMul_elemE_left]; dsimp only [elemE]
+  by_cases hia : i = a
+  · rw [ite_eq_left hia, ite_eq_right (fun h : b = c ∧ j = d => hbc h.1)]
+  · rw [ite_eq_right hia]
+
+-- === [RANKJUMP-BLOCK 4 END] ===
