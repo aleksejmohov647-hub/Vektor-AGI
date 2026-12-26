@@ -3966,6 +3966,106 @@ theorem sl_compressedR_upper_eq {n : Nat} (_hn : 4 ≤ n) (b : Fin n) (i j : Wor
     rw [ite_eq_right (by rw [beq_iff_eq]; exact hcond'),
         ite_eq_right (by rw [beq_iff_eq]; exact hcond)]
 
--- === [TRANSPORT-BLOCK 7.10A-1 END] ===
+-- ===
+namespace CliffordOdd.SkewTransport
+
+-- === [TRANSPORT-BLOCK 7.10B START: База n = 4 для F_sl (slTwistCochainGe4 4)] ===
+
+abbrev slGen4 := CompressedGen (slTwistCochainGe4 4)
+
+def slL4 (a : Fin 4) : Mat (workDim 4) := compressedL (slTwistCochainGe4 4) a
+def slR4 (b : Fin 4) : Mat (workDim 4) := compressedR (slTwistCochainGe4 4) b
+
+theorem slL4_in_span (a : Fin 4) : DyadicLieSpan slGen4 (slL4 a) :=
+  DyadicLieSpan.of_gen (CompressedGen.left a)
+
+theorem slR4_in_span (b : Fin 4) : DyadicLieSpan slGen4 (slR4 b) :=
+  DyadicLieSpan.of_gen (CompressedGen.right b)
+
+theorem sl_gen4_nonempty : ∃ G : Mat (workDim 4), slGen4 G :=
+  ⟨slL4 0, CompressedGen.left 0⟩
+
+def slQ4_0 : Mat (workDim 4) := matSub (slL4 0) (slR4 0)
+
+theorem slQ4_0_in_span : DyadicLieSpan slGen4 slQ4_0 := by
+  have hq : slQ4_0 = matAdd (slL4 0) (matSmul (-1) (slR4 0)) := by
+    funext i j; dsimp only [slQ4_0, matSub, matAdd, matSmul]; omega
+  rw [hq]
+  exact DyadicLieSpan.add (slL4_in_span 0) (DyadicLieSpan.smul (-1) (slR4_in_span 0))
+
+/-- Универсальное извлечение `M ∈ DyadicLieSpan slGen4` из `[X, Y] = -2 • M`. -/
+theorem sl4_of_comm_neg_two {X Y M : Mat (workDim 4)}
+    (hX : DyadicLieSpan slGen4 X) (hY : DyadicLieSpan slGen4 Y)
+    (heq : matComm X Y = matSmul (-2) M) :
+    DyadicLieSpan slGen4 M := by
+  have hc := DyadicLieSpan.comm hX hY
+  rw [heq] at hc
+  have hpos : matSmul (-1) (matSmul (-2) M) = matSmul 2 M := by
+    funext i j; dsimp only [matSmul]; omega
+  have hc2 := DyadicLieSpan.smul (-1) hc
+  rw [hpos] at hc2
+  exact DyadicLieSpan.div2 hc2
+
+/-- Перевод принадлежности `elemSkew u v ∈ DyadicLieSpan slGen4` в `DyadicSkewReach` уровня `k = 0`. -/
+theorem sl4_skewReach_of_span {u v : WorkIdx 4}
+    (h : DyadicLieSpan slGen4 (elemSkew u v)) :
+    DyadicSkewReach slGen4 u v := by
+  refine ⟨0, ?_⟩
+  have h1 : matSmul (Int.ofNat (2 ^ 0)) (elemSkew u v) = elemSkew u v := by
+    funext i j; dsimp only [matSmul]; simp only [Nat.pow_zero, Int.ofNat_one, Int.one_mul]
+  rw [h1]; exact h
+
+/-- Шаг 1: `[L_3, Q_0] = -2 • E_{12, 13}` (поскольку пара `(6, 7)` при сдвиге на `8`
+    поглощается полюсами `{0, 15}`), откуда `E_{12, 13} ∈ DyadicLieSpan slGen4`. -/
+theorem sl4_elemE_12_13_in_span :
+    DyadicLieSpan slGen4 (elemE (wIdx4 12) (wIdx4 13)) :=
+  sl4_of_comm_neg_two (slL4_in_span 3) slQ4_0_in_span
+    (by funext i j; revert i j; decide)
+
+/-- Шаг 2: Коммутируя `E_{12, 13}` с `L_0`, получаем `elemSym 12 13` и `elemSkew 12 13`. -/
+theorem sl4_sym_and_skew_12_13 :
+    DyadicLieSpan slGen4 (elemSym (wIdx4 12) (wIdx4 13)) ∧
+    DyadicSkewReach slGen4 (wIdx4 12) (wIdx4 13) := by
+  have hdiag : DyadicLieSpan slGen4 (elemDiag (wIdx4 13) (wIdx4 12)) := by
+    have hval : matComm (slL4 0) (elemE (wIdx4 12) (wIdx4 13)) =
+        elemDiag (wIdx4 13) (wIdx4 12) := by
+      funext i j; revert i j; decide
+    rw [← hval]
+    exact DyadicLieSpan.comm (slL4_in_span 0) sl4_elemE_12_13_in_span
+  have hsym : DyadicLieSpan slGen4 (elemSym (wIdx4 12) (wIdx4 13)) :=
+    sl4_of_comm_neg_two (slL4_in_span 0) hdiag
+      (by funext i j; revert i j; decide)
+  have hskew : DyadicLieSpan slGen4 (elemSkew (wIdx4 12) (wIdx4 13)) :=
+    sl4_of_comm_neg_two hsym hdiag
+      (by funext i j; revert i j; decide)
+  exact ⟨hsym, sl4_skewReach_of_span hskew⟩
+
+/-- Шаг 3 (положительный перенос): `[X, M] = elemSkew u v → DyadicSkewReach slGen4 u v`.
+    Тактика `try dsimp` перед `decide` гарантирует раскрытие локальных `let`-переменных без предупреждений линтера. -/
+theorem sl4_reach_of_comm {X M : Mat (workDim 4)}
+    (hX : DyadicLieSpan slGen4 X) (hM : DyadicLieSpan slGen4 M)
+    (u v : WorkIdx 4)
+    (heq : matComm X M = elemSkew u v := by funext i j; try dsimp; revert i j; decide) :
+    DyadicSkewReach slGen4 u v := by
+  apply sl4_skewReach_of_span
+  rw [← heq]
+  exact DyadicLieSpan.comm hX hM
+
+/-- Шаг 3 (отрицательный перенос): `[X, M] = -1 • elemSkew u v → DyadicSkewReach slGen4 u v`. -/
+theorem sl4_reach_of_comm_neg {X M : Mat (workDim 4)}
+    (hX : DyadicLieSpan slGen4 X) (hM : DyadicLieSpan slGen4 M)
+    (u v : WorkIdx 4)
+    (heq : matComm X M = matSmul (-1) (elemSkew u v) := by funext i j; try dsimp; revert i j; decide) :
+    DyadicSkewReach slGen4 u v := by
+  apply sl4_skewReach_of_span
+  have hc := DyadicLieSpan.comm hX hM
+  rw [heq] at hc
+  have hpos : matSmul (-1) (matSmul (-1) (elemSkew u v)) = elemSkew u v := by
+    funext i j; dsimp only [matSmul]; omega
+  have hc2 := DyadicLieSpan.smul (-1) hc
+  rw [hpos] at hc2
+  exact hc2
+
+-- === [TRANSPORT-BLOCK 7.10B END] ===
 
 end CliffordOdd.SkewTransport
