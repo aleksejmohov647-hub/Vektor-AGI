@@ -371,4 +371,49 @@ theorem cartan_full_expansion {m : Nat} {Gen : Mat m → Prop}
     rw [hpos] at hc2; exact DyadicLieSpan.div2 hc2
 
 -- === [RANKJUMP-BLOCK 6 END] ===
+-- === [RANKJUMP-BLOCK 7 START: Выколотый куб, сжатые сдвиги и коцепь Фазы III] ===
+
+abbrev CubeIdx (n : Nat) := Fin (2 ^ n)
+def workDim (n : Nat) : Nat := 2 ^ n - 2
+abbrev WorkIdx (n : Nat) := Fin (workDim n)
+abbrev Cochain2 (n : Nat) := CubeIdx n → CubeIdx n → Int
+
+private theorem one_shiftLeft_lt_two_pow {a n : Nat} (ha : a < n) : 1 <<< a < 2 ^ n := by
+  rw [Nat.shiftLeft_eq, Nat.one_mul]
+  exact Nat.pow_lt_pow_right (by omega) ha
+
+def basisCubeIdx {n : Nat} (a : Fin n) : CubeIdx n :=
+  ⟨1 <<< a.val, one_shiftLeft_lt_two_pow a.isLt⟩
+
+def workToCubeIdx {n : Nat} (j : WorkIdx n) : CubeIdx n :=
+  ⟨j.val + 1, by have hj := j.isLt; dsimp only [workDim] at hj; omega⟩
+
+def compressedL {n : Nat} (F : Cochain2 n) (a : Fin n) : Mat (workDim n) :=
+  fun i j =>
+    if ((1 <<< a.val) ^^^ (j.val + 1)) = i.val + 1 then
+      F (basisCubeIdx a) (workToCubeIdx j)
+    else 0
+
+def compressedR {n : Nat} (F : Cochain2 n) (b : Fin n) : Mat (workDim n) :=
+  fun i j =>
+    if ((j.val + 1) ^^^ (1 <<< b.val)) = i.val + 1 then
+      F (workToCubeIdx j) (basisCubeIdx b)
+    else 0
+
+inductive CompressedGen {n : Nat} (F : Cochain2 n) : Mat (workDim n) → Prop where
+  | left (a : Fin n) : CompressedGen F (compressedL F a)
+  | right (b : Fin n) : CompressedGen F (compressedR F b)
+
+theorem compressedGen_nonempty {n : Nat} (hn : 1 ≤ n) (F : Cochain2 n) :
+    ∃ G : Mat (workDim n), CompressedGen F G :=
+  ⟨compressedL F ⟨0, hn⟩, CompressedGen.left ⟨0, hn⟩⟩
+
+/-- Коцепь Фазы III (`ε = 1`): `T_{2,1}(x, y) = (-1)^{x_0 y_0 ⊕ x_0 y_1 y_2}`. -/
+def slTwistCochain (n : Nat) : Cochain2 n :=
+  fun x y =>
+    let b0 := (x.val &&& 1) &&& (y.val &&& 1)
+    let b1 := (x.val &&& 1) &&& ((y.val >>> 1) &&& 1) &&& ((y.val >>> 2) &&& 1)
+    if (b0 ^^^ b1) = 1 then -1 else 1
+
+-- === [RANKJUMP-BLOCK 7 END] ===
 
