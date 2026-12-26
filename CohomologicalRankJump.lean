@@ -1186,47 +1186,37 @@ private theorem diagWeight_cubic_cases {m : Nat} (u v i j : Fin m) (huv : u ≠ 
   dsimp only [diagWeight]
   by_cases hiu : i = u
   · have hiv : i ≠ v := fun h => huv (hiu.symm.trans h)
-    repeat (rw [ite_eq_left' hiu]); repeat (rw [ite_eq_right' hiv])
+    rw [ite_eq_left' hiu, ite_eq_right' hiv, ite_eq_right' (fun h : i = v ∧ j = u => hiv h.1)]
     by_cases hju : j = u
     · have hjv : j ≠ v := fun h => huv (hju.symm.trans h)
-      repeat (rw [ite_eq_left' hju]); repeat (rw [ite_eq_right' hjv])
-      rw [ite_eq_right' (fun h : i = u ∧ j = v => hjv h.2), ite_eq_right' (fun h : i = v ∧ j = u => hiv h.1)]; decide
+      rw [ite_eq_left' hju, ite_eq_right' hjv, ite_eq_right' (fun h : i = u ∧ j = v => hjv h.2)]; decide
     · by_cases hjv : j = v
-      · repeat (rw [ite_eq_right' hju]); repeat (rw [ite_eq_left' hjv])
-        rw [ite_eq_left' ⟨hiu, hjv⟩, ite_eq_right' (fun h : i = v ∧ j = u => hiv h.1)]; decide
-      · repeat (rw [ite_eq_right' hju]); repeat (rw [ite_eq_right' hjv])
-        rw [ite_eq_right' (fun h : i = u ∧ j = v => hjv h.2), ite_eq_right' (fun h : i = v ∧ j = u => hiv h.1)]; decide
+      · rw [ite_eq_right' hju, ite_eq_left' hjv, ite_eq_left' ⟨hiu, hjv⟩]; decide
+      · rw [ite_eq_right' hju, ite_eq_right' hjv, ite_eq_right' (fun h : i = u ∧ j = v => hjv h.2)]; decide
   · by_cases hiv : i = v
-    · repeat (rw [ite_eq_right' hiu]); repeat (rw [ite_eq_left' hiv])
+    · rw [ite_eq_right' hiu, ite_eq_left' hiv, ite_eq_right' (fun h : i = u ∧ j = v => hiu h.1)]
       by_cases hju : j = u
       · have hjv : j ≠ v := fun h => huv (hju.symm.trans h)
-        repeat (rw [ite_eq_left' hju]); repeat (rw [ite_eq_right' hjv])
-        rw [ite_eq_right' (fun h : i = u ∧ j = v => hiu h.1), ite_eq_left' ⟨hiv, hju⟩]; decide
+        rw [ite_eq_left' hju, ite_eq_right' hjv, ite_eq_left' ⟨hiv, hju⟩]; decide
       · by_cases hjv : j = v
-        · repeat (rw [ite_eq_right' hju]); repeat (rw [ite_eq_left' hjv])
-          rw [ite_eq_right' (fun h : i = u ∧ j = v => hiu h.1), ite_eq_right' (fun h : i = v ∧ j = u => hju h.2)]; decide
-        · repeat (rw [ite_eq_right' hju]); repeat (rw [ite_eq_right' hjv])
-          rw [ite_eq_right' (fun h : i = u ∧ j = v => hiu h.1), ite_eq_right' (fun h : i = v ∧ j = u => hju h.2)]; decide
-    · repeat (rw [ite_eq_right' hiu]); repeat (rw [ite_eq_right' hiv])
-      rw [ite_eq_right' (fun h : i = u ∧ j = v => hiu h.1), ite_eq_right' (fun h : i = v ∧ j = u => hiv h.1)]
+        · rw [ite_eq_right' hju, ite_eq_left' hjv, ite_eq_right' (fun h : i = v ∧ j = u => hju h.2)]; decide
+        · rw [ite_eq_right' hju, ite_eq_right' hjv, ite_eq_right' (fun h : i = v ∧ j = u => hju h.2)]; decide
+    · rw [ite_eq_right' hiu, ite_eq_right' hiv,
+          ite_eq_right' (fun h : i = u ∧ j = v => hiu h.1), ite_eq_right' (fun h : i = v ∧ j = u => hiv h.1)]
       by_cases hju : j = u
       · have hjv : j ≠ v := fun h => huv (hju.symm.trans h)
-        repeat (rw [ite_eq_left' hju]); repeat (rw [ite_eq_right' hjv]); decide
+        rw [ite_eq_left' hju, ite_eq_right' hjv]; decide
       · by_cases hjv : j = v
-        · repeat (rw [ite_eq_right' hju]); repeat (rw [ite_eq_left' hjv]); decide
-        · repeat (rw [ite_eq_right' hju]); repeat (rw [ite_eq_right' hjv]); decide
+        · rw [ite_eq_right' hju, ite_eq_left' hjv]; decide
+        · rw [ite_eq_right' hju, ite_eq_right' hjv]; decide
 
 theorem cubic_filter_elemDiag {m : Nat} (M : Mat m) (u v : Fin m) (huv : u ≠ v) :
     matSub (matComm (elemDiag u v) (matComm (elemDiag u v) (matComm (elemDiag u v) M)))
            (matComm (elemDiag u v) M) =
       matAdd (matSmul (6 * M u v) (elemE u v)) (matSmul (-6 * M v u) (elemE v u)) := by
   funext i j; dsimp only [matSub, matAdd, matSmul, elemE]
-  rw [double_comm_elemDiag_apply, matComm_elemDiag_eq_diagWeight, matComm_elemDiag_eq_diagWeight,
-      ← Int.mul_assoc, ← Int.mul_assoc, ← Int.sub_mul]
-  have hw : diagWeight u v i j * (diagWeight u v i j * diagWeight u v i j) - diagWeight u v i j =
-      (diagWeight u v i j * diagWeight u v i j - 1) * diagWeight u v i j := by
-    rw [Int.sub_mul, Int.one_mul, Int.mul_comm (diagWeight u v i j)]
-  rw [hw, diagWeight_cubic_cases u v i j huv, Int.add_mul]
+  rw [double_comm_elemDiag_apply, matComm_elemDiag_eq_diagWeight, ← Int.mul_assoc, ← Int.sub_mul]
+  rw [diagWeight_cubic_cases u v i j huv, Int.add_mul]
   by_cases h1 : i = u ∧ j = v
   · have h2 : ¬(i = v ∧ j = u) := fun h => huv (h1.1.symm.trans h.2)
     rw [ite_eq_left' h1, ite_eq_left' h1, ite_eq_right' h2, ite_eq_right' h2, h1.1, h1.2, Int.mul_one, Int.mul_zero]; omega
@@ -1235,3 +1225,4 @@ theorem cubic_filter_elemDiag {m : Nat} (M : Mat m) (u v : Fin m) (huv : u ≠ v
     · rw [ite_eq_right' h1, ite_eq_right' h1, ite_eq_right' h2, ite_eq_right' h2, Int.mul_zero, Int.mul_zero]; omega
 
 -- === [RANKJUMP-BLOCK 20A END] ===
+
