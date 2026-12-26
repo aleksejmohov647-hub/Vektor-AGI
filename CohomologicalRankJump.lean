@@ -1764,5 +1764,65 @@ private theorem matComm_block7_col_zero {m : Nat} (A B : Mat m)
   rw [matMul_block7_col_zero A B hAz hBz k j hk hj,
       matMul_block7_col_zero B A hBz hAz k j hk hj, Int.sub_self]
 
--- === [RANKJUMP-BLOCK 23D END] ===
+-- === [RANKJUMP-BLOCK 23E START: Ограничение умножения и коммутатора на 7x7 блок {0..6}] ===
+
+private theorem matMul_block7_restrict {m : Nat} (hm : 7 ≤ m) (A B : Mat m) (A7 B7 : Mat 7)
+    (hAz : ∀ i k : Fin m, i.val < 7 → 7 ≤ k.val → A i k = 0)
+    (hA7 : ∀ i j : Fin 7, A ⟨i.val, Nat.lt_of_lt_of_le i.isLt hm⟩ ⟨j.val, Nat.lt_of_lt_of_le j.isLt hm⟩ = A7 i j)
+    (hB7 : ∀ i j : Fin 7, B ⟨i.val, Nat.lt_of_lt_of_le i.isLt hm⟩ ⟨j.val, Nat.lt_of_lt_of_le j.isLt hm⟩ = B7 i j)
+    (i j : Fin 7) :
+    matMul A B ⟨i.val, Nat.lt_of_lt_of_le i.isLt hm⟩ ⟨j.val, Nat.lt_of_lt_of_le j.isLt hm⟩ = matMul A7 B7 i j := by
+  dsimp only [matMul]
+  rw [foldl_trunc_seven hm _ (fun k hk => by rw [hAz _ k i.isLt hk, Int.zero_mul])]
+  rw [hA7 i ⟨0, by decide⟩, hB7 ⟨0, by decide⟩ j, hA7 i ⟨1, by decide⟩, hB7 ⟨1, by decide⟩ j,
+      hA7 i ⟨2, by decide⟩, hB7 ⟨2, by decide⟩ j, hA7 i ⟨3, by decide⟩, hB7 ⟨3, by decide⟩ j,
+      hA7 i ⟨4, by decide⟩, hB7 ⟨4, by decide⟩ j, hA7 i ⟨5, by decide⟩, hB7 ⟨5, by decide⟩ j,
+      hA7 i ⟨6, by decide⟩, hB7 ⟨6, by decide⟩ j]
+  rfl
+
+private theorem matComm_block7_restrict {m : Nat} (hm : 7 ≤ m) (A B : Mat m) (A7 B7 : Mat 7)
+    (hAz : ∀ i k : Fin m, i.val < 7 → 7 ≤ k.val → A i k = 0)
+    (hBz : ∀ i k : Fin m, i.val < 7 → 7 ≤ k.val → B i k = 0)
+    (hA7 : ∀ i j : Fin 7, A ⟨i.val, Nat.lt_of_lt_of_le i.isLt hm⟩ ⟨j.val, Nat.lt_of_lt_of_le j.isLt hm⟩ = A7 i j)
+    (hB7 : ∀ i j : Fin 7, B ⟨i.val, Nat.lt_of_lt_of_le i.isLt hm⟩ ⟨j.val, Nat.lt_of_lt_of_le j.isLt hm⟩ = B7 i j)
+    (i j : Fin 7) :
+    matComm A B ⟨i.val, Nat.lt_of_lt_of_le i.isLt hm⟩ ⟨j.val, Nat.lt_of_lt_of_le j.isLt hm⟩ = matComm A7 B7 i j := by
+  dsimp only [matComm, matSub]
+  rw [matMul_block7_restrict hm A B A7 B7 hAz hA7 hB7 i j,
+      matMul_block7_restrict hm B A B7 A7 hBz hB7 hA7 i j]
+
+private theorem compressedL_block7_val {n : Nat} (hn : 4 ≤ n) (a : Fin n) (i j : Fin 7) :
+    let hm : 7 ≤ workDim n := by have := sixteen_le_two_pow hn; dsimp only [workDim]; omega
+    compressedL (slTwistCochain n) a ⟨i.val, Nat.lt_of_lt_of_le i.isLt hm⟩
+      ⟨j.val, Nat.lt_of_lt_of_le j.isLt hm⟩ =
+      if ((1 <<< a.val) ^^^ (j.val + 1)) = i.val + 1 then
+        let x3 := (1 <<< a.val) &&& 7
+        let y3 := (j.val + 1) &&& 7
+        let b0 := (x3 &&& 1) &&& (y3 &&& 1)
+        let b1 := (x3 &&& 1) &&& ((y3 >>> 1) &&& 1) &&& ((y3 >>> 2) &&& 1)
+        if (b0 ^^^ b1) = 1 then -1 else 1
+      else 0 := by
+  intro hm; dsimp only [compressedL]
+  by_cases hcond : ((1 <<< a.val) ^^^ (j.val + 1)) = i.val + 1
+  · rw [ite_eq_left hcond, ite_eq_left hcond, slTwistCochain_mod8]; rfl
+  · rw [ite_eq_right hcond, ite_eq_right hcond]
+
+private theorem compressedR_block7_val {n : Nat} (hn : 4 ≤ n) (b : Fin n) (i j : Fin 7) :
+    let hm : 7 ≤ workDim n := by have := sixteen_le_two_pow hn; dsimp only [workDim]; omega
+    compressedR (slTwistCochain n) b ⟨i.val, Nat.lt_of_lt_of_le i.isLt hm⟩
+      ⟨j.val, Nat.lt_of_lt_of_le j.isLt hm⟩ =
+      if ((j.val + 1) ^^^ (1 <<< b.val)) = i.val + 1 then
+        let x3 := (j.val + 1) &&& 7
+        let y3 := (1 <<< b.val) &&& 7
+        let b0 := (x3 &&& 1) &&& (y3 &&& 1)
+        let b1 := (x3 &&& 1) &&& ((y3 >>> 1) &&& 1) &&& ((y3 >>> 2) &&& 1)
+        if (b0 ^^^ b1) = 1 then -1 else 1
+      else 0 := by
+  intro hm; dsimp only [compressedR]
+  by_cases hcond : ((j.val + 1) ^^^ (1 <<< b.val)) = i.val + 1
+  · rw [ite_eq_left hcond, ite_eq_left hcond, slTwistCochain_mod8]; rfl
+  · rw [ite_eq_right hcond, ite_eq_right hcond]
+
+-- === [RANKJUMP-BLOCK 23E END] ===
+
 
