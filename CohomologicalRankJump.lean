@@ -420,8 +420,8 @@ def slTwistCochain (n : Nat) : Cochain2 n :=
 
 private theorem shiftLeft_xor_ne_self (a x : Nat) : ((1 <<< a) ^^^ x) ≠ x := by
   intro h
-  have h1 : (1 <<< a) ^^^ ((1 <<< a) ^^^ x) = (1 <<< a) ^^^ x := congrArg ((1 <<< a) ^^^ ·) h
-  rw [← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor] at h1
+  have h1 : ((1 <<< a) ^^^ x) ^^^ x = x ^^^ x := congrArg (· ^^^ x) h
+  rw [Nat.xor_assoc, Nat.xor_self, Nat.xor_zero, Nat.xor_self] at h1
   rw [Nat.shiftLeft_eq, Nat.one_mul] at h1
   have hpos : 0 < 2 ^ a := Nat.two_pow_pos a
   omega
@@ -439,7 +439,7 @@ theorem trace_compressedR_zero {n : Nat} (F : Cochain2 n) (b : Fin n) :
   apply foldl_zero_int; intro k
   dsimp only [compressedR]
   exact ite_eq_right (fun h => shiftLeft_xor_ne_self b.val (k.val + 1)
-    ((Nat.xor_comm (k.val + 1) (1 <<< b.val)).trans h))
+    ((Nat.xor_comm (1 <<< b.val) (k.val + 1)).trans h))
 
 /-- Любой оператор в диадической оболочке сжатой алгебры Клиффорда имеет нулевой след (`⊆ sl(2^n - 2)`). -/
 theorem trace_zero_of_compressed_span {n : Nat} (F : Cochain2 n)
@@ -451,4 +451,3 @@ theorem trace_zero_of_compressed_span {n : Nat} (F : Cochain2 n)
   | right b => exact trace_compressedR_zero F b
 
 -- === [RANKJUMP-BLOCK 8 END] ===
-
