@@ -1629,3 +1629,88 @@ private theorem slTwistCochain_mod8 {n : Nat} (x y : CubeIdx n) :
 end CliffordOdd.CohomologicalRankJump
 
 -- === [RANKJUMP-BLOCK 23B END] ===
+-- === [RANKJUMP-BLOCK 23C START: Обрезка Fin.foldl до 6 элементов и изоляция строк вне {0..5}] ===
+
+private theorem foldl_trunc_six {m : Nat} (hm : 6 ≤ m) (f : Fin m → Int)
+    (hz : ∀ k : Fin m, 6 ≤ k.val → f k = 0) :
+    Fin.foldl m (fun acc k => acc + f k) 0 =
+      f ⟨0, by omega⟩ + f ⟨1, by omega⟩ + f ⟨2, by omega⟩ +
+      f ⟨3, by omega⟩ + f ⟨4, by omega⟩ + f ⟨5, by omega⟩ := by
+  have _ := hm
+  let spec : Nat → Int
+    | 0 => 0
+    | 1 => f ⟨0, by omega⟩
+    | 2 => f ⟨0, by omega⟩ + f ⟨1, by omega⟩
+    | 3 => f ⟨0, by omega⟩ + f ⟨1, by omega⟩ + f ⟨2, by omega⟩
+    | 4 => f ⟨0, by omega⟩ + f ⟨1, by omega⟩ + f ⟨2, by omega⟩ + f ⟨3, by omega⟩
+    | 5 => f ⟨0, by omega⟩ + f ⟨1, by omega⟩ + f ⟨2, by omega⟩ + f ⟨3, by omega⟩ + f ⟨4, by omega⟩
+    | _ + 6 => f ⟨0, by omega⟩ + f ⟨1, by omega⟩ + f ⟨2, by omega⟩ + f ⟨3, by omega⟩ + f ⟨4, by omega⟩ + f ⟨5, by omega⟩
+  have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+      Fin.foldl lim (fun acc (k : Fin lim) => acc + f ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) 0 = spec lim := by
+    intro lim; induction lim with
+    | zero => intro _; rfl
+    | succ d ih =>
+      intro hl; rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl)]
+      cases d with
+      | zero => exact Int.zero_add _
+      | succ d1 =>
+        cases d1 with
+        | zero => rfl
+        | succ d2 =>
+          cases d2 with
+          | zero => rfl
+          | succ d3 =>
+            cases d3 with
+            | zero => rfl
+            | succ d4 =>
+              cases d4 with
+              | zero => rfl
+              | succ d5 =>
+                cases d5 with
+                | zero => rfl
+                | succ d6 =>
+                  rw [hz ⟨d6 + 6, hl⟩ (by omega), Int.add_zero]; rfl
+  have hres := gen m (Nat.le_refl m)
+  have hm6 : m = (m - 6) + 6 := by omega
+  rw [hm6] at hres
+  exact hres
+
+private theorem compressedL_block6_row_zero {n : Nat} (a : Fin n) (ha : a.val < 3)
+    (i k : WorkIdx n) (hi : i.val < 6) (hk : 6 ≤ k.val) :
+    compressedL (slTwistCochain n) a i k = 0 := by
+  have _ := hi; have _ := hk
+  dsimp only [compressedL]; apply ite_eq_right; intro hxor
+  have hlt8 : (1 <<< a.val) ^^^ (k.val + 1) < 8 := by rw [hxor]; omega
+  have hk8 : k.val + 1 < 8 := lt_eight_of_xor_lt_eight ha hlt8
+  have _ := hk8
+  have hk6 : k.val = 6 := by omega
+  rw [hk6] at hxor
+  rcases (by omega : a.val = 0 ∨ a.val = 1 ∨ a.val = 2) with h0 | h1 | h2
+  · have hv : (1 <<< a.val) ^^^ 7 = 6 := by rw [h0]; decide
+    rw [hv] at hxor; omega
+  · have hv : (1 <<< a.val) ^^^ 7 = 5 := by rw [h1]; decide
+    rw [hv] at hxor; omega
+  · have hv : (1 <<< a.val) ^^^ 7 = 3 := by rw [h2]; decide
+    rw [hv] at hxor; omega
+
+private theorem compressedR_block6_row_zero {n : Nat} (b : Fin n) (hb : b.val < 3)
+    (i k : WorkIdx n) (hi : i.val < 6) (hk : 6 ≤ k.val) :
+    compressedR (slTwistCochain n) b i k = 0 := by
+  have _ := hi; have _ := hk
+  dsimp only [compressedR]; apply ite_eq_right; intro hxor
+  rw [Nat.xor_comm] at hxor
+  have hlt8 : (1 <<< b.val) ^^^ (k.val + 1) < 8 := by rw [hxor]; omega
+  have hk8 : k.val + 1 < 8 := lt_eight_of_xor_lt_eight hb hlt8
+  have _ := hk8
+  have hk6 : k.val = 6 := by omega
+  rw [hk6] at hxor
+  rcases (by omega : b.val = 0 ∨ b.val = 1 ∨ b.val = 2) with h0 | h1 | h2
+  · have hv : (1 <<< b.val) ^^^ 7 = 6 := by rw [h0]; decide
+    rw [hv] at hxor; omega
+  · have hv : (1 <<< b.val) ^^^ 7 = 5 := by rw [h1]; decide
+    rw [hv] at hxor; omega
+  · have hv : (1 <<< b.val) ^^^ 7 = 3 := by rw [h2]; decide
+    rw [hv] at hxor; omega
+
+-- === [RANKJUMP-BLOCK 23C END] ===
