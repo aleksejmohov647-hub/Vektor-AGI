@@ -571,3 +571,64 @@ theorem slTwistCochain_upper_left {n : Nat} (hn : 1 ≤ n) (x y : Nat)
   rw [hb0]
 
 -- === [RANKJUMP-BLOCK 10 END] ===
+-- === [RANKJUMP-BLOCK 11 START: Блочная редукция L_a и R_b на полукубах для T_{2,1}] ===
+
+theorem sl_compressedL_lower_eq {n : Nat} (a : Fin n) (i j : WorkIdx n) :
+    let a' : Fin (n + 1) := ⟨a.val, Nat.lt_succ_of_lt a.isLt⟩
+    compressedL (slTwistCochain (n + 1)) a' (embedLower i) (embedLower j) =
+      compressedL (slTwistCochain n) a i j := by
+  intro a'
+  dsimp only [compressedL, embedLower, slTwistCochain, basisCubeIdx, workToCubeIdx, a']
+
+theorem sl_compressedR_lower_eq {n : Nat} (b : Fin n) (i j : WorkIdx n) :
+    let b' : Fin (n + 1) := ⟨b.val, Nat.lt_succ_of_lt b.isLt⟩
+    compressedR (slTwistCochain (n + 1)) b' (embedLower i) (embedLower j) =
+      compressedR (slTwistCochain n) b i j := by
+  intro b'
+  dsimp only [compressedR, embedLower, slTwistCochain, basisCubeIdx, workToCubeIdx, b']
+
+theorem sl_compressedL_upper_eq {n : Nat} (hn : 4 ≤ n) (a : Fin n) (i j : WorkIdx n) :
+    let a' : Fin (n + 1) := ⟨a.val, Nat.lt_succ_of_lt a.isLt⟩
+    compressedL (slTwistCochain (n + 1)) a' (embedUpper i) (embedUpper j) =
+      compressedL (slTwistCochain n) a i j := by
+  intro a'; dsimp only [compressedL, embedUpper, basisCubeIdx, workToCubeIdx]
+  have hj : j.val + 1 < 2 ^ n := by have h := j.isLt; dsimp only [workDim] at h; omega
+  have hea : 1 <<< a.val < 2 ^ n := (basisCubeIdx a).isLt
+  have hadd : j.val + 2 ^ n + 1 = (j.val + 1) + 2 ^ n := by omega
+  have hxor : (1 <<< a.val) ^^^ (j.val + 2 ^ n + 1) = ((1 <<< a.val) ^^^ (j.val + 1)) + 2 ^ n := by
+    rw [hadd]; exact xor_add_two_pow_of_lt a.isLt hj
+  by_cases hcond : ((1 <<< a.val) ^^^ (j.val + 1)) = i.val + 1
+  · have hcond' : ((1 <<< a'.val) ^^^ (j.val + 2 ^ n + 1)) = i.val + 2 ^ n + 1 := by
+      dsimp only [a']; rw [hxor, hcond]; omega
+    rw [ite_eq_left hcond', ite_eq_left hcond]
+    have hidx : (⟨j.val + 2 ^ n + 1, by have h := j.isLt; dsimp only [workDim] at h; have := Nat.two_pow_pos n; rw [Nat.pow_succ]; omega⟩ : CubeIdx (n + 1)) =
+      ⟨(j.val + 1) + 2 ^ n, by have := Nat.two_pow_pos n; rw [Nat.pow_succ]; omega⟩ := Fin.ext hadd
+    exact (congrArg (slTwistCochain (n + 1) ⟨1 <<< a'.val, (basisCubeIdx a').isLt⟩) hidx).trans
+      (slTwistCochain_upper_right hn (1 <<< a.val) (j.val + 1) hea hj)
+  · have hcond' : ((1 <<< a'.val) ^^^ (j.val + 2 ^ n + 1)) ≠ i.val + 2 ^ n + 1 := by
+      dsimp only [a']; rw [hxor]; omega
+    rw [ite_eq_right hcond', ite_eq_right hcond]
+
+theorem sl_compressedR_upper_eq {n : Nat} (_hn : 4 ≤ n) (b : Fin n) (i j : WorkIdx n) :
+    let b' : Fin (n + 1) := ⟨b.val, Nat.lt_succ_of_lt b.isLt⟩
+    compressedR (slTwistCochain (n + 1)) b' (embedUpper i) (embedUpper j) =
+      compressedR (slTwistCochain n) b i j := by
+  intro b'; dsimp only [compressedR, embedUpper, basisCubeIdx, workToCubeIdx]
+  have hj : j.val + 1 < 2 ^ n := by have h := j.isLt; dsimp only [workDim] at h; omega
+  have heb : 1 <<< b.val < 2 ^ n := (basisCubeIdx b).isLt
+  have hadd : j.val + 2 ^ n + 1 = (j.val + 1) + 2 ^ n := by omega
+  have hxor : (j.val + 2 ^ n + 1) ^^^ (1 <<< b.val) = ((j.val + 1) ^^^ (1 <<< b.val)) + 2 ^ n := by
+    rw [Nat.xor_comm, hadd, xor_add_two_pow_of_lt b.isLt hj, Nat.xor_comm]
+  by_cases hcond : ((j.val + 1) ^^^ (1 <<< b.val)) = i.val + 1
+  · have hcond' : ((j.val + 2 ^ n + 1) ^^^ (1 <<< b'.val)) = i.val + 2 ^ n + 1 := by
+      dsimp only [b']; rw [hxor, hcond]; omega
+    rw [ite_eq_left hcond', ite_eq_left hcond]
+    have hidx : (⟨j.val + 2 ^ n + 1, by have h := j.isLt; dsimp only [workDim] at h; have := Nat.two_pow_pos n; rw [Nat.pow_succ]; omega⟩ : CubeIdx (n + 1)) =
+      ⟨(j.val + 1) + 2 ^ n, by have := Nat.two_pow_pos n; rw [Nat.pow_succ]; omega⟩ := Fin.ext hadd
+    exact (congrArg (fun x => slTwistCochain (n + 1) x ⟨1 <<< b'.val, (basisCubeIdx b').isLt⟩) hidx).trans
+      (slTwistCochain_upper_left (by have := b.isLt; omega) (j.val + 1) (1 <<< b.val) hj heb)
+  · have hcond' : ((j.val + 2 ^ n + 1) ^^^ (1 <<< b'.val)) ≠ i.val + 2 ^ n + 1 := by
+      dsimp only [b']; rw [hxor]; omega
+    rw [ite_eq_right hcond', ite_eq_right hcond]
+
+-- === [RANKJUMP-BLOCK 11 END] ===
