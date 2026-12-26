@@ -847,18 +847,18 @@ theorem foldl_shift_upper (n : Nat) (hn : 2 ≤ n) (g : WorkIdx (n + 1) → Int)
     intro m hm; subst hm
     have hind : ∀ (d : Nat) (hd : d ≤ workDim n),
         Fin.foldl (2 ^ n + d) (fun acc (k : Fin (2 ^ n + d)) =>
-          acc + g ⟨k.val, Nat.lt_of_lt_of_le k.isLt (Nat.le_of_le_of_eq (Nat.add_le_add_left hd (2 ^ n)) hdim.symm)⟩) 0 =
+          acc + g ⟨k.val, Nat.lt_of_lt_of_le k.isLt (by omega)⟩) 0 =
         Fin.foldl d (fun acc (k : Fin d) => acc + g (embedUpper ⟨k.val, Nat.lt_of_lt_of_le k.isLt hd⟩)) 0 := by
       intro d; induction d with
       | zero =>
         intro hd; rw [Nat.add_zero]; apply foldl_zero_int; intro k
-        let k₀ : WorkIdx (n + 1) := ⟨k.val, Nat.lt_of_lt_of_le k.isLt (Nat.le_of_le_of_eq (Nat.add_le_add_left hd (2 ^ n)) hdim.symm)⟩
+        let k₀ : WorkIdx (n + 1) := ⟨k.val, Nat.lt_of_lt_of_le k.isLt (by omega)⟩
         exact hz k₀ (by dsimp only [k₀]; have := k.isLt; omega)
       | succ d ih =>
         intro hd; rw [Nat.add_succ, Fin.foldl_succ_last, Fin.foldl_succ_last]
         dsimp only [Fin.val_castSucc, Fin.val_last]
         rw [ih (Nat.le_of_succ_le hd)]
-        have hidx : (⟨2 ^ n + d, Nat.lt_of_lt_of_le (Nat.lt_succ_self (2 ^ n + d)) (Nat.le_of_le_of_eq (Nat.add_le_add_left hd (2 ^ n)) hdim.symm)⟩ : WorkIdx (n + 1)) =
+        have hidx : (⟨2 ^ n + d, Nat.lt_of_lt_of_le (Nat.lt_succ_self (2 ^ n + d)) (by omega)⟩ : WorkIdx (n + 1)) =
             embedUpper ⟨d, hd⟩ := Fin.ext (by dsimp only [embedUpper]; omega)
         rw [hidx]
     exact hind (workDim n) (Nat.le_refl _)
