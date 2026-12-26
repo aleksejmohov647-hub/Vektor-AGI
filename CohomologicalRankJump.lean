@@ -1445,7 +1445,7 @@ theorem isolated_defect_comm_eq_diag {m : Nat} (M : Mat m)
   funext i j; dsimp only [matAdd, matSmul]; rw [← Int.mul_assoc, Int.mul_comm α (-2), Int.add_zero]
 
 -- === [RANKJUMP-BLOCK 22A END] ===
--- === [RANKJUMP-BLOCK 22B START: Финальный критерий Шевалле, унитарный каскад и шаг n ≥ 4] ===
+ -- === [RANKJUMP-BLOCK 22B START: Финальный критерий Шевалле, унитарный каскад и шаг n ≥ 4] ===
 
 /-- Порождение косоэрмитова базиса Шевалле специальной унитарной алгебры Ли
     `su(m, ℤ[1/2, i]) = u(m, ℤ[1/2, i]) ∩ sl(m, ℤ[1/2, i])` в разложении Картана
@@ -1462,58 +1462,20 @@ theorem unitary_cascade_of_chevalley {m : Nat} {Gen : Mat m → Prop}
     (hchev : HasFullChevalleySpan Gen) : HasFullUnitaryCascade Gen := by
   rcases hchev with ⟨hE, hH, htr⟩
   refine ⟨fun u v huv => ?_, fun u v huv => ?_, hH, htr⟩
-  · exact DyadicLieSpan.add (hE u v huv) (DyadicLieSpan.smul (-1) (hE v u huv.symm))
-  · exact DyadicLieSpan.add (hE u v huv) (DyadicLieSpan.smul 1 (hE v u huv.symm))
+  · have hsum := DyadicLieSpan.add (hE u v huv) (DyadicLieSpan.smul (-1) (hE v u huv.symm))
+    have heq : matAdd (elemE u v) (matSmul (-1) (elemE v u)) = elemSkew u v := by
+      funext i j; dsimp only [matAdd, matSmul, elemSkew, matSub]; omega
+    rw [heq] at hsum; exact hsum
+  · exact DyadicLieSpan.add (hE u v huv) (hE v u huv.symm)
 
-private theorem double_comm_isolated_defect_eq_four_sym {m : Nat} (M : Mat m)
-    (u₀ v₀ : Fin m) (hne₀ : u₀ ≠ v₀)
-    (hM_iso : ∀ a b : Fin m,
-      (a = u₀ ∨ a = v₀ ∨ b = u₀ ∨ b = v₀) →
-      M a b = matSmul 1 (elemSym u₀ v₀) a b) :
-    matComm (elemDiag u₀ v₀) (matComm (elemDiag u₀ v₀) M) = matSmul 4 (elemSym u₀ v₀) := by
-  funext i j
-  rw [double_comm_elemDiag_apply]
-  dsimp only [diagWeight, matSmul, elemSym, matAdd, elemE]
-  by_cases hiu : i = u₀
-  · have hiv : i ≠ v₀ := fun h => hne₀ (hiu.symm.trans h)
-    by_cases hjv : j = v₀
-    · have hju : j ≠ u₀ := fun h => hne₀ (h.symm.trans hjv)
-      rw [hM_iso i j (Or.inl hiu)]
-      dsimp only [matSmul, elemSym, matAdd, elemE]
-      rw [ite_eq_left' hiu, ite_eq_right' hiv, ite_eq_right' hju, ite_eq_left' hjv,
-          ite_eq_left' ⟨hiu, hjv⟩, ite_eq_right' (fun h : i = v₀ ∧ j = u₀ => hiv h.1)]
-      decide
-    · rw [ite_eq_left' hiu, ite_eq_right' hiv, ite_eq_right' hjv,
-          ite_eq_right' (fun h : i = u₀ ∧ j = v₀ => hjv h.2)]
-      by_cases hju : j = u₀
-      · have h2 : ¬(i = v₀ ∧ j = u₀) := fun h => hiv h.1
-        rw [ite_eq_left' hju, ite_eq_right' h2]; omega
-      · have h2 : ¬(i = v₀ ∧ j = u₀) := fun h => hiv h.1
-        rw [ite_eq_right' hju, ite_eq_right' h2]; omega
-  · by_cases hiv : i = v₀
-    · by_cases hju : j = u₀
-      · have hjv : j ≠ v₀ := fun h => hne₀ (hju.symm.trans h)
-        rw [hM_iso i j (Or.inr (Or.inl hiv))]
-        dsimp only [matSmul, elemSym, matAdd, elemE]
-        rw [ite_eq_right' hiu, ite_eq_left' hiv, ite_eq_left' hju, ite_eq_right' hjv,
-            ite_eq_right' (fun h : i = u₀ ∧ j = v₀ => hiu h.1), ite_eq_left' ⟨hiv, hju⟩]
-        decide
-      · rw [ite_eq_right' hiu, ite_eq_left' hiv, ite_eq_right' hju,
-            ite_eq_right' (fun h : i = v₀ ∧ j = u₀ => hju h.2)]
-        by_cases hjv : j = v₀
-        · have h1 : ¬(i = u₀ ∧ j = v₀) := fun h => hiu h.1
-          rw [ite_eq_left' hjv, ite_eq_right' h1]; omega
-        · have h1 : ¬(i = u₀ ∧ j = v₀) := fun h => hiu h.1
-          rw [ite_eq_right' hjv, ite_eq_right' h1]; omega
-    · have h1 : ¬(i = u₀ ∧ j = v₀) := fun h => hiu h.1
-      have h2 : ¬(i = v₀ ∧ j = u₀) := fun h => hiv h.1
-      rw [ite_eq_right' hiu, ite_eq_right' hiv, ite_eq_right' h1, ite_eq_right' h2]
-      by_cases hju : j = u₀
-      · have hjv : j ≠ v₀ := fun h => hne₀ (hju.symm.trans h)
-        rw [ite_eq_left' hju, ite_eq_right' hjv]; omega
-      · by_cases hjv : j = v₀
-        · rw [ite_eq_right' hju, ite_eq_left' hjv]; omega
-        · rw [ite_eq_right' hju, ite_eq_right' hjv]; omega
+private theorem elemSym_apply_endpoints {m : Nat} (u₀ v₀ : Fin m) (hne₀ : u₀ ≠ v₀) :
+    elemSym u₀ v₀ u₀ v₀ = 1 ∧ elemSym u₀ v₀ v₀ u₀ = 1 := by
+  dsimp only [elemSym, matAdd, elemE]
+  refine ⟨?_, ?_⟩
+  · rw [ite_eq_left' (⟨rfl, rfl⟩ : u₀ = u₀ ∧ v₀ = v₀),
+        ite_eq_right' (fun h : u₀ = v₀ ∧ v₀ = u₀ => hne₀ h.1)]; decide
+  · rw [ite_eq_right' (fun h : v₀ = u₀ ∧ u₀ = v₀ => hne₀ h.2),
+        ite_eq_left' (⟨rfl, rfl⟩ : v₀ = v₀ ∧ u₀ = u₀)]; decide
 
 /-- Безусловный критерий Шевалле для изолированного дефекта `M` с единичным масштабом. -/
 theorem chevalley_from_isolated_defect {m : Nat} {Gen : Mat m → Prop}
@@ -1532,20 +1494,20 @@ theorem chevalley_from_isolated_defect {m : Nat} {Gen : Mat m → Prop}
   have hH₀ : DyadicLieSpan Gen (elemDiag u₀ v₀) := by
     have hc2 := DyadicLieSpan.smul (-1) hc
     rw [hpos] at hc2; exact DyadicLieSpan.div2 hc2
-  have hsym4 := DyadicLieSpan.comm hH₀ (DyadicLieSpan.comm hH₀ hM)
-  rw [double_comm_isolated_defect_eq_four_sym M u₀ v₀ hne₀ hM_iso] at hsym4
-  have h4_eq : matSmul 4 (elemSym u₀ v₀) = matSmul 2 (matSmul 2 (elemSym u₀ v₀)) := by
-    funext i j; dsimp only [matSmul]; omega
-  rw [h4_eq] at hsym4
-  have hsym₀ : DyadicLieSpan Gen (elemSym u₀ v₀) := DyadicLieSpan.div2 (DyadicLieSpan.div2 hsym4)
-  obtain ⟨hE, hH⟩ := cartan_full_expansion hconn u₀ v₀ hne₀ hsym₀
+  have hend := elemSym_apply_endpoints u₀ v₀ hne₀
+  have hMuv : M u₀ v₀ = 1 := by
+    rw [hM_iso u₀ v₀ (Or.inl rfl)]; dsimp only [matSmul]; rw [hend.1]; omega
+  have hMvu : M v₀ u₀ = 1 := by
+    rw [hM_iso v₀ u₀ (Or.inr (Or.inl rfl))]; dsimp only [matSmul]; rw [hend.2]; omega
+  obtain ⟨hE, hH⟩ := cartan_full_expansion hconn u₀ v₀ hne₀
+    (extract_elemSym_from_filters M hM u₀ v₀ hne₀ hH₀ hMuv hMvu)
   exact ⟨hE, hH, fun X hX => trace_zero_of_dyadicLieSpan htrace hX⟩
 
 /-- Комбинатор индуктивного шага `n → n + 1` (при `n ≥ 4`): полный каскад `sl` и `su` для коцепи `T_{2,1}`. -/
 theorem cohomological_rank_jump_succ_cascade (n : Nat) (hn : 4 ≤ n)
     (hlow : ∀ u v : WorkIdx n, DyadicSkewReach (CompressedGen (slTwistCochain (n + 1))) (embedLower u) (embedLower v))
     (hup : ∀ u v : WorkIdx n, DyadicSkewReach (CompressedGen (slTwistCochain (n + 1))) (embedUpper u) (embedUpper v))
-    (z₀ : WorkIdx n)
+    {z₀ : WorkIdx n}
     (heq_low : DyadicSkewReach (CompressedGen (slTwistCochain (n + 1))) (eqLowIdx n (by omega)) (embedLower z₀))
     (heq_high : DyadicSkewReach (CompressedGen (slTwistCochain (n + 1))) (eqHighIdx n (by omega)) (embedUpper z₀))
     (hbridge : DyadicSkewReach (CompressedGen (slTwistCochain (n + 1))) (embedLower z₀) (embedUpper z₀))
@@ -1556,9 +1518,9 @@ theorem cohomological_rank_jump_succ_cascade (n : Nat) (hn : 4 ≤ n)
       M a b = matSmul 1 (elemSym u₀ v₀) a b) :
     HasFullChevalleySpan (CompressedGen (slTwistCochain (n + 1))) ∧
     HasFullUnitaryCascade (CompressedGen (slTwistCochain (n + 1))) := by
-  have hconn := dyadic_reach_glue_succ (by omega : 2 ≤ n) (by omega : 0 < n)
+  have hconn := dyadic_reach_glue_succ n (by omega : 2 ≤ n)
     (compressedGen_nonempty (by omega : 1 ≤ n + 1) (slTwistCochain (n + 1)))
-    hlow hup z₀ heq_low heq_high hbridge
+    hlow hup heq_low heq_high hbridge
   have hchev := chevalley_from_isolated_defect hconn M hM u₀ v₀ hne₀ hM_iso
     (fun G hG => by cases hG with
       | left a => exact trace_compressedL_zero (slTwistCochain (n + 1)) a
