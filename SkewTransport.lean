@@ -4165,7 +4165,7 @@ theorem sl4_sym_5_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 5) (wIdx4 13)) :=
     sl4_sym_6_13 (dyadic_reach_symm sl4_reach_5_6)
 
 theorem sl4_sym_3_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 3) (wIdx4 13)) :=
-  sl4_span_of_comm_unit 1 (Or.inl rfl) (slL4_in_span 1) sl4_sym_5_13
+  sl4_span_of_comm_unit (-1) (Or.inr (Or.inl rfl)) (slL4_in_span 1) sl4_sym_5_13
     (by funext i j; revert i j; decide)
 
 theorem sl4_sym_13_3 : DyadicLieSpan slGen4 (elemSym (wIdx4 13) (wIdx4 3)) := by
