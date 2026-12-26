@@ -826,3 +826,58 @@ theorem liftLower_comm {n : Nat} (hn : 2 ≤ n) (A B : Mat (workDim n)) :
   dsimp only [matComm]; rw [liftLower_sub, liftLower_mul hn A B, liftLower_mul hn B A]
 
 -- === [RANKJUMP-BLOCK 14 END] ===
+-- === [RANKJUMP-BLOCK 15B START: Гомоморфизмы liftUpper_mul и liftUpper_comm] ===
+
+private theorem sub_two_pow_lt_workDim {n : Nat} (p : WorkIdx (n + 1)) (hp : 2 ^ n ≤ p.val) :
+    p.val - 2 ^ n < workDim n := by
+  have h := p.isLt; dsimp only [workDim] at h ⊢
+  have h2 : 2 ^ (n + 1) = 2 ^ n + 2 ^ n := by rw [Nat.pow_succ, Nat.mul_two]
+  omega
+
+private theorem liftUpper_apply_ge {n : Nat} (M : Mat (workDim n))
+    {p q : WorkIdx (n + 1)} (hp : 2 ^ n ≤ p.val) (hq : 2 ^ n ≤ q.val) :
+    liftUpper M p q = M ⟨p.val - 2 ^ n, sub_two_pow_lt_workDim p hp⟩ ⟨q.val - 2 ^ n, sub_two_pow_lt_workDim q hq⟩ := by
+  dsimp only [liftUpper]; rw [dite_eq_left hp, dite_eq_left hq]
+
+private theorem liftUpper_eq_zero_left {n : Nat} (M : Mat (workDim n))
+    {p q : WorkIdx (n + 1)} (hp : ¬(2 ^ n ≤ p.val)) : liftUpper M p q = 0 := by
+  dsimp only [liftUpper]; rw [dite_eq_right hp]
+
+private theorem liftUpper_eq_zero_right {n : Nat} (M : Mat (workDim n))
+    {p q : WorkIdx (n + 1)} (hq : ¬(2 ^ n ≤ q.val)) : liftUpper M p q = 0 := by
+  dsimp only [liftUpper]
+  by_cases hp : 2 ^ n ≤ p.val
+  · rw [dite_eq_left hp, dite_eq_right hq]
+  · rw [dite_eq_right hp]
+
+private theorem liftUpper_embed_right {n : Nat} (M : Mat (workDim n)) (p : WorkIdx (n + 1))
+    (hp : 2 ^ n ≤ p.val) (k : WorkIdx n) :
+    liftUpper M p (embedUpper k) = M ⟨p.val - 2 ^ n, sub_two_pow_lt_workDim p hp⟩ k := by
+  have hk : 2 ^ n ≤ (embedUpper k).val := Nat.le_add_left (2 ^ n) k.val
+  rw [liftUpper_apply_ge M hp hk, (Fin.ext (Nat.add_sub_cancel k.val (2 ^ n)) : (⟨(embedUpper k).val - 2 ^ n, _⟩ : WorkIdx n) = k)]
+
+private theorem liftUpper_embed_left {n : Nat} (M : Mat (workDim n)) (k : WorkIdx n)
+    (q : WorkIdx (n + 1)) (hq : 2 ^ n ≤ q.val) :
+    liftUpper M (embedUpper k) q = M k ⟨q.val - 2 ^ n, sub_two_pow_lt_workDim q hq⟩ := by
+  have hk : 2 ^ n ≤ (embedUpper k).val := Nat.le_add_left (2 ^ n) k.val
+  rw [liftUpper_apply_ge M hk hq, (Fin.ext (Nat.add_sub_cancel k.val (2 ^ n)) : (⟨(embedUpper k).val - 2 ^ n, _⟩ : WorkIdx n) = k)]
+
+theorem liftUpper_mul {n : Nat} (_hn : 2 ≤ n) (A B : Mat (workDim n)) :
+    liftUpper (matMul A B) = matMul (liftUpper A) (liftUpper B) := by
+  funext p q
+  by_cases hp : 2 ^ n ≤ p.val
+  · by_cases hq : 2 ^ n ≤ q.val
+    · rw [liftUpper_apply_ge (matMul A B) hp hq]; dsimp only [matMul]
+      rw [foldl_shift_upper n _ (fun k hk => by rw [liftUpper_eq_zero_right A hk, Int.zero_mul])]
+      refine congrArg (fun fn => Fin.foldl (workDim n) fn 0) ?_; funext acc k
+      rw [liftUpper_embed_right A p hp k, liftUpper_embed_left B k q hq]
+    · rw [liftUpper_eq_zero_right (matMul A B) hq]; dsimp only [matMul]; symm
+      apply foldl_zero_int; intro k; rw [liftUpper_eq_zero_right B hq, Int.mul_zero]
+  · rw [liftUpper_eq_zero_left (matMul A B) hp]; dsimp only [matMul]; symm
+    apply foldl_zero_int; intro k; rw [liftUpper_eq_zero_left A hp, Int.zero_mul]
+
+theorem liftUpper_comm {n : Nat} (hn : 2 ≤ n) (A B : Mat (workDim n)) :
+    liftUpper (matComm A B) = matComm (liftUpper A) (liftUpper B) := by
+  dsimp only [matComm]; rw [liftUpper_sub, liftUpper_mul hn A B, liftUpper_mul hn B A]
+
+-- === [RANKJUMP-BLOCK 15B END] ===
