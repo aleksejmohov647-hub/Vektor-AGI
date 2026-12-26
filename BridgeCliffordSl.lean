@@ -1360,9 +1360,9 @@ theorem comm_R2_elemSkew13_eq_elemSym53 (n : Nat) (hn : 4 ≤ n) :
     intro p q hneq
     dsimp only [elemSkew, matSub, elemE]
     by_cases h1 : p = i1 ∧ q = i3
-    · exfalso; apply hneq; rw [h1.1, h1.2]
+    · exfalso; apply hneq; rw [h1.1, h1.2]; dsimp [i1, i3]; decide
     · by_cases h2 : p = i3 ∧ q = i1
-      · exfalso; apply hneq; rw [h2.1, h2.2]
+      · exfalso; apply hneq; rw [h2.1, h2.2]; dsimp [i1, i3]; decide
       · rw [ite_eq_right h1, ite_eq_right h2, Int.sub_self]
   funext p q
   by_cases hp7 : p.val < 7
@@ -1379,16 +1379,22 @@ theorem comm_R2_elemSkew13_eq_elemSym53 (n : Nat) (hn : 4 ≤ n) :
         · by_cases h2 : a = ⟨3, by decide⟩ ∧ b = ⟨1, by decide⟩
           · exfalso; apply hneq; rw [h2.1, h2.2]; decide
           · rw [ite_eq_right h1, ite_eq_right h2, Int.sub_self]
-      have hw := witness_R2_S13_7 ⟨p.val, hp7⟩ ⟨q.val, hq7⟩
-      rw [matComm_lt7_eq_n4 n hn
-            (compressedR (slTwistCochain n) e2) (elemSkew i1 i3)
-            (compressedR (slTwistCochain 4) 2) (elemSkew ⟨1, by decide⟩ ⟨3, by decide⟩)
-            hR2_bit3 hS13_bit3 hR2_4_bit3 hS13_4_bit3
-            (fun a b ha hb => slTwist_lt7_eq_n4 n hn e2 (by dsimp [e2]; decide) a b ha hb)
-            (fun a b ha hb => elemSkew13_lt7_eq_n4 n hn a b ha hb)
-            p q hp7 hq7,
-          matComm_n4_lt7_eq_matComm7 _ _ hR2_4_bit3 hS13_4_bit3 ⟨p.val, hp7⟩ ⟨q.val, hq7⟩]
-      simp only [hw]
+      have hstep1 := matComm_lt7_eq_n4 n hn
+        (compressedR (slTwistCochain n) e2) (elemSkew i1 i3)
+        (compressedR (slTwistCochain 4) 2) (elemSkew ⟨1, by decide⟩ ⟨3, by decide⟩)
+        hR2_bit3 hS13_bit3 hR2_4_bit3 hS13_4_bit3
+        (fun a b ha hb => slTwist_lt7_eq_n4 n hn e2 (by dsimp [e2]; decide) a b ha hb)
+        (fun a b ha hb => elemSkew13_lt7_eq_n4 n hn a b ha hb)
+        p q hp7 hq7
+      have hstep2 := matComm_n4_lt7_eq_matComm7
+        (compressedR (slTwistCochain 4) 2) (elemSkew ⟨1, by decide⟩ ⟨3, by decide⟩)
+        hR2_4_bit3 hS13_4_bit3 ⟨p.val, hp7⟩ ⟨q.val, hq7⟩
+      have hstep3 := witness_R2_S13_7 ⟨p.val, hp7⟩ ⟨q.val, hq7⟩
+      have hfull : matComm (compressedR (slTwistCochain n) e2) (elemSkew i1 i3) p q =
+          (if (⟨p.val, hp7⟩ : Fin 7) = ⟨5, by decide⟩ ∧ (⟨q.val, hq7⟩ : Fin 7) = ⟨3, by decide⟩ then (1 : Int) else 0) +
+          (if (⟨p.val, hp7⟩ : Fin 7) = ⟨3, by decide⟩ ∧ (⟨q.val, hq7⟩ : Fin 7) = ⟨5, by decide⟩ then (1 : Int) else 0) :=
+        (hstep1.trans hstep2).trans hstep3
+      rw [hfull]
       dsimp only [matSmul, elemSym, matAdd, elemE, i5, i3]
       simp only [Fin.ext_iff, Int.one_mul]
     · have hcomm0 : matComm (compressedR (slTwistCochain n) e2) (elemSkew i1 i3) p q = 0 :=
@@ -1459,3 +1465,4 @@ theorem slTwist_generates_dyadic_chevalley_basis_for_all_n_ge_4 (n : Nat) (hn : 
   exact ⟨hbasis.1, hbasis.2, fun X hX => trace_zero_of_cliffordLieAlg hX⟩
 
 -- === [BRIDGE-BLOCK 6B END] ===
+        
