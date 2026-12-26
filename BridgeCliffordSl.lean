@@ -1326,7 +1326,7 @@ private theorem elemSkew13_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n)
   simp only [Fin.ext_iff]
 
 -- ===  ===
--- === [BRIDGE-BLOCK 6B START: Единичный корень c = 1 и диадический базис Шевалле sl(2^n - 2)] ===
+ -- === [BRIDGE-BLOCK 6B START: Единичный корень c = 1 и диадический базис Шевалле sl(2^n - 2)] ===
 
 private def R2_sl_7 : Mat7 := fun p q =>
   compressedR (slTwistCochain 4) 2 ⟨p.val, by dsimp [workDim]; omega⟩ ⟨q.val, by dsimp [workDim]; omega⟩
@@ -1360,9 +1360,9 @@ theorem comm_R2_elemSkew13_eq_elemSym53 (n : Nat) (hn : 4 ≤ n) :
     intro p q hneq
     dsimp only [elemSkew, matSub, elemE]
     by_cases h1 : p = i1 ∧ q = i3
-    · exfalso; apply hneq; rw [h1.1, h1.2]; dsimp [i1, i3]; decide
+    · exfalso; apply hneq; rw [h1.1, h1.2]; dsimp [i1, i3]
     · by_cases h2 : p = i3 ∧ q = i1
-      · exfalso; apply hneq; rw [h2.1, h2.2]; dsimp [i1, i3]; decide
+      · exfalso; apply hneq; rw [h2.1, h2.2]; dsimp [i1, i3]
       · rw [ite_eq_right h1, ite_eq_right h2, Int.sub_self]
   funext p q
   by_cases hp7 : p.val < 7
@@ -1465,4 +1465,3 @@ theorem slTwist_generates_dyadic_chevalley_basis_for_all_n_ge_4 (n : Nat) (hn : 
   exact ⟨hbasis.1, hbasis.2, fun X hX => trace_zero_of_cliffordLieAlg hX⟩
 
 -- === [BRIDGE-BLOCK 6B END] ===
-        
