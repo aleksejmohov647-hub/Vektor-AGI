@@ -4141,7 +4141,7 @@ private theorem sl4_shift_2_56_in_span :
   sl4_span_of_comm_unit 1 (Or.inl rfl) (slL4_in_span 2) sl4_elemSkew_5_6_in_span
     (by funext i j; revert i j; decide)
 
--- 2. Рёбра `3 ~ 13`, `1 ~ 13` и симметрические звёзды на {1, 3, 6, 13}:
+-- 2. Рёбра `3 ~ 13`, `1 ~ 13` и симметрические звёзды на {1, 3, 5, 6, 13}:
 theorem sl4_reach_3_13 : DyadicSkewReach slGen4 (wIdx4 3) (wIdx4 13) :=
   sl4_skewReach_of_span
     (sl4_span_of_comm_unit 1 (Or.inl rfl) sl4_shift_1_56_in_span sl4_sym_6_13
@@ -4160,16 +4160,20 @@ theorem sl4_sym_3_6 : DyadicLieSpan slGen4 (elemSym (wIdx4 3) (wIdx4 6)) := by
       sl4_sym_6_13 (dyadic_reach_symm sl4_reach_3_13)
   rw [elemSym_symm]; exact h6_3
 
-theorem sl4_reach_3_6 : DyadicSkewReach slGen4 (wIdx4 3) (wIdx4 6) :=
-  dyadic_reach_of_two_sym (by decide) (by decide) (by decide)
-    sl4_sym_3_6 sl4_sym_6_13
+theorem sl4_sym_5_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 5) (wIdx4 13)) :=
+  dyadic_sym_transport_left (by decide) (by decide) (by decide)
+    sl4_sym_6_13 (dyadic_reach_symm sl4_reach_5_6)
 
 theorem sl4_sym_3_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 3) (wIdx4 13)) :=
-  dyadic_sym_transport_left (by decide) (by decide) (by decide)
-    sl4_sym_6_13 (dyadic_reach_symm sl4_reach_3_6)
+  sl4_span_of_comm_unit 1 (Or.inl rfl) (slL4_in_span 1) sl4_sym_5_13
+    (by funext i j; revert i j; decide)
 
 theorem sl4_sym_13_3 : DyadicLieSpan slGen4 (elemSym (wIdx4 13) (wIdx4 3)) := by
   rw [elemSym_symm]; exact sl4_sym_3_13
+
+theorem sl4_reach_3_6 : DyadicSkewReach slGen4 (wIdx4 3) (wIdx4 6) :=
+  dyadic_reach_of_two_sym (by decide) (by decide) (by decide)
+    sl4_sym_3_13 (by rw [elemSym_symm]; exact sl4_sym_6_13)
 
 theorem sl4_reach_6_13 : DyadicSkewReach slGen4 (wIdx4 6) (wIdx4 13) :=
   dyadic_reach_trans sl_gen4_nonempty (dyadic_reach_symm sl4_reach_3_6) sl4_reach_3_13
@@ -4219,4 +4223,3 @@ theorem sl4_sym_10_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 10) (wIdx4 13)) :=
 -- === [TRANSPORT-BLOCK 7.10C-1a END] ===
 
 end CliffordOdd.SkewTransport
-
