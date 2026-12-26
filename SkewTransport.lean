@@ -4196,15 +4196,22 @@ private theorem sl4_reach_of_sym {a b c : WorkIdx 4}
     DyadicSkewReach slGen4 a c :=
   sl4_skewReach_of_span (sl4_unit_comm_span h1 h2 heq)
 
-theorem sl4_sym_5_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 5) (wIdx4 13)) :=
-  sl4_unit_comm_span (slL4_in_span 0) sl4_sym_6_13
-
 theorem sl4_sym_13_6 : DyadicLieSpan slGen4 (elemSym (wIdx4 13) (wIdx4 6)) := by
   rw [elemSym_symm]; exact sl4_sym_6_13
 
-theorem sl4_reach_6_13 : DyadicSkewReach slGen4 (wIdx4 6) (wIdx4 13) :=
-  sl4_reach_of_sym sl4_sym_6_13
-    (by rw [elemSym_symm]; exact sl4_sym_5_13)
+theorem sl4_sym_1_6 : DyadicLieSpan slGen4 (elemSym (wIdx4 1) (wIdx4 6)) := by
+  have h6_13 : wIdx4 6 ≠ wIdx4 13 := by decide
+  have h6_1 : wIdx4 6 ≠ wIdx4 1 := by decide
+  have h13_1 : wIdx4 13 ≠ wIdx4 1 := by decide
+  have h6_1_sym : DyadicLieSpan slGen4 (elemSym (wIdx4 6) (wIdx4 1)) :=
+    dyadic_sym_transport h6_13 h6_1 h13_1 sl4_sym_6_13 (dyadic_reach_symm sl4_reach_1_13)
+  rw [elemSym_symm]; exact h6_1_sym
+
+theorem sl4_sym_9_6 : DyadicLieSpan slGen4 (elemSym (wIdx4 9) (wIdx4 6)) :=
+  sl4_unit_comm_span (slL4_in_span 3) sl4_sym_1_6
+
+theorem sl4_reach_9_13 : DyadicSkewReach slGen4 (wIdx4 9) (wIdx4 13) :=
+  sl4_reach_of_sym sl4_sym_9_6 sl4_sym_6_13
 
 theorem sl4_reach_11_6 : DyadicSkewReach slGen4 (wIdx4 11) (wIdx4 6) :=
   sl4_reach_of_sym sl4_sym_11_13 sl4_sym_13_6
@@ -4213,24 +4220,24 @@ theorem sl4_reach_9_6 : DyadicSkewReach slGen4 (wIdx4 9) (wIdx4 6) :=
   sl4_reach_of_sym sl4_sym_9_13 sl4_sym_13_6
 
 private theorem sl4_to_root13 (x : WorkIdx 4) : DyadicSkewReach slGen4 x (wIdx4 13) :=
-  let h11 := dyadic_reach_trans sl_gen4_nonempty sl4_reach_11_6 sl4_reach_6_13
+  let h6  := dyadic_reach_trans sl_gen4_nonempty (dyadic_reach_symm sl4_reach_9_6) sl4_reach_9_13
+  let h11 := dyadic_reach_trans sl_gen4_nonempty sl4_reach_11_6 h6
   let h12 := dyadic_reach_trans sl_gen4_nonempty (dyadic_reach_symm sl4_reach_11_12) h11
-  let h9  := dyadic_reach_trans sl_gen4_nonempty sl4_reach_9_6 sl4_reach_6_13
   if h0 : x.val = 0 then (Fin.ext h0 : x = wIdx4 0).symm ▸ dyadic_reach_trans sl_gen4_nonempty sl4_reach_0_12 h12
   else if h1 : x.val = 1 then (Fin.ext h1 : x = wIdx4 1).symm ▸ sl4_reach_1_13
   else if h2 : x.val = 2 then (Fin.ext h2 : x = wIdx4 2).symm ▸ sl4_reach_2_13
   else if h3 : x.val = 3 then (Fin.ext h3 : x = wIdx4 3).symm ▸ sl4_reach_3_13
   else if h4 : x.val = 4 then (Fin.ext h4 : x = wIdx4 4).symm ▸ sl4_reach_4_13
-  else if h5 : x.val = 5 then (Fin.ext h5 : x = wIdx4 5).symm ▸ dyadic_reach_trans sl_gen4_nonempty sl4_reach_5_6 sl4_reach_6_13
-  else if h6 : x.val = 6 then (Fin.ext h6 : x = wIdx4 6).symm ▸ sl4_reach_6_13
+  else if h5 : x.val = 5 then (Fin.ext h5 : x = wIdx4 5).symm ▸ dyadic_reach_trans sl_gen4_nonempty sl4_reach_5_6 h6
+  else if h6' : x.val = 6 then (Fin.ext h6' : x = wIdx4 6).symm ▸ h6
   else if h7 : x.val = 7 then (Fin.ext h7 : x = wIdx4 7).symm ▸ dyadic_reach_trans sl_gen4_nonempty (dyadic_reach_symm sl4_reach_1_7) sl4_reach_1_13
   else if h8 : x.val = 8 then (Fin.ext h8 : x = wIdx4 8).symm ▸ dyadic_reach_trans sl_gen4_nonempty (dyadic_reach_symm sl4_reach_1_8) sl4_reach_1_13
-  else if h9' : x.val = 9 then (Fin.ext h9' : x = wIdx4 9).symm ▸ h9
-  else if h10 : x.val = 10 then (Fin.ext h10 : x = wIdx4 10).symm ▸ dyadic_reach_trans sl_gen4_nonempty (dyadic_reach_symm sl4_reach_9_10) h9
+  else if h9' : x.val = 9 then (Fin.ext h9' : x = wIdx4 9).symm ▸ sl4_reach_9_13
+  else if h10 : x.val = 10 then (Fin.ext h10 : x = wIdx4 10).symm ▸ dyadic_reach_trans sl_gen4_nonempty (dyadic_reach_symm sl4_reach_9_10) sl4_reach_9_13
   else if h11' : x.val = 11 then (Fin.ext h11' : x = wIdx4 11).symm ▸ h11
   else if h12' : x.val = 12 then (Fin.ext h12' : x = wIdx4 12).symm ▸ h12
   else
-    ((Fin.ext (val_eq_13_of_ne x.val x.isLt h0 h1 h2 h3 h4 h5 h6 h7 h8 h9' h10 h11' h12') : x = wIdx4 13).symm) ▸
+    ((Fin.ext (val_eq_13_of_ne x.val x.isLt h0 h1 h2 h3 h4 h5 h6' h7 h8 h9' h10 h11' h12') : x = wIdx4 13).symm) ▸
       dyadic_reach_refl sl_gen4_nonempty (wIdx4 13)
 
 theorem sl4_reach_all (x y : WorkIdx 4) : DyadicSkewReach slGen4 x y :=
