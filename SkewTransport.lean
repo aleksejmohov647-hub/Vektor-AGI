@@ -4202,15 +4202,9 @@ theorem sl4_sym_5_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 5) (wIdx4 13)) :=
 theorem sl4_sym_13_6 : DyadicLieSpan slGen4 (elemSym (wIdx4 13) (wIdx4 6)) := by
   rw [elemSym_symm]; exact sl4_sym_6_13
 
-theorem sl4_reach_5_6 : DyadicSkewReach slGen4 (wIdx4 5) (wIdx4 6) :=
-  sl4_reach_of_sym sl4_sym_5_13 sl4_sym_13_6
-
 theorem sl4_reach_6_13 : DyadicSkewReach slGen4 (wIdx4 6) (wIdx4 13) :=
-  sl4_sym_6_13_and_skew_5_6.2 |> fun h5_6 =>
-    dyadic_reach_trans sl_gen4_nonempty (dyadic_reach_symm h5_6)
-      (dyadic_reach_trans sl_gen4_nonempty sl4_reach_5_6
-        (dyadic_reach_of_sym (by rw [elemSym_symm]; exact sl4_sym_6_13)
-          (by rw [elemSym_symm]; exact sl4_sym_5_13)))
+  sl4_reach_of_sym sl4_sym_6_13
+    (by rw [elemSym_symm]; exact sl4_sym_5_13)
 
 theorem sl4_reach_11_6 : DyadicSkewReach slGen4 (wIdx4 11) (wIdx4 6) :=
   sl4_reach_of_sym sl4_sym_11_13 sl4_sym_13_6
