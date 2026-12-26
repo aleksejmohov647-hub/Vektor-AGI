@@ -1095,4 +1095,26 @@ private theorem compressedR_sl_quad_off (n : Nat) (hn : 4 ≤ n) (b : Fin n) (p 
 
 -- === [RANKJUMP-BLOCK 18B END] ===
 
+-- === [RANKJUMP-BLOCK 18C START: Финальная сборка расщепления R_b^{(n+1)} вне экватора] ===
+
+theorem compressedR_sl_split_off_eq (n : Nat) (hn : 4 ≤ n) (b : Fin n) (p q : WorkIdx (n + 1))
+    (hp_ne1 : p.val ≠ 2 ^ n - 2) (hp_ne2 : p.val ≠ 2 ^ n - 1)
+    (hq_ne1 : q.val ≠ 2 ^ n - 2) (hq_ne2 : q.val ≠ 2 ^ n - 1) :
+    let b' : Fin (n + 1) := ⟨b.val, Nat.lt_succ_of_lt b.isLt⟩
+    compressedR (slTwistCochain (n + 1)) b' p q =
+      matAdd (liftLower (compressedR (slTwistCochain n) b)) (liftUpper (compressedR (slTwistCochain n) b)) p q := by
+  have : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+  by_cases hp_l : p.val < workDim n
+  · by_cases hq_l : q.val < workDim n
+    · exact compressedR_sl_quad_LL n b p q hp_l hq_l
+    · exact compressedR_sl_quad_off n hn b p q (fun _ => (hq_l : ¬(q.val < 2 ^ n - 2)))
+        (fun hp_u => by have : p.val < 2 ^ n - 2 := hp_l; omega) hp_ne1 hp_ne2 hq_ne1 hq_ne2
+  · by_cases hp_u : 2 ^ n ≤ p.val
+    · by_cases hq_u : 2 ^ n ≤ q.val
+      · exact compressedR_sl_quad_UU n hn b p q hp_u hq_u
+      · exact compressedR_sl_quad_off n hn b p q (fun h => by exfalso; exact hp_l (h : p.val < workDim n))
+          (fun _ => hq_u) hp_ne1 hp_ne2 hq_ne1 hq_ne2
+    · exfalso; have : ¬(p.val < 2 ^ n - 2) := hp_l; omega
+
+-- === [RANKJUMP-BLOCK 18C END] ===
 
