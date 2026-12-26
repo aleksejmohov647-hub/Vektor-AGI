@@ -1139,30 +1139,25 @@ private theorem matComm_elemDiag_apply {m : Nat} (u v : Fin m) (X : Mat m) (i j 
   rw [matMul_sub_left (elemE u u) (elemE v v) X, matMul_sub_right X (elemE u u) (elemE v v)]
   dsimp only [matSub]; rw [matMul_elemE_left, matMul_elemE_left, matMul_elemE_right, matMul_elemE_right]
 
+private macro "elim_elemDiag_ites" h:ident : tactic =>
+  `(tactic| repeat (first | rw [ite_eq_left rfl] | rw [ite_eq_right $h] | rw [ite_eq_right ($h).symm] |
+    rw [ite_eq_left (by assumption)] | rw [ite_eq_right (by assumption)]))
+
 theorem double_comm_elemDiag_filter {m : Nat} (M : Mat m) (u v : Fin m) (huv : u ≠ v) :
     matComm (elemDiag u v) (matComm (elemDiag u v) M) =
       matAdd (matSmul (4 * M u v) (elemE u v)) (matSmul (4 * M v u) (elemE v u)) := by
   funext i j; rw [matComm_elemDiag_apply, matComm_elemDiag_apply, matComm_elemDiag_apply,
                     matComm_elemDiag_apply, matComm_elemDiag_apply]
   dsimp only [matAdd, matSmul, elemE]
-  by_cases hiu : i = u
-  · have hiv : i ≠ v := fun h => huv (hiu.symm.trans h)
-    rw [ite_eq_left hiu, ite_eq_right hiv]
-    by_cases hju : j = u
-    · have hjv : j ≠ v := fun h => huv (hju.symm.trans h)
-      rw [ite_eq_left hju, ite_eq_right hjv, ite_eq_left (rfl : u = u), ite_eq_right huv, ite_eq_right (fun h : i = u ∧ j = v => hjv h.2), ite_eq_right (fun h : i = v ∧ j = u => hiv h.1)]; omega
-    · by_cases hjv : j = v
-      · rw [ite_eq_right hju, ite_eq_left hjv, ite_eq_right huv.symm, ite_eq_left (rfl : v = v), ite_eq_left ⟨hiu, hjv⟩, ite_eq_right (fun h : i = v ∧ j = u => hiv h.1)]; omega
-      · rw [ite_eq_right hju, ite_eq_right hjv, ite_eq_right (fun h : i = u ∧ j = v => hjv h.2), ite_eq_right (fun h : i = v ∧ j = u => hiv h.1)]; omega
-  · by_cases hiv : i = v
-    · rw [ite_eq_right hiu, ite_eq_left hiv]
-      by_cases hju : j = u
-      · have hjv : j ≠ v := fun h => huv (hju.symm.trans h)
-        rw [ite_eq_left hju, ite_eq_right hjv, ite_eq_left (rfl : u = u), ite_eq_right huv, ite_eq_right (fun h : i = u ∧ j = v => hiu h.1), ite_eq_left ⟨hiv, hju⟩]; omega
-      · by_cases hjv : j = v
-        · rw [ite_eq_right hju, ite_eq_left hjv, ite_eq_right huv.symm, ite_eq_left (rfl : v = v), ite_eq_right (fun h : i = u ∧ j = v => hiu h.1), ite_eq_right (fun h : i = v ∧ j = u => hju h.2)]; omega
-        · rw [ite_eq_right hju, ite_eq_right hjv, ite_eq_right (fun h : i = u ∧ j = v => hiu h.1), ite_eq_right (fun h : i = v ∧ j = u => hju h.2)]; omega
-    · rw [ite_eq_right hiu, ite_eq_right hiv, ite_eq_right (fun h : i = u ∧ j = v => hiu h.1), ite_eq_right (fun h : i = v ∧ j = u => hiv h.1)]; omega
+  by_cases hiu : i = u <;> by_cases hiv : i = v <;> by_cases hju : j = u <;> by_cases hjv : j = v
+  all_goals first
+    | exact absurd (hiu.symm.trans hiv) huv
+    | exact absurd (hju.symm.trans hjv) huv
+
+    | (have _ : ¬(i = u ∧ j = v) := by intro h; exact absurd h.1 hiu <|> exact absurd h.2 hjv
+       have _ : ¬(i = v ∧ j = u) := by intro h; exact absurd h.1 hiv <|> exact absurd h.2 hju
+       try (have _ : i = u ∧ j = v := ⟨hiu, hjv⟩)
+       try (have _ : i = v ∧ j = u := ⟨hiv, hju⟩)
+       elim_elemDiag_ites huv; omega)
 
 -- === [RANKJUMP-BLOCK 19B END] ===
-
