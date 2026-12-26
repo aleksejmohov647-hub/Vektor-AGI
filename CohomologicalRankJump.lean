@@ -1117,4 +1117,16 @@ theorem compressedR_sl_split_off_eq (n : Nat) (hn : 4 ≤ n) (b : Fin n) (p q : 
     · exfalso; have : ¬(p.val < 2 ^ n - 2) := hp_l; omega
 
 -- === [RANKJUMP-BLOCK 18C END] ===
+-- === [RANKJUMP-BLOCK 19A START: Действие тора Картана [H_{u,v}, E_{u,v}] = 2 E_{u,v}] ===
+
+theorem matComm_elemDiag_elemE {m : Nat} (u v : Fin m) (huv : u ≠ v) :
+    matComm (elemDiag u v) (elemE u v) = matSmul 2 (elemE u v) := by
+  dsimp only [matComm, elemDiag]
+  rw [matMul_sub_left (elemE u u) (elemE v v) (elemE u v),
+      matMul_sub_right (elemE u v) (elemE u u) (elemE v v),
+      matMul_elemE_eq u u v, matMul_elemE_ne v v u v huv.symm,
+      matMul_elemE_ne u v u u huv, matMul_elemE_eq u v v]
+  funext i j; dsimp only [matSub, matSmul]; omega
+
+-- === [RANKJUMP-BLOCK 19A END] ===
 
