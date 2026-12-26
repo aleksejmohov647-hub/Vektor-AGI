@@ -4188,36 +4188,35 @@ private theorem val_eq_13_of_ne (k : Nat) (hk : k < 14)
     (h5 : k ≠ 5) (h6 : k ≠ 6) (h7 : k ≠ 7) (h8 : k ≠ 8) (h9 : k ≠ 9)
     (h10 : k ≠ 10) (h11 : k ≠ 11) (h12 : k ≠ 12) : k = 13 := by omega
 
-private theorem wIdx4_ne {a b : Nat} {ha : a < workDim 4} {hb : b < workDim 4}
-    (hne : a ≠ b) : wIdx4 a ha ≠ wIdx4 b hb :=
-  fun h => hne (congrArg Fin.val h)
+private theorem sl4_reach_of_sym {a b c : WorkIdx 4}
+    (h1 : DyadicLieSpan slGen4 (elemSym a b))
+    (h2 : DyadicLieSpan slGen4 (elemSym b c))
+    (heq : matComm (elemSym a b) (elemSym b c) = matSmul 1 (elemSkew a c) := by
+      funext i j; revert i j; decide) :
+    DyadicSkewReach slGen4 a c :=
+  sl4_skewReach_of_span (sl4_unit_comm_span h1 h2 heq)
 
 theorem sl4_sym_5_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 5) (wIdx4 13)) :=
   sl4_unit_comm_span (slL4_in_span 0) sl4_sym_6_13
 
-theorem sl4_reach_5_13 : DyadicSkewReach slGen4 (wIdx4 5) (wIdx4 13) :=
-  dyadic_reach_of_two_sym
-    (wIdx4_ne (a := 5) (b := 13) (by decide))
-    (wIdx4_ne (a := 5) (b := 6) (by decide))
-    (wIdx4_ne (a := 13) (b := 6) (by decide))
-    sl4_sym_5_13 (by rw [elemSym_symm]; exact sl4_sym_6_13)
+theorem sl4_sym_13_6 : DyadicLieSpan slGen4 (elemSym (wIdx4 13) (wIdx4 6)) := by
+  rw [elemSym_symm]; exact sl4_sym_6_13
+
+theorem sl4_reach_5_6 : DyadicSkewReach slGen4 (wIdx4 5) (wIdx4 6) :=
+  sl4_reach_of_sym sl4_sym_5_13 sl4_sym_13_6
 
 theorem sl4_reach_6_13 : DyadicSkewReach slGen4 (wIdx4 6) (wIdx4 13) :=
-  dyadic_reach_trans sl_gen4_nonempty (dyadic_reach_symm sl4_reach_5_6) sl4_reach_5_13
+  sl4_sym_6_13_and_skew_5_6.2 |> fun h5_6 =>
+    dyadic_reach_trans sl_gen4_nonempty (dyadic_reach_symm h5_6)
+      (dyadic_reach_trans sl_gen4_nonempty sl4_reach_5_6
+        (dyadic_reach_of_sym (by rw [elemSym_symm]; exact sl4_sym_6_13)
+          (by rw [elemSym_symm]; exact sl4_sym_5_13)))
 
 theorem sl4_reach_11_6 : DyadicSkewReach slGen4 (wIdx4 11) (wIdx4 6) :=
-  dyadic_reach_of_two_sym
-    (wIdx4_ne (a := 11) (b := 13) (by decide))
-    (wIdx4_ne (a := 11) (b := 6) (by decide))
-    (wIdx4_ne (a := 13) (b := 6) (by decide))
-    sl4_sym_11_13 (by rw [elemSym_symm]; exact sl4_sym_6_13)
+  sl4_reach_of_sym sl4_sym_11_13 sl4_sym_13_6
 
 theorem sl4_reach_9_6 : DyadicSkewReach slGen4 (wIdx4 9) (wIdx4 6) :=
-  dyadic_reach_of_two_sym
-    (wIdx4_ne (a := 9) (b := 13) (by decide))
-    (wIdx4_ne (a := 9) (b := 6) (by decide))
-    (wIdx4_ne (a := 13) (b := 6) (by decide))
-    sl4_sym_9_13 (by rw [elemSym_symm]; exact sl4_sym_6_13)
+  sl4_reach_of_sym sl4_sym_9_13 sl4_sym_13_6
 
 private theorem sl4_to_root13 (x : WorkIdx 4) : DyadicSkewReach slGen4 x (wIdx4 13) :=
   let h11 := dyadic_reach_trans sl_gen4_nonempty sl4_reach_11_6 sl4_reach_6_13
@@ -4228,7 +4227,7 @@ private theorem sl4_to_root13 (x : WorkIdx 4) : DyadicSkewReach slGen4 x (wIdx4 
   else if h2 : x.val = 2 then (Fin.ext h2 : x = wIdx4 2).symm ▸ sl4_reach_2_13
   else if h3 : x.val = 3 then (Fin.ext h3 : x = wIdx4 3).symm ▸ sl4_reach_3_13
   else if h4 : x.val = 4 then (Fin.ext h4 : x = wIdx4 4).symm ▸ sl4_reach_4_13
-  else if h5 : x.val = 5 then (Fin.ext h5 : x = wIdx4 5).symm ▸ sl4_reach_5_13
+  else if h5 : x.val = 5 then (Fin.ext h5 : x = wIdx4 5).symm ▸ dyadic_reach_trans sl_gen4_nonempty sl4_reach_5_6 sl4_reach_6_13
   else if h6 : x.val = 6 then (Fin.ext h6 : x = wIdx4 6).symm ▸ sl4_reach_6_13
   else if h7 : x.val = 7 then (Fin.ext h7 : x = wIdx4 7).symm ▸ dyadic_reach_trans sl_gen4_nonempty (dyadic_reach_symm sl4_reach_1_7) sl4_reach_1_13
   else if h8 : x.val = 8 then (Fin.ext h8 : x = wIdx4 8).symm ▸ dyadic_reach_trans sl_gen4_nonempty (dyadic_reach_symm sl4_reach_1_8) sl4_reach_1_13
@@ -4247,7 +4246,7 @@ theorem sl4_full_chevalley :
     (∀ u v : WorkIdx 4, u ≠ v → DyadicLieSpan slGen4 (elemSym u v)) ∧
     (∀ u v : WorkIdx 4, u ≠ v → DyadicLieSpan slGen4 (elemDiag u v)) ∧
     (∀ u v : WorkIdx 4, u ≠ v → DyadicLieSpan slGen4 (elemE u v)) :=
-  cartan_full_expansion sl4_reach_all (wIdx4 6) (wIdx4 13) (wIdx4_ne (by decide)) sl4_sym_6_13
+  cartan_full_expansion sl4_reach_all (wIdx4 6) (wIdx4 13) (by decide) sl4_sym_6_13
 
 -- === [TRANSPORT-BLOCK 7.10C-3 END] ===
 end CliffordOdd.SkewTransport
