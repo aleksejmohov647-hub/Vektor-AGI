@@ -142,7 +142,7 @@ theorem matTrace_comm_zero {m : Nat} (A B : Mat m) :
   have hfn : (fun acc k => acc + Fin.foldl m (fun acc₁ i => acc₁ + A i k * B k i) 0) =
       (fun acc k => acc + Fin.foldl m (fun acc₁ i => acc₁ + B k i * A i k) 0) := by
     funext acc k
-    congr 1
+    refine congrArg (fun fn => acc + Fin.foldl m fn 0) ?_
     funext acc₁ i
     exact congrArg (acc₁ + ·) (Int.mul_comm (A i k) (B k i))
   rw [hfn, Int.sub_self]
