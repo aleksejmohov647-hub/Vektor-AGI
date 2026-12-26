@@ -1061,5 +1061,38 @@ private theorem compressedR_sl_quad_UU (n : Nat) (hn : 4 ≤ n) (b : Fin n) (p q
       (sl_compressedR_upper_eq hn b p0 q0))
 
 -- === [RANKJUMP-BLOCK 18A END] ===
+-- === [RANKJUMP-BLOCK 18B START: Внедиагональные квадранты R_b^{(n+1)}] ===
+
+private theorem compressedR_sl_quad_off (n : Nat) (hn : 4 ≤ n) (b : Fin n) (p q : WorkIdx (n + 1))
+    (h1 : p.val < 2 ^ n - 2 → ¬(q.val < 2 ^ n - 2)) (h2 : 2 ^ n ≤ p.val → ¬(2 ^ n ≤ q.val))
+    (hp_ne1 : p.val ≠ 2 ^ n - 2) (hp_ne2 : p.val ≠ 2 ^ n - 1)
+    (hq_ne1 : q.val ≠ 2 ^ n - 2) (hq_ne2 : q.val ≠ 2 ^ n - 1) :
+    let b' : Fin (n + 1) := ⟨b.val, Nat.lt_succ_of_lt b.isLt⟩
+    compressedR (slTwistCochain (n + 1)) b' p q =
+      matAdd (liftLower (compressedR (slTwistCochain n) b)) (liftUpper (compressedR (slTwistCochain n) b)) p q := by
+  intro b'; have hb : 1 <<< b.val < 2 ^ n := (basisCubeIdx b).isLt
+  have : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+  have hRHS : matAdd (liftLower (compressedR (slTwistCochain n) b)) (liftUpper (compressedR (slTwistCochain n) b)) p q = 0 := by
+    dsimp only [matAdd, liftLower, liftUpper]
+    by_cases hp_l : p.val < workDim n
+    · have : p.val < 2 ^ n - 2 := hp_l
+      have hnot_ql : ¬(q.val < workDim n) := by exact h1 this
+      rw [dite_eq_left hp_l, dite_eq_right hnot_ql, dite_eq_right (by omega : ¬(2 ^ n ≤ p.val)), Int.add_zero]
+    · rw [dite_eq_right hp_l]; by_cases hp_u : 2 ^ n ≤ p.val
+      · rw [dite_eq_left hp_u, dite_eq_right (h2 hp_u), Int.zero_add]
+      · rw [dite_eq_right hp_u, Int.zero_add]
+  rw [hRHS]; dsimp only [compressedR, b']
+  by_cases hp_l : p.val < 2 ^ n - 2
+  · apply ite_eq_right; intro hxor; rw [Nat.xor_comm] at hxor
+    have : ¬(q.val < 2 ^ n - 2) := h1 hp_l
+    have : q.val + 1 < 2 ^ n := (xor_lt_two_pow_iff hb).mp (by rw [hxor]; omega); omega
+  · by_cases hp_u : 2 ^ n ≤ p.val
+    · apply ite_eq_right; intro hxor; rw [Nat.xor_comm] at hxor
+      have : ¬(2 ^ n ≤ q.val) := h2 hp_u
+      have : (1 <<< b.val) ^^^ (q.val + 1) < 2 ^ n := Nat.xor_lt_two_pow hb (by omega)
+      rw [hxor] at this; omega
+    · exfalso; omega
+
+-- === [RANKJUMP-BLOCK 18B END] ===
 
 
