@@ -1229,3 +1229,41 @@ theorem cubic_filter_elemDiag {m : Nat} (M : Mat m) (u v : Fin m) (huv : u ≠ v
     · rw [ite_eq_right' h1, ite_eq_right' h1, ite_eq_right' h2, ite_eq_right' h2, Int.mul_zero, Int.mul_zero]; omega
 
 -- === [RANKJUMP-BLOCK 20A END] ===
+-- === [RANKJUMP-BLOCK 20B START: Извлечение E_{u,v} и S_{u,v} из фильтров] ===
+
+theorem extract_elemE_from_filters {m : Nat} {Gen : Mat m → Prop}
+    (M : Mat m) (hM : DyadicLieSpan Gen M)
+    (u v : Fin m) (huv : u ≠ v) (hH : DyadicLieSpan Gen (elemDiag u v))
+    (hMuv : M u v = 1) :
+    DyadicLieSpan Gen (elemE u v) := by
+  have hc1 := DyadicLieSpan.comm hH hM
+  have hc2 := DyadicLieSpan.comm hH hc1
+  have hc3 := DyadicLieSpan.comm hH hc2
+  have hquad : DyadicLieSpan Gen (matAdd (matSmul (2 * M u v) (elemE u v)) (matSmul (6 * M v u) (elemE v u))) := by
+    rw [← poly_filter_elemDiag M u v huv]; exact DyadicLieSpan.add hc2 (DyadicLieSpan.smul (-1) hc1)
+  have hcub : DyadicLieSpan Gen (matAdd (matSmul (6 * M u v) (elemE u v)) (matSmul (-6 * M v u) (elemE v u))) := by
+    rw [← cubic_filter_elemDiag M u v huv]; exact DyadicLieSpan.add hc3 (DyadicLieSpan.smul (-1) hc1)
+  have hsum := DyadicLieSpan.add hquad hcub
+  have h8 : matAdd (matAdd (matSmul (2 * M u v) (elemE u v)) (matSmul (6 * M v u) (elemE v u)))
+                   (matAdd (matSmul (6 * M u v) (elemE u v)) (matSmul (-6 * M v u) (elemE v u))) =
+            matSmul 2 (matSmul 2 (matSmul 2 (elemE u v))) := by
+    funext i j; dsimp only [matAdd, matSmul, elemE]; rw [hMuv]
+    by_cases h1 : i = u ∧ j = v
+    · rw [ite_eq_left' h1]; omega
+    · rw [ite_eq_right' h1]; omega
+  rw [h8] at hsum
+  exact DyadicLieSpan.div2 (DyadicLieSpan.div2 (DyadicLieSpan.div2 hsum))
+
+theorem extract_elemSym_from_filters {m : Nat} {Gen : Mat m → Prop}
+    (M : Mat m) (hM : DyadicLieSpan Gen M)
+    (u v : Fin m) (huv : u ≠ v) (hH : DyadicLieSpan Gen (elemDiag u v))
+    (hMuv : M u v = 1) (hMvu : M v u = 1) :
+    DyadicLieSpan Gen (elemSym u v) := by
+  have hH' : DyadicLieSpan Gen (elemDiag v u) := by
+    have hflip : matSmul (-1) (elemDiag u v) = elemDiag v u := by
+      funext i j; dsimp only [matSmul, elemDiag, matSub]; omega
+    rw [← hflip]; exact DyadicLieSpan.smul (-1) hH
+  exact DyadicLieSpan.add (extract_elemE_from_filters M hM u v huv hH hMuv)
+    (extract_elemE_from_filters M hM v u huv.symm hH' hMvu)
+
+-- === [RANKJUMP-BLOCK 20B END] ===
