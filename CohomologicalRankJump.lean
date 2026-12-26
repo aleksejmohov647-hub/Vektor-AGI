@@ -293,3 +293,80 @@ theorem comm_elemSym_elemSkew {m : Nat} (a b c : Fin m)
   funext i j; dsimp only [matAdd, matSub]; omega
 
 -- === [RANKJUMP-BLOCK 5 END] ===
+-- === [RANKJUMP-BLOCK 6 START: Тор Картана, комбинаторы графа и транзитивность Шевалле] ===
+
+theorem elemSym_symm {m : Nat} (u v : Fin m) : elemSym u v = elemSym v u := by
+  funext i j; dsimp only [elemSym, matAdd]; omega
+
+theorem comm_elemSym_elemSkew_diag {m : Nat} (u v : Fin m) (huv : u ≠ v) :
+    matComm (elemSym u v) (elemSkew u v) = matSmul (-2) (elemDiag u v) := by
+  dsimp only [matComm, elemSym, elemSkew]
+  rw [matMul_add_left (elemE u v) (elemE v u), matMul_sub_right (elemE u v),
+      matMul_sub_right (elemE v u), matMul_sub_left (elemE u v) (elemE v u),
+      matMul_add_right (elemE u v), matMul_add_right (elemE v u),
+      matMul_elemE_ne u v u v huv.symm, matMul_elemE_eq u v u,
+      matMul_elemE_eq v u v, matMul_elemE_ne v u v u huv]
+  funext i j; dsimp only [matAdd, matSub, matSmul, elemDiag]; omega
+
+def DyadicSkewReach {m : Nat} (Gen : Mat m → Prop) (u v : Fin m) : Prop :=
+  DyadicLieSpan Gen (elemSkew u v)
+
+theorem dyadic_reach_refl {m : Nat} {Gen : Mat m → Prop} (hne : ∃ G, Gen G) (u : Fin m) :
+    DyadicSkewReach Gen u u := by
+  obtain ⟨G, hG⟩ := hne
+  have h0 : elemSkew u u = matAdd G (matSmul (-1) G) := by
+    funext i j; dsimp only [elemSkew, matSub, matAdd, matSmul]; omega
+  dsimp only [DyadicSkewReach]; rw [h0]
+  exact DyadicLieSpan.add (DyadicLieSpan.of_gen hG) (DyadicLieSpan.smul (-1) (DyadicLieSpan.of_gen hG))
+
+theorem dyadic_reach_symm {m : Nat} {Gen : Mat m → Prop} {u v : Fin m}
+    (h : DyadicSkewReach Gen u v) : DyadicSkewReach Gen v u := by
+  have hflip : matSmul (-1) (elemSkew u v) = elemSkew v u := by
+    funext i j; dsimp only [matSmul, elemSkew, matSub]; omega
+  dsimp only [DyadicSkewReach]; rw [← hflip]; exact DyadicLieSpan.smul (-1) h
+
+theorem dyadic_reach_trans {m : Nat} {Gen : Mat m → Prop} (hne : ∃ G, Gen G) {u v w : Fin m}
+    (huv : DyadicSkewReach Gen u v) (hvw : DyadicSkewReach Gen v w) :
+    DyadicSkewReach Gen u w := by
+  by_cases huw : u = w
+  · rw [huw]; exact dyadic_reach_refl hne w
+  by_cases huv_eq : u = v
+  · rw [huv_eq]; exact hvw
+  by_cases hvw_eq : v = w
+  · rw [← hvw_eq]; exact huv
+  have hc := DyadicLieSpan.comm huv hvw
+  rw [comm_elemSkew_chain u v w huv_eq huw hvw_eq] at hc; exact hc
+
+theorem cartan_full_expansion {m : Nat} {Gen : Mat m → Prop}
+    (hconn : ∀ u v : Fin m, DyadicSkewReach Gen u v)
+    (u₀ v₀ : Fin m) (hne₀ : u₀ ≠ v₀) (hsym₀ : DyadicLieSpan Gen (elemSym u₀ v₀)) :
+    (∀ u v : Fin m, u ≠ v → DyadicLieSpan Gen (elemE u v)) ∧
+    (∀ u v : Fin m, u ≠ v → DyadicLieSpan Gen (elemDiag u v)) := by
+  have hstep1 : ∀ w : Fin m, w ≠ u₀ → DyadicLieSpan Gen (elemSym u₀ w) := by
+    intro w hwu₀
+    by_cases hwv₀ : w = v₀
+    · rw [hwv₀]; exact hsym₀
+    · have hc := DyadicLieSpan.comm hsym₀ (hconn v₀ w)
+      rw [comm_elemSym_elemSkew u₀ v₀ w hne₀ hwu₀.symm hwv₀.symm] at hc; exact hc
+  have hsym_all : ∀ u v : Fin m, u ≠ v → DyadicLieSpan Gen (elemSym u v) := by
+    intro u v huv
+    by_cases huu₀ : u = u₀
+    · rw [huu₀] at huv; rw [huu₀]; exact hstep1 v huv.symm
+    · have h1 : DyadicLieSpan Gen (elemSym u u₀) := by rw [elemSym_symm]; exact hstep1 u huu₀
+      by_cases hvu₀ : v = u₀
+      · rw [hvu₀]; exact h1
+      · have hc := DyadicLieSpan.comm h1 (hconn u₀ v)
+        rw [comm_elemSym_elemSkew u u₀ v huu₀ huv hvu₀.symm] at hc; exact hc
+  refine ⟨fun u v huv => ?_, fun u v huv => ?_⟩
+  · have hsum := DyadicLieSpan.add (hsym_all u v huv) (hconn u v)
+    have h2e : matAdd (elemSym u v) (elemSkew u v) = matSmul 2 (elemE u v) := by
+      funext i j; dsimp only [matAdd, elemSym, elemSkew, matSub, matSmul]; omega
+    rw [h2e] at hsum; exact DyadicLieSpan.div2 hsum
+  · have hc := DyadicLieSpan.comm (hsym_all u v huv) (hconn u v)
+    rw [comm_elemSym_elemSkew_diag u v huv] at hc
+    have hpos : matSmul (-1) (matSmul (-2) (elemDiag u v)) = matSmul 2 (elemDiag u v) := by
+      funext i j; dsimp only [matSmul]; omega
+    have hc2 := DyadicLieSpan.smul (-1) hc
+    rw [hpos] at hc2; exact DyadicLieSpan.div2 hc2
+
+-- === [RANKJUMP-BLOCK 6 END] ===
