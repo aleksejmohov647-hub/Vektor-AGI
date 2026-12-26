@@ -1353,18 +1353,6 @@ theorem dyadic_reach_glue_succ (n : Nat) (hn : 2 ≤ n)
 
 -- === [RANKJUMP-BLOCK 21 END] ===
 
-M = matAdd (matSmul α (elemSym u₀ v₀)) Δ := by
-    funext i j; dsimp only [Δ, matAdd, matSub]; omega
-  rw [hM_decomp]
-  have hlin : matComm (matAdd (matSmul α (elemSym u₀ v₀)) Δ) (elemSkew u₀ v₀) =
-      matAdd (matComm (matSmul α (elemSym u₀ v₀)) (elemSkew u₀ v₀)) (matComm Δ (elemSkew u₀ v₀)) := by
-    dsimp only [matComm]; rw [matMul_add_left, matMul_add_right]
-    funext i j; dsimp only [matAdd, matSub]; omega
-  rw [hlin, hΔ_zero, matComm_smul_left_22, comm_elemSym_elemSkew_diag u₀ v₀ hne₀]
-  funext i j; dsimp only [matAdd, matSmul]; rw [Int.mul_assoc]; omega
-
--- === [RANKJUMP-BLOCK 22A END] ===
-
 -- === [RANKJUMP-BLOCK 22A START: Экстракция тора Картана из изолированного дефекта] ===
 
 private theorem matComm_elemSkew_zero_of_cross_zero {m : Nat} (Δ : Mat m) (u₀ v₀ : Fin m)
