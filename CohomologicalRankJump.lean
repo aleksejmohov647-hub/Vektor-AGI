@@ -879,11 +879,15 @@ theorem foldl_shift_upper (n : Nat) (hn : 2 ≤ n) (g : WorkIdx (n + 1) → Int)
     have heq : (⟨2 ^ n + k.val, hlt⟩ : WorkIdx (n + 1)) = embedUpper k := by
       apply Fin.ext; dsimp only [embedUpper]; omega
     dsimp only [f]
-    exact (congrArg (fun x => acc + g x) heq.symm).trans (congrArg (acc + ·) (dite_eq_left hlt)).symm
+    have hd : (if hk : 2 ^ n + k.val < workDim (n + 1) then g ⟨2 ^ n + k.val, hk⟩ else 0) =
+        g ⟨2 ^ n + k.val, hlt⟩ :=
+      dite_eq_left (c := 2 ^ n + k.val < workDim (n + 1))
+        (t := fun hk => g ⟨2 ^ n + k.val, hk⟩) (e := fun _ => (0 : Int)) hlt
+    exact (congrArg (fun x => acc + g x) heq.symm).trans (congrArg (acc + ·) hd.symm)
   rw [hL, hR, foldl_eq_natSumU (workDim (n + 1)) f,
       foldl_eq_natSumU (workDim n) (fun d => f (2 ^ n + d)), hdim]
   exact natSumU_split (2 ^ n) (workDim n) f (fun k hk => by
     have hlt : k < workDim (n + 1) := by omega
-    dsimp only [f]; rw [dite_eq_left hlt]; exact hz ⟨k, hlt⟩ (by omega))
+    dsimp only [f]; rw [dite_eq_left hlt]; exact hz ⟨k, hlt⟩ (by dsimp only; omega))
 
 -- === [RANKJUMP-BLOCK 15 END] ===
