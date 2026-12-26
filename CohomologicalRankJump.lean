@@ -1477,6 +1477,46 @@ private theorem elemSym_apply_endpoints {m : Nat} (u₀ v₀ : Fin m) (hne₀ : 
   · rw [ite_eq_right' (fun h : v₀ = u₀ ∧ u₀ = v₀ => hne₀ h.2),
         ite_eq_left' (⟨rfl, rfl⟩ : v₀ = v₀ ∧ u₀ = u₀)]; decide
 
+/-- Самодостаточная экстракция `elemSym u₀ v₀` из `poly_filter_elemDiag` и `cubic_filter_elemDiag` (Блок 20A). -/
+private theorem symRoot_of_filters_22 {m : Nat} {Gen : Mat m → Prop}
+    (M : Mat m) (hM : DyadicLieSpan Gen M)
+    (u₀ v₀ : Fin m) (hne₀ : u₀ ≠ v₀) (hH₀ : DyadicLieSpan Gen (elemDiag u₀ v₀))
+    (hMuv : M u₀ v₀ = 1) (hMvu : M v₀ u₀ = 1) :
+    DyadicLieSpan Gen (elemSym u₀ v₀) := by
+  have hc1 := DyadicLieSpan.comm hH₀ hM
+  have hc2 := DyadicLieSpan.comm hH₀ hc1
+  have hc3 := DyadicLieSpan.comm hH₀ hc2
+  have hq : DyadicLieSpan Gen (matAdd (matSmul (2 * M u₀ v₀) (elemE u₀ v₀)) (matSmul (6 * M v₀ u₀) (elemE v₀ u₀))) := by
+    rw [← poly_filter_elemDiag M u₀ v₀ hne₀]; exact DyadicLieSpan.add hc2 (DyadicLieSpan.smul (-1) hc1)
+  have hc_cub : DyadicLieSpan Gen (matAdd (matSmul (6 * M u₀ v₀) (elemE u₀ v₀)) (matSmul (-6 * M v₀ u₀) (elemE v₀ u₀))) := by
+    rw [← cubic_filter_elemDiag M u₀ v₀ hne₀]; exact DyadicLieSpan.add hc3 (DyadicLieSpan.smul (-1) hc1)
+  have hsum := DyadicLieSpan.add hq hc_cub
+  have h8 : matAdd (matAdd (matSmul (2 * M u₀ v₀) (elemE u₀ v₀)) (matSmul (6 * M v₀ u₀) (elemE v₀ u₀)))
+                   (matAdd (matSmul (6 * M u₀ v₀) (elemE u₀ v₀)) (matSmul (-6 * M v₀ u₀) (elemE v₀ u₀))) =
+            matSmul 2 (matSmul 2 (matSmul 2 (elemE u₀ v₀))) := by
+    funext i j; dsimp only [matAdd, matSmul, elemE]; rw [hMuv]
+    by_cases h1 : i = u₀ ∧ j = v₀
+    · rw [ite_eq_left' h1]; omega
+    · rw [ite_eq_right' h1]; omega
+  rw [h8] at hsum
+  have hEuv : DyadicLieSpan Gen (elemE u₀ v₀) := DyadicLieSpan.div2 (DyadicLieSpan.div2 (DyadicLieSpan.div2 hsum))
+  have hEvu_smul : DyadicLieSpan Gen (matSmul (6 * M v₀ u₀) (elemE v₀ u₀)) := by
+    have hsub := DyadicLieSpan.add hq (DyadicLieSpan.smul (-(2 * M u₀ v₀)) hEuv)
+    have h6 : matAdd (matAdd (matSmul (2 * M u₀ v₀) (elemE u₀ v₀)) (matSmul (6 * M v₀ u₀) (elemE v₀ u₀)))
+                     (matSmul (-(2 * M u₀ v₀)) (elemE u₀ v₀)) =
+              matSmul (6 * M v₀ u₀) (elemE v₀ u₀) := by
+      funext i j; dsimp only [matAdd, matSmul]; omega
+    rw [h6] at hsub; exact hsub
+  have hsym8 : DyadicLieSpan Gen (matSmul 2 (matSmul 2 (matSmul 2 (elemSym u₀ v₀)))) := by
+    have hcomb := DyadicLieSpan.add (DyadicLieSpan.smul 6 hEuv)
+      (DyadicLieSpan.add hEvu_smul (DyadicLieSpan.smul 2 hEuv))
+    have heq : matAdd (matSmul 6 (elemE u₀ v₀))
+                      (matAdd (matSmul (6 * M v₀ u₀) (elemE v₀ u₀)) (matSmul 2 (elemE u₀ v₀))) =
+               matSmul 2 (matSmul 2 (matSmul 2 (elemSym u₀ v₀))) := by
+      funext i j; dsimp only [matAdd, matSmul, elemSym]; rw [hMvu]; omega
+    rw [heq] at hcomb; exact hcomb
+  exact DyadicLieSpan.div2 (DyadicLieSpan.div2 (DyadicLieSpan.div2 hsym8))
+
 /-- Безусловный критерий Шевалле для изолированного дефекта `M` с единичным масштабом. -/
 theorem chevalley_from_isolated_defect {m : Nat} {Gen : Mat m → Prop}
     (hconn : ∀ u v : Fin m, DyadicSkewReach Gen u v)
@@ -1494,20 +1534,13 @@ theorem chevalley_from_isolated_defect {m : Nat} {Gen : Mat m → Prop}
   have hH₀ : DyadicLieSpan Gen (elemDiag u₀ v₀) := by
     have hc2 := DyadicLieSpan.smul (-1) hc
     rw [hpos] at hc2; exact DyadicLieSpan.div2 hc2
-  have hH₀' : DyadicLieSpan Gen (elemDiag v₀ u₀) := by
-    have hflip : matSmul (-1) (elemDiag u₀ v₀) = elemDiag v₀ u₀ := by
-      funext i j; dsimp only [matSmul, elemDiag, matSub]; omega
-    rw [← hflip]; exact DyadicLieSpan.smul (-1) hH₀
   have hend := elemSym_apply_endpoints u₀ v₀ hne₀
   have hMuv : M u₀ v₀ = 1 := by
     rw [hM_iso u₀ v₀ (Or.inl rfl)]; dsimp only [matSmul]; rw [hend.1]; omega
   have hMvu : M v₀ u₀ = 1 := by
     rw [hM_iso v₀ u₀ (Or.inr (Or.inl rfl))]; dsimp only [matSmul]; rw [hend.2]; omega
-  have hsym₀ : DyadicLieSpan Gen (elemSym u₀ v₀) :=
-    DyadicLieSpan.add
-      (extract_elemE_from_filters M hM u₀ v₀ hne₀ hH₀ hMuv)
-      (extract_elemE_from_filters M hM v₀ u₀ hne₀.symm hH₀' hMvu)
-  obtain ⟨hE, hH⟩ := cartan_full_expansion hconn u₀ v₀ hne₀ hsym₀
+  obtain ⟨hE, hH⟩ := cartan_full_expansion hconn u₀ v₀ hne₀
+    (symRoot_of_filters_22 M hM u₀ v₀ hne₀ hH₀ hMuv hMvu)
   exact ⟨hE, hH, fun X hX => trace_zero_of_dyadicLieSpan htrace hX⟩
 
 /-- Комбинатор индуктивного шага `n → n + 1` (при `n ≥ 4`): полный каскад `sl` и `su` для коцепи `T_{2,1}`. -/
