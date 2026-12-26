@@ -421,7 +421,7 @@ def slTwistCochain (n : Nat) : Cochain2 n :=
 private theorem shiftLeft_xor_ne_self (a x : Nat) : ((1 <<< a) ^^^ x) ≠ x := by
   intro h
   have h1 : ((1 <<< a) ^^^ x) ^^^ x = x ^^^ x := congrArg (· ^^^ x) h
-  rw [Nat.xor_assoc, Nat.xor_self, Nat.xor_zero, Nat.xor_self] at h1
+  rw [Nat.xor_assoc, Nat.xor_self, Nat.xor_zero] at h1
   rw [Nat.shiftLeft_eq, Nat.one_mul] at h1
   have hpos : 0 < 2 ^ a := Nat.two_pow_pos a
   omega
