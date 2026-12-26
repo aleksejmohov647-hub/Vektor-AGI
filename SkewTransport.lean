@@ -4052,7 +4052,6 @@ theorem sl4_reach_of_comm_neg {X M : Mat (workDim 4)}
   rw [hpos] at hc2
   exact hc2
 
-
 namespace CliffordOdd.SkewTransport
 
 -- === [TRANSPORT-BLOCK 7.10C-1a START: Остовное дерево базы n = 4 (часть 1)] ===
@@ -4161,16 +4160,16 @@ theorem sl4_sym_3_6 : DyadicLieSpan slGen4 (elemSym (wIdx4 3) (wIdx4 6)) := by
       sl4_sym_6_13 (dyadic_reach_symm sl4_reach_3_13)
   rw [elemSym_symm]; exact h6_3
 
+theorem sl4_reach_3_6 : DyadicSkewReach slGen4 (wIdx4 3) (wIdx4 6) :=
+  dyadic_reach_of_two_sym (by decide) (by decide) (by decide)
+    sl4_sym_3_6 sl4_sym_6_13
+
 theorem sl4_sym_3_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 3) (wIdx4 13)) :=
   dyadic_sym_transport_left (by decide) (by decide) (by decide)
-    sl4_sym_6_13 (dyadic_reach_symm sl4_reach_3_13)
+    sl4_sym_6_13 (dyadic_reach_symm sl4_reach_3_6)
 
 theorem sl4_sym_13_3 : DyadicLieSpan slGen4 (elemSym (wIdx4 13) (wIdx4 3)) := by
   rw [elemSym_symm]; exact sl4_sym_3_13
-
-theorem sl4_reach_3_6 : DyadicSkewReach slGen4 (wIdx4 3) (wIdx4 6) :=
-  dyadic_reach_of_two_sym (by decide) (by decide) (by decide)
-    sl4_sym_3_13 (by rw [elemSym_symm]; exact sl4_sym_6_13)
 
 theorem sl4_reach_6_13 : DyadicSkewReach slGen4 (wIdx4 6) (wIdx4 13) :=
   dyadic_reach_trans sl_gen4_nonempty (dyadic_reach_symm sl4_reach_3_6) sl4_reach_3_13
