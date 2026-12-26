@@ -4212,8 +4212,13 @@ theorem sl4_reach_11_6 : DyadicSkewReach slGen4 (wIdx4 11) (wIdx4 6) :=
   sl4_reach_of_sym sl4_sym_11_13 sl4_sym_13_6
 
 theorem sl4_reach_6_13 : DyadicSkewReach slGen4 (wIdx4 6) (wIdx4 13) := by
-  have h5_6 : DyadicLieSpan slGen4 (elemSym (wIdx4 5) (wIdx4 6)) :=
-    dyadic_sym_transport_left (by decide) (by decide) (by decide) sl4_sym_6_13 (dyadic_reach_symm sl4_reach_5_6)
+  have h5_6 : DyadicLieSpan slGen4 (elemSym (wIdx4 5) (wIdx4 6)) := by
+    have h5_13 := dyadic_sym_transport_left (a := wIdx4 6) (b := wIdx4 13) (c := wIdx4 5)
+      (by decide) (by decide) (by decide) sl4_sym_6_13 (dyadic_reach_symm sl4_reach_5_6)
+    exact dyadic_sym_transport (a := wIdx4 5) (b := wIdx4 13) (c := wIdx4 6)
+      (by decide) (by decide) (by decide) h5_13
+      (dyadic_reach_of_two_sym (by decide) (by decide) (by decide)
+        (by rw [elemSym_symm]; exact h5_13) sl4_sym_13_6)
   exact dyadic_reach_symm
     (dyadic_reach_of_sym_L_pole_same (slTwistCochainGe4 4) 3 (wIdx4 5) (wIdx4 6) (wIdx4 13) 1 (Or.inl rfl)
       h5_6 (by decide) (by decide) (by decide) (by decide))
