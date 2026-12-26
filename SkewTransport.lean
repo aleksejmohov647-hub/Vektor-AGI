@@ -3861,7 +3861,7 @@ theorem slTwistCochainGe4_upper_to_n {n : Nat} (hn : 4 ≤ n) (x y : Nat)
     (hx : x < 2 ^ n) (_hy : y < 2 ^ n) :
     slTwistCochainGe4 (n + 1) ⟨x, Nat.lt_trans hx (two_pow_lt_two_pow_succ n)⟩
       ⟨y + 2 ^ n, by
-        have hpos : 0 < 2 ^ n := Nat.pow_pos (by decide : 0 < 2)
+        have : 0 < 2 ^ n := Nat.pow_pos (by decide : 0 < 2)
         rw [Nat.pow_succ]; omega⟩ =
     slTwistCochainGe4 n ⟨x, hx⟩ ⟨y, _hy⟩ := by
   dsimp only [slTwistCochainGe4]
@@ -3884,7 +3884,7 @@ private theorem slTwistCochainGe4_first_upper {n : Nat} (hn : 1 ≤ n) (x y : Na
     (hx : x < 2 ^ n) (hy : y < 2 ^ n) :
     slTwistCochainGe4 (n + 1)
       ⟨x + 2 ^ n, by
-        have hpos : 0 < 2 ^ n := Nat.pow_pos (by decide : 0 < 2)
+        have : 0 < 2 ^ n := Nat.pow_pos (by decide : 0 < 2)
         rw [Nat.pow_succ]; omega⟩
       ⟨y, Nat.lt_trans hy (two_pow_lt_two_pow_succ n)⟩ =
     slTwistCochainGe4 n ⟨x, hx⟩ ⟨y, hy⟩ := by
@@ -3900,7 +3900,6 @@ theorem sl_compressedL_lower_eq {n : Nat} (a : Fin n) (i j : WorkIdx n) :
       compressedL (slTwistCochainGe4 n) a i j := by
   intro a'
   dsimp only [compressedL, embedLower, slTwistCochainGe4, a']
-  rfl
 
 theorem sl_compressedR_lower_eq {n : Nat} (b : Fin n) (i j : WorkIdx n) :
     let b' : Fin (n + 1) := ⟨b.val, Nat.lt_succ_of_lt b.isLt⟩
@@ -3908,7 +3907,6 @@ theorem sl_compressedR_lower_eq {n : Nat} (b : Fin n) (i j : WorkIdx n) :
       compressedR (slTwistCochainGe4 n) b i j := by
   intro b'
   dsimp only [compressedR, embedLower, slTwistCochainGe4, b']
-  rfl
 
 theorem sl_compressedL_upper_eq {n : Nat} (hn : 4 ≤ n) (a : Fin n) (i j : WorkIdx n) :
     let a' : Fin (n + 1) := ⟨a.val, Nat.lt_succ_of_lt a.isLt⟩
@@ -3916,7 +3914,7 @@ theorem sl_compressedL_upper_eq {n : Nat} (hn : 4 ≤ n) (a : Fin n) (i j : Work
       compressedL (slTwistCochainGe4 n) a i j := by
   intro a'
   dsimp only [compressedL, embedUpper]
-  have hpos : 0 < 2 ^ n := Nat.pow_pos (by decide : 0 < 2)
+  have : 0 < 2 ^ n := Nat.pow_pos (by decide : 0 < 2)
   have hj : j.val + 1 < 2 ^ n := by have h := j.isLt; dsimp only [workDim] at h; omega
   have hea : 1 <<< a.val < 2 ^ n := shiftLeft_lt_two_pow_of_lt a.isLt
   have hadd : j.val + 2 ^ n + 1 = (j.val + 1) + 2 ^ n := by omega
@@ -3945,7 +3943,7 @@ theorem sl_compressedR_upper_eq {n : Nat} (_hn : 4 ≤ n) (b : Fin n) (i j : Wor
       compressedR (slTwistCochainGe4 n) b i j := by
   intro b'
   dsimp only [compressedR, embedUpper]
-  have hpos : 0 < 2 ^ n := Nat.pow_pos (by decide : 0 < 2)
+  have : 0 < 2 ^ n := Nat.pow_pos (by decide : 0 < 2)
   have hj : j.val + 1 < 2 ^ n := by have h := j.isLt; dsimp only [workDim] at h; omega
   have heb : 1 <<< b.val < 2 ^ n := shiftLeft_lt_two_pow_of_lt b.isLt
   have hadd : j.val + 2 ^ n + 1 = (j.val + 1) + 2 ^ n := by omega
@@ -3971,6 +3969,3 @@ theorem sl_compressedR_upper_eq {n : Nat} (_hn : 4 ≤ n) (b : Fin n) (i j : Wor
 -- === [TRANSPORT-BLOCK 7.10A-1 END] ===
 
 end CliffordOdd.SkewTransport
-
-
-
