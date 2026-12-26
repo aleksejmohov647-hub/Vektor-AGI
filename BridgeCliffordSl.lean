@@ -1325,4 +1325,138 @@ private theorem elemSkew13_lt7_eq_n4 (n : Nat) (hn : 4 ≤ n)
   dsimp only [elemSkew, matSub, elemE, u, v, u4, v4, i4, j4]
   simp only [Fin.ext_iff]
 
--- === [BRIDGE-BLOCK 6A END] ===
+-- ===  ===
+-- === [BRIDGE-BLOCK 6B START: Единичный корень c = 1 и диадический базис Шевалле sl(2^n - 2)] ===
+
+private def R2_sl_7 : Mat7 := fun p q =>
+  compressedR (slTwistCochain 4) 2 ⟨p.val, by dsimp [workDim]; omega⟩ ⟨q.val, by dsimp [workDim]; omega⟩
+
+private def S13_7 : Mat7 := fun p q =>
+  elemSkew (⟨1, by decide⟩ : WorkIdx 4) ⟨3, by decide⟩
+    ⟨p.val, by dsimp [workDim]; omega⟩ ⟨q.val, by dsimp [workDim]; omega⟩
+
+private theorem witness_R2_S13_7 :
+    ∀ a b : Fin 7, matComm7 R2_sl_7 S13_7 a b =
+      (if a = ⟨5, by decide⟩ ∧ b = ⟨3, by decide⟩ then (1 : Int) else 0) +
+      (if a = ⟨3, by decide⟩ ∧ b = ⟨5, by decide⟩ then (1 : Int) else 0) := by
+  intro a b; revert a b; decide
+
+/-- **Универсальное тождество единичного симметрического корня для всех `n ≥ 4`:**
+    `[R_2^{(F_sl)}, elemSkew 1 3] = 1 • elemSym 5 3` без множителя 3. -/
+theorem comm_R2_elemSkew13_eq_elemSym53 (n : Nat) (hn : 4 ≤ n) :
+    let hpow : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 0 < 2) hn
+    let e2 : Fin n := ⟨2, by omega⟩
+    let i1 : WorkIdx n := ⟨1, by dsimp [workDim]; omega⟩
+    let i3 : WorkIdx n := ⟨3, by dsimp [workDim]; omega⟩
+    let i5 : WorkIdx n := ⟨5, by dsimp [workDim]; omega⟩
+    matComm (compressedR (slTwistCochain n) e2) (elemSkew i1 i3) =
+      matSmul 1 (elemSym i5 i3) := by
+  intro hpow e2 i1 i3 i5
+  have hR2_bit3 : ∀ p q : WorkIdx n, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 →
+      compressedR (slTwistCochain n) e2 p q = 0 :=
+    slTwist_bit3_eq n e2 (by dsimp [e2]; decide)
+  have hS13_bit3 : ∀ p q : WorkIdx n, (p.val + 1) >>> 3 ≠ (q.val + 1) >>> 3 →
+      elemSkew i1 i3 p q = 0 := by
+    intro p q hneq
+    dsimp only [elemSkew, matSub, elemE]
+    by_cases h1 : p = i1 ∧ q = i3
+    · exfalso; apply hneq; rw [h1.1, h1.2]; dsimp [i1, i3]; decide
+    · by_cases h2 : p = i3 ∧ q = i1
+      · exfalso; apply hneq; rw [h2.1, h2.2]; dsimp [i1, i3]; decide
+      · rw [ite_eq_right h1, ite_eq_right h2, Int.sub_self]
+  funext p q
+  by_cases hp7 : p.val < 7
+  · by_cases hq7 : q.val < 7
+    · have hR2_4_bit3 : ∀ a b : WorkIdx 4, (a.val + 1) >>> 3 ≠ (b.val + 1) >>> 3 →
+          compressedR (slTwistCochain 4) 2 a b = 0 :=
+        slTwist_bit3_eq 4 2 (by decide)
+      have hS13_4_bit3 : ∀ a b : WorkIdx 4, (a.val + 1) >>> 3 ≠ (b.val + 1) >>> 3 →
+          elemSkew (⟨1, by decide⟩ : WorkIdx 4) ⟨3, by decide⟩ a b = 0 := by
+        intro a b hneq
+        dsimp only [elemSkew, matSub, elemE]
+        by_cases h1 : a = ⟨1, by decide⟩ ∧ b = ⟨3, by decide⟩
+        · exfalso; apply hneq; rw [h1.1, h1.2]; decide
+        · by_cases h2 : a = ⟨3, by decide⟩ ∧ b = ⟨1, by decide⟩
+          · exfalso; apply hneq; rw [h2.1, h2.2]; decide
+          · rw [ite_eq_right h1, ite_eq_right h2, Int.sub_self]
+      rw [matComm_lt7_eq_n4 n hn
+            (compressedR (slTwistCochain n) e2) (elemSkew i1 i3)
+            (compressedR (slTwistCochain 4) 2) (elemSkew ⟨1, by decide⟩ ⟨3, by decide⟩)
+            hR2_bit3 hS13_bit3 hR2_4_bit3 hS13_4_bit3
+            (fun a b ha hb => slTwist_lt7_eq_n4 n hn e2 (by dsimp [e2]; decide) a b ha hb)
+            (fun a b ha hb => elemSkew13_lt7_eq_n4 n hn a b ha hb)
+            p q hp7 hq7,
+          matComm_n4_lt7_eq_matComm7 _ _ hR2_4_bit3 hS13_4_bit3 ⟨p.val, hp7⟩ ⟨q.val, hq7⟩,
+          witness_R2_S13_7 ⟨p.val, hp7⟩ ⟨q.val, hq7⟩]
+      dsimp only [matSmul, elemSym, matAdd, elemE, i5, i3]
+      simp only [Fin.ext_iff]
+      by_cases hp5 : p.val = 5 <;> by_cases hp3 : p.val = 3 <;>
+        by_cases hq5 : q.val = 5 <;> by_cases hq3 : q.val = 3 <;> simp_all
+    · have hcomm0 : matComm (compressedR (slTwistCochain n) e2) (elemSkew i1 i3) p q = 0 :=
+        matComm_preserves_bit3_block _ _ hR2_bit3 hS13_bit3 p q
+          (shiftRight3_neq_of_lt7_ge7 p.val q.val hp7 hq7)
+      rw [hcomm0]
+      dsimp only [matSmul, elemSym, matAdd, elemE]
+      have hq3 : q ≠ i3 := fun h =>
+        hq7 (by have hv := congrArg Fin.val h; dsimp [i3] at hv; omega)
+      have hq5 : q ≠ i5 := fun h =>
+        hq7 (by have hv := congrArg Fin.val h; dsimp [i5] at hv; omega)
+      rw [ite_eq_right (fun h => hq3 h.2), ite_eq_right (fun h => hq5 h.2), Int.add_zero, Int.mul_zero]
+  · have hp3 : p ≠ i3 := fun h =>
+      hp7 (by have hv := congrArg Fin.val h; dsimp [i3] at hv; omega)
+    have hp5 : p ≠ i5 := fun h =>
+      hp7 (by have hv := congrArg Fin.val h; dsimp [i5] at hv; omega)
+    have hrhs0 : matSmul 1 (elemSym i5 i3) p q = 0 := by
+      dsimp only [matSmul, elemSym, matAdd, elemE]
+      rw [ite_eq_right (fun h => hp5 h.1), ite_eq_right (fun h => hp3 h.1), Int.add_zero, Int.mul_zero]
+    rw [hrhs0]
+    by_cases hq7 : q.val < 7
+    · exact matComm_preserves_bit3_block _ _ hR2_bit3 hS13_bit3 p q
+        (fun h => shiftRight3_neq_of_lt7_ge7 q.val p.val hq7 hp7 h.symm)
+    · dsimp only [matComm, matSub]
+      have hm1 : matMul (compressedR (slTwistCochain n) e2) (elemSkew i1 i3) p q = 0 := by
+        dsimp only [matMul]
+        apply foldl_zero; intro _
+        have hq1 : q ≠ i1 := fun h => hq7 (by have hv := congrArg Fin.val h; dsimp [i1] at hv; omega)
+        have hq3 : q ≠ i3 := fun h => hq7 (by have hv := congrArg Fin.val h; dsimp [i3] at hv; omega)
+        dsimp only [elemSkew, matSub, elemE]
+        rw [ite_eq_right (fun h => hq3 h.2), ite_eq_right (fun h => hq1 h.2), Int.sub_self, Int.mul_zero]
+      have hm2 : matMul (elemSkew i1 i3) (compressedR (slTwistCochain n) e2) p q = 0 := by
+        dsimp only [matMul]
+        apply foldl_zero; intro _
+        have hp1 : p ≠ i1 := fun h => hp7 (by have hv := congrArg Fin.val h; dsimp [i1] at hv; omega)
+        have hp3 : p ≠ i3 := fun h => hp7 (by have hv := congrArg Fin.val h; dsimp [i3] at hv; omega)
+        dsimp only [elemSkew, matSub, elemE]
+        rw [ite_eq_right (fun h => hp1 h.1), ite_eq_right (fun h => hp3 h.1), Int.sub_self, Int.zero_mul]
+      rw [hm1, hm2, Int.sub_self]
+
+/-- **Финальный сертификат диадического базиса Шевалле `sl(2^n - 2)` над `ℤ[1/2]` (`n ≥ 4`):**
+    при наличии транспортного слоя `HasFullSkewTransport n (slTwistCochain n)`
+    алгебра Ли `CliffordLieAlg n (slTwistCochain n)` порождает:
+    1. Все корневые единицы `2 • elemE x y` (`= 1 • E_{x,y}` над `ℤ[1/2]`, без множителя 3);
+    2. Все картановские диагонали `2 • elemCartan y x`;
+    3. Имеет строго нулевой след (`⊆ sl(2^n - 2)`). -/
+theorem slTwist_generates_dyadic_chevalley_basis_for_all_n_ge_4 (n : Nat) (hn : 4 ≤ n)
+    (htrans : HasFullSkewTransport n (slTwistCochain n)) :
+    (∀ x y : WorkIdx n, x ≠ y → CliffordLieAlg n (slTwistCochain n) (matSmul 2 (elemE x y))) ∧
+    (∀ x y : WorkIdx n, x ≠ y → CliffordLieAlg n (slTwistCochain n) (matSmul 2 (elemCartan y x))) ∧
+    (∀ X : WorkMat n, CliffordLieAlg n (slTwistCochain n) X → matTrace X = 0) := by
+  have hpow : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 0 < 2) hn
+  let e2 : Fin n := ⟨2, by omega⟩
+  let i1 : WorkIdx n := ⟨1, by dsimp [workDim]; omega⟩
+  let i3 : WorkIdx n := ⟨3, by dsimp [workDim]; omega⟩
+  let i5 : WorkIdx n := ⟨5, by dsimp [workDim]; omega⟩
+  have hroot : CliffordLieAlg n (slTwistCochain n) (matSmul 1 (elemSym i5 i3)) := by
+    have hc := CliffordLieAlg.comm
+      (CliffordLieAlg.of_gen (CliffordGen.right e2))
+      (htrans i1 i3)
+    rw [comm_R2_elemSkew13_eq_elemSym53 n hn] at hc
+    exact hc
+  have hne53 : i5 ≠ i3 := fun h => by
+    have hv := congrArg Fin.val h; dsimp [i5, i3] at hv; omega
+  have hbasis := clifford_chevalley_basis_from_root htrans 1 i5 i3 hne53 hroot
+  have h2_1 : (2 : Int) * 1 = 2 := rfl
+  rw [h2_1] at hbasis
+  exact ⟨hbasis.1, hbasis.2, fun X hX => trace_zero_of_cliffordLieAlg hX⟩
+
+-- === [BRIDGE-BLOCK 6B END] ===
