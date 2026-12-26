@@ -1129,7 +1129,7 @@ theorem matComm_elemDiag_elemE {m : Nat} (u v : Fin m) (huv : u ≠ v) :
   funext i j; dsimp only [matSub, matSmul]; omega
 
 -- === [RANKJUMP-BLOCK 19A END] ===
--- === [RANKJUMP-BLOCK 19B START: Фильтрация матрицы M двойным коммутатором с H_{u,v}] ===
+-- === [RANKJUMP-BLOCK 19B START: Точная весовая формула двойного коммутатора с H_{u,v}] ===
 
 private theorem matComm_elemDiag_apply {m : Nat} (u v : Fin m) (X : Mat m) (i j : Fin m) :
     matComm (elemDiag u v) X i j =
@@ -1147,40 +1147,34 @@ private theorem ite_eq_right' {α : Type} {c : Prop} [h : Decidable c] (hc : ¬c
     @ite α c h t e = e := by
   cases h with | isFalse _ => rfl | isTrue hp => exact absurd hp hc
 
-theorem double_comm_elemDiag_filter {m : Nat} (M : Mat m) (u v : Fin m) (huv : u ≠ v) :
-    matComm (elemDiag u v) (matComm (elemDiag u v) M) =
-      matAdd (matSmul (4 * M u v) (elemE u v)) (matSmul (4 * M v u) (elemE v u)) := by
-  funext i j; rw [matComm_elemDiag_apply, matComm_elemDiag_apply, matComm_elemDiag_apply,
-                    matComm_elemDiag_apply, matComm_elemDiag_apply]
-  dsimp only [matAdd, matSmul, elemE]
-  repeat (rw [ite_eq_left' (rfl : u = u)])
-  repeat (rw [ite_eq_left' (rfl : v = v)])
-  repeat (rw [ite_eq_right' huv])
-  repeat (rw [ite_eq_right' huv.symm])
-  by_cases hiu : i = u
-  · have hiv : i ≠ v := fun h => huv (hiu.symm.trans h)
-    repeat (rw [ite_eq_left' hiu]); repeat (rw [ite_eq_right' hiv])
-    by_cases hju : j = u
-    · have hjv : j ≠ v := fun h => huv (hju.symm.trans h)
-      repeat (rw [ite_eq_left' hju]); repeat (rw [ite_eq_right' hjv])
-      rw [ite_eq_right' (fun h : i = u ∧ j = v => hjv h.2), ite_eq_right' (fun h : i = v ∧ j = u => hiv h.1), hiu, hju]; omega
-    · by_cases hjv : j = v
-      · repeat (rw [ite_eq_right' hju]); repeat (rw [ite_eq_left' hjv])
-        rw [ite_eq_left' ⟨hiu, hjv⟩, ite_eq_right' (fun h : i = v ∧ j = u => hiv h.1), hiu, hjv]; omega
-      · repeat (rw [ite_eq_right' hju]); repeat (rw [ite_eq_right' hjv])
-        rw [ite_eq_right' (fun h : i = u ∧ j = v => hjv h.2), ite_eq_right' (fun h : i = v ∧ j = u => hiv h.1)]; omega
-  · by_cases hiv : i = v
-    · repeat (rw [ite_eq_right' hiu]); repeat (rw [ite_eq_left' hiv])
-      by_cases hju : j = u
-      · have hjv : j ≠ v := fun h => huv (hju.symm.trans h)
-        repeat (rw [ite_eq_left' hju]); repeat (rw [ite_eq_right' hjv])
-        rw [ite_eq_right' (fun h : i = u ∧ j = v => hiu h.1), ite_eq_left' ⟨hiv, hju⟩, hiv, hju]; omega
-      · by_cases hjv : j = v
-        · repeat (rw [ite_eq_right' hju]); repeat (rw [ite_eq_left' hjv])
-          rw [ite_eq_right' (fun h : i = u ∧ j = v => hiu h.1), ite_eq_right' (fun h : i = v ∧ j = u => hju h.2), hiv, hjv]; omega
-        · repeat (rw [ite_eq_right' hju]); repeat (rw [ite_eq_right' hjv])
-          rw [ite_eq_right' (fun h : i = u ∧ j = v => hiu h.1), ite_eq_right' (fun h : i = v ∧ j = u => hju h.2)]; omega
-    · repeat (rw [ite_eq_right' hiu]); repeat (rw [ite_eq_right' hiv])
-      rw [ite_eq_right' (fun h : i = u ∧ j = v => hiu h.1), ite_eq_right' (fun h : i = v ∧ j = u => hiv h.1)]; omega
+def diagWeight {m : Nat} (u v i j : Fin m) : Int :=
+  ((if i = u then 1 else 0) - (if i = v then 1 else 0)) -
+  ((if j = u then 1 else 0) - (if j = v then 1 else 0))
+
+theorem matComm_elemDiag_eq_diagWeight {m : Nat} (u v : Fin m) (X : Mat m) (i j : Fin m) :
+    matComm (elemDiag u v) X i j = diagWeight u v i j * X i j := by
+  have h1 : (if i = u then X u j else 0) = (if i = u then (1 : Int) else 0) * X i j := by
+    by_cases h : i = u
+    · rw [ite_eq_left' h, ite_eq_left' h, h, Int.one_mul]
+    · rw [ite_eq_right' h, ite_eq_right' h, Int.zero_mul]
+  have h2 : (if i = v then X v j else 0) = (if i = v then (1 : Int) else 0) * X i j := by
+    by_cases h : i = v
+    · rw [ite_eq_left' h, ite_eq_left' h, h, Int.one_mul]
+    · rw [ite_eq_right' h, ite_eq_right' h, Int.zero_mul]
+  have h3 : (if j = u then X i u else 0) = (if j = u then (1 : Int) else 0) * X i j := by
+    by_cases h : j = u
+    · rw [ite_eq_left' h, ite_eq_left' h, h, Int.one_mul]
+    · rw [ite_eq_right' h, ite_eq_right' h, Int.zero_mul]
+  have h4 : (if j = v then X i v else 0) = (if j = v then (1 : Int) else 0) * X i j := by
+    by_cases h : j = v
+    · rw [ite_eq_left' h, ite_eq_left' h, h, Int.one_mul]
+    · rw [ite_eq_right' h, ite_eq_right' h, Int.zero_mul]
+  rw [matComm_elemDiag_apply, h1, h2, h3, h4]
+  dsimp only [diagWeight]; rw [Int.sub_mul, Int.sub_mul, Int.sub_mul]
+
+theorem double_comm_elemDiag_apply {m : Nat} (M : Mat m) (u v i j : Fin m) :
+    matComm (elemDiag u v) (matComm (elemDiag u v) M) i j =
+      diagWeight u v i j * (diagWeight u v i j * M i j) := by
+  rw [matComm_elemDiag_eq_diagWeight, matComm_elemDiag_eq_diagWeight]
 
 -- === [RANKJUMP-BLOCK 19B END] ===
