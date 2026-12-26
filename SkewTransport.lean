@@ -4180,4 +4180,54 @@ theorem sl4_reach_1_8 : DyadicSkewReach slGen4 (wIdx4 1) (wIdx4 8) :=
 theorem sl4_reach_0_12 : DyadicSkewReach slGen4 (wIdx4 0) (wIdx4 12) :=
   sl4_skewReach_of_span (sl4_unit_comm_span (slL4_in_span 1) sl4_sym_2_12)
 
--- === [TRANSPORT-BLOCK 7.10C-2b END] ===
+
+-- === [TRANSPORT-BLOCK 7.10C-3 START: Полная связность базы n = 4 (sl4_reach_all) и базис Шевалле] ===
+
+theorem sl4_sym_1_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 1) (wIdx4 13)) :=
+  sl4_neg_comm_span (slL4_in_span 0) sl4_sym_2_13
+
+theorem sl4_reach_11_13 : DyadicSkewReach slGen4 (wIdx4 11) (wIdx4 13) :=
+  dyadic_reach_of_two_sym (by decide) (by decide) (by decide)
+    (by rw [elemSym_symm]; exact sl4_sym_1_11) sl4_sym_1_13
+
+theorem sl4_reach_9_13 : DyadicSkewReach slGen4 (wIdx4 9) (wIdx4 13) :=
+  dyadic_reach_of_two_sym (by decide) (by decide) (by decide)
+    (by rw [elemSym_symm]; exact sl4_sym_3_9) sl4_sym_9_13
+
+theorem sl4_reach_6_13 : DyadicSkewReach slGen4 (wIdx4 6) (wIdx4 13) :=
+  dyadic_reach_of_two_sym (by decide) (by decide) (by decide)
+    (dyadic_sym_transport (a := wIdx4 6) (b := wIdx4 13) (c := wIdx4 1)
+      (by decide) (by decide) (by decide) sl4_sym_6_13 (dyadic_reach_symm sl4_reach_1_13))
+    sl4_sym_1_13
+
+theorem sl4_to_root13 (x : WorkIdx 4) : DyadicSkewReach slGen4 x (wIdx4 13) := by
+  rcases x with ⟨k, hk⟩
+  have hk14 : k < 14 := hk
+  match k with
+  | 0 => exact dyadic_reach_trans sl_gen4_nonempty sl4_reach_0_12
+      (dyadic_reach_trans sl_gen4_nonempty (dyadic_reach_symm sl4_reach_11_12) sl4_reach_11_13)
+  | 1 => exact sl4_reach_1_13
+  | 2 => exact sl4_reach_2_13
+  | 3 => exact sl4_reach_3_13
+  | 4 => exact sl4_reach_4_13
+  | 5 => exact dyadic_reach_trans sl_gen4_nonempty sl4_reach_5_6 sl4_reach_6_13
+  | 6 => exact sl4_reach_6_13
+  | 7 => exact dyadic_reach_trans sl_gen4_nonempty (dyadic_reach_symm sl4_reach_1_7) sl4_reach_1_13
+  | 8 => exact dyadic_reach_trans sl_gen4_nonempty (dyadic_reach_symm sl4_reach_1_8) sl4_reach_1_13
+  | 9 => exact sl4_reach_9_13
+  | 10 => exact dyadic_reach_trans sl_gen4_nonempty (dyadic_reach_symm sl4_reach_9_10) sl4_reach_9_13
+  | 11 => exact sl4_reach_11_13
+  | 12 => exact dyadic_reach_trans sl_gen4_nonempty (dyadic_reach_symm sl4_reach_11_12) sl4_reach_11_13
+  | 13 => exact dyadic_reach_refl sl_gen4_nonempty (wIdx4 13)
+  | n + 14 => omega
+
+theorem sl4_reach_all (x y : WorkIdx 4) : DyadicSkewReach slGen4 x y :=
+  dyadic_reach_trans sl_gen4_nonempty (sl4_to_root13 x) (dyadic_reach_symm (sl4_to_root13 y))
+
+theorem sl4_full_chevalley :
+    (∀ u v : WorkIdx 4, u ≠ v → DyadicLieSpan slGen4 (elemSym u v)) ∧
+    (∀ u v : WorkIdx 4, u ≠ v → DyadicLieSpan slGen4 (elemDiag u v)) ∧
+    (∀ u v : WorkIdx 4, u ≠ v → DyadicLieSpan slGen4 (elemE u v)) :=
+  cartan_full_expansion sl4_reach_all (wIdx4 6) (wIdx4 13) (by decide) sl4_sym_6_13
+
+-- === [TRANSPORT-BLOCK 7.10C-3 END] ===
