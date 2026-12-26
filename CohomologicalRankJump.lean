@@ -511,3 +511,63 @@ theorem xor_add_two_pow_of_lt {a n y : Nat} (ha : a < n) (hy : y < 2 ^ n) :
   rw [add_two_pow_eq_xor hy, add_two_pow_eq_xor hxor_lt, Nat.xor_assoc]
 
 -- === [RANKJUMP-BLOCK 9 END] ===
+-- === [RANKJUMP-BLOCK 10 START: Редукция коцепи Фазы III на полукубах W_{n+1}] ===
+
+private theorem shiftRight_add_two_pow_of_lt {s n : Nat} (hs : s < n) (y : Nat) :
+    (y + 2 ^ n) >>> s = (y >>> s) + 2 ^ (n - s) := by
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_lt hs
+  have hsub : n - s = d + 1 := by omega
+  have hmul : 2 ^ n = 2 ^ s * 2 ^ (d + 1) := by rw [hd, Nat.add_assoc, Nat.pow_add]
+  rw [Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow, hsub, Nat.add_comm y (2 ^ n),
+      hmul, Nat.mul_add_div (Nat.two_pow_pos s), Nat.add_comm]
+
+private theorem and_one_add_two_pow_succ (z d : Nat) :
+    (z + 2 ^ (d + 1)) &&& 1 = z &&& 1 := by
+  apply Nat.eq_of_testBit_eq; intro k; rw [Nat.testBit_and, Nat.testBit_and]
+  cases k with
+  | zero =>
+    rw [Nat.testBit_zero, Nat.testBit_zero]
+    have h1 : decide ((1 : Nat) % 2 = 1) = true := by decide
+    rw [h1, Bool.and_true, Bool.and_true, Nat.add_comm z (2 ^ (d + 1)), Nat.pow_succ,
+        Nat.mul_comm (2 ^ d) 2, Nat.mul_add_mod_self_left 2 (2 ^ d) z]
+  | succ m =>
+    have hlt : 1 < 2 ^ (m + 1) := Nat.lt_of_lt_of_le (by decide : 1 < 2)
+      (Nat.pow_le_pow_right (by decide : 1 ≤ 2) (by omega : 1 ≤ m + 1))
+    have h1 : (1 : Nat).testBit (m + 1) = false := by
+      rw [Nat.testBit_eq_decide_div_mod_eq, Nat.div_eq_of_lt hlt]; rfl
+    rw [h1, Bool.and_false, Bool.and_false]
+
+theorem slTwistCochain_upper_right {n : Nat} (hn : 4 ≤ n) (x y : Nat)
+    (hx : x < 2 ^ n) (hy : y < 2 ^ n) :
+    slTwistCochain (n + 1) ⟨x, by have := Nat.two_pow_pos n; rw [Nat.pow_succ]; omega⟩
+      ⟨y + 2 ^ n, by have := Nat.two_pow_pos n; rw [Nat.pow_succ]; omega⟩ =
+    slTwistCochain n ⟨x, hx⟩ ⟨y, hy⟩ := by
+  dsimp only [slTwistCochain]
+  have hn1 : 1 < n := by omega
+  have hn2 : 2 < n := by omega
+  have hb0 : (y + 2 ^ n) &&& 1 = y &&& 1 := by
+    have hsub0 : n = (n - 1) + 1 := by omega
+    rw [hsub0]; exact and_one_add_two_pow_succ y (n - 1)
+  have hb1 : ((y + 2 ^ n) >>> 1) &&& 1 = (y >>> 1) &&& 1 := by
+    rw [shiftRight_add_two_pow_of_lt hn1 y]
+    have hsub1 : n - 1 = (n - 2) + 1 := by omega
+    rw [hsub1]; exact and_one_add_two_pow_succ (y >>> 1) (n - 2)
+  have hb2 : ((y + 2 ^ n) >>> 2) &&& 1 = (y >>> 2) &&& 1 := by
+    rw [shiftRight_add_two_pow_of_lt hn2 y]
+    have hsub2 : n - 2 = (n - 3) + 1 := by omega
+    rw [hsub2]; exact and_one_add_two_pow_succ (y >>> 2) (n - 3)
+  rw [hb0, hb1, hb2]
+
+theorem slTwistCochain_upper_left {n : Nat} (hn : 1 ≤ n) (x y : Nat)
+    (hx : x < 2 ^ n) (hy : y < 2 ^ n) :
+    slTwistCochain (n + 1)
+      ⟨x + 2 ^ n, by have := Nat.two_pow_pos n; rw [Nat.pow_succ]; omega⟩
+      ⟨y, by have := Nat.two_pow_pos n; rw [Nat.pow_succ]; omega⟩ =
+    slTwistCochain n ⟨x, hx⟩ ⟨y, hy⟩ := by
+  dsimp only [slTwistCochain]
+  have hsub : n = (n - 1) + 1 := by omega
+  have hb0 : (x + 2 ^ n) &&& 1 = x &&& 1 := by
+    rw [hsub]; exact and_one_add_two_pow_succ x (n - 1)
+  rw [hb0]
+
+-- === [RANKJUMP-BLOCK 10 END] ===
