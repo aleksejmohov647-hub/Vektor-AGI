@@ -974,4 +974,38 @@ private theorem compressedL_sl_quad_UU (n : Nat) (hn : 4 ≤ n) (a : Fin n) (p q
       (sl_compressedL_upper_eq hn a p0 q0))
 
 -- === [RANKJUMP-BLOCK 17A END] ===
+-- === [RANKJUMP-BLOCK 17B START: Внедиагональные квадранты L_a^{(n+1)}] ===
+
+private theorem compressedL_sl_quad_off (n : Nat) (hn : 4 ≤ n) (a : Fin n) (p q : WorkIdx (n + 1))
+    (h1 : p.val < 2 ^ n - 2 → ¬(q.val < 2 ^ n - 2)) (h2 : 2 ^ n ≤ p.val → ¬(2 ^ n ≤ q.val))
+    (hp_ne1 : p.val ≠ 2 ^ n - 2) (hp_ne2 : p.val ≠ 2 ^ n - 1)
+    (hq_ne1 : q.val ≠ 2 ^ n - 2) (hq_ne2 : q.val ≠ 2 ^ n - 1) :
+    let a' : Fin (n + 1) := ⟨a.val, Nat.lt_succ_of_lt a.isLt⟩
+    compressedL (slTwistCochain (n + 1)) a' p q =
+      matAdd (liftLower (compressedL (slTwistCochain n) a)) (liftUpper (compressedL (slTwistCochain n) a)) p q := by
+  intro a'; have ha : 1 <<< a.val < 2 ^ n := (basisCubeIdx a).isLt
+  have : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+  have hRHS : matAdd (liftLower (compressedL (slTwistCochain n) a)) (liftUpper (compressedL (slTwistCochain n) a)) p q = 0 := by
+    dsimp only [matAdd, liftLower, liftUpper]
+    by_cases hp_l : p.val < workDim n
+    · have : p.val < 2 ^ n - 2 := hp_l
+      have hnot_ql : ¬(q.val < workDim n) := by exact h1 this
+      rw [dite_eq_left hp_l, dite_eq_right hnot_ql, dite_eq_right (by omega : ¬(2 ^ n ≤ p.val)), Int.add_zero]
+    · rw [dite_eq_right hp_l]; by_cases hp_u : 2 ^ n ≤ p.val
+      · rw [dite_eq_left hp_u, dite_eq_right (h2 hp_u), Int.zero_add]
+      · rw [dite_eq_right hp_u, Int.zero_add]
+  rw [hRHS]; dsimp only [compressedL, a']
+  by_cases hp_l : p.val < 2 ^ n - 2
+  · apply ite_eq_right; intro hxor
+    have : ¬(q.val < 2 ^ n - 2) := h1 hp_l
+    have : q.val + 1 < 2 ^ n := (xor_lt_two_pow_iff ha).mp (by rw [hxor]; omega)
+    omega
+  · by_cases hp_u : 2 ^ n ≤ p.val
+    · apply ite_eq_right; intro hxor
+      have : ¬(2 ^ n ≤ q.val) := h2 hp_u
+      have : (1 <<< a.val) ^^^ (q.val + 1) < 2 ^ n := Nat.xor_lt_two_pow ha (by omega)
+      rw [hxor] at this; omega
+    · exfalso; omega
+
+-- === [RANKJUMP-BLOCK 17B END] ===
 
