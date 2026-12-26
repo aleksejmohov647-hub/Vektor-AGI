@@ -451,3 +451,60 @@ theorem trace_zero_of_compressed_span {n : Nat} (F : Cochain2 n)
   | right b => exact trace_compressedR_zero F b
 
 -- === [RANKJUMP-BLOCK 8 END] ===
+-- === [RANKJUMP-BLOCK 9 START: Вложение слоёв W_n -> W_{n+1} и побитовая локализация] ===
+
+private theorem two_pow_lt_two_pow_succ (n : Nat) : 2 ^ n < 2 ^ (n + 1) := by
+  rw [Nat.pow_succ]; have hp := Nat.two_pow_pos n; omega
+
+def embedLower {n : Nat} (u : WorkIdx n) : WorkIdx (n + 1) :=
+  ⟨u.val, by have hu := u.isLt; dsimp only [workDim] at hu ⊢; have hp := two_pow_lt_two_pow_succ n; omega⟩
+
+def embedUpper {n : Nat} (u : WorkIdx n) : WorkIdx (n + 1) :=
+  ⟨u.val + 2 ^ n, by have hu := u.isLt; dsimp only [workDim] at hu ⊢; have hp := Nat.two_pow_pos n; rw [Nat.pow_succ]; omega⟩
+
+def eqLowIdx (n : Nat) (hn : 0 < n) : WorkIdx (n + 1) :=
+  ⟨2 ^ n - 2, by have hp : 2 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn; dsimp only [workDim]; rw [Nat.pow_succ]; omega⟩
+
+def eqHighIdx (n : Nat) (hn : 0 < n) : WorkIdx (n + 1) :=
+  ⟨2 ^ n - 1, by have hp : 2 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn; dsimp only [workDim]; rw [Nat.pow_succ]; omega⟩
+
+theorem embedLower_ne_embedUpper {n : Nat} (u v : WorkIdx n) : embedLower u ≠ embedUpper v := by
+  intro h; have hv := congrArg Fin.val h; dsimp only [embedLower, embedUpper] at hv
+  have hu := u.isLt; dsimp only [workDim] at hu; omega
+
+theorem embedLower_inj {n : Nat} {u v : WorkIdx n} (h : embedLower u = embedLower v) : u = v := by
+  have hv := congrArg Fin.val h; dsimp only [embedLower] at hv; exact Fin.ext hv
+
+theorem embedUpper_inj {n : Nat} {u v : WorkIdx n} (h : embedUpper u = embedUpper v) : u = v := by
+  have hv := congrArg Fin.val h; dsimp only [embedUpper] at hv; exact Fin.ext (by omega)
+
+private theorem two_pow_add_of_lt {k n : Nat} (hkn : k < n) : ∃ d : Nat, 2 ^ n = 2 ^ k * (2 * 2 ^ d) := by
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_lt hkn; refine ⟨d, ?_⟩
+  rw [hd, Nat.add_assoc, Nat.pow_add, Nat.pow_succ, Nat.mul_comm (2 ^ d) 2]
+
+theorem add_two_pow_eq_xor {n y : Nat} (hy : y < 2 ^ n) : y + 2 ^ n = y ^^^ 2 ^ n := by
+  apply Nat.eq_of_testBit_eq; intro k; rw [Nat.testBit_xor]
+  by_cases hkn : k < n
+  · obtain ⟨d, hmul⟩ := two_pow_add_of_lt hkn
+    have h2 : (2 ^ n).testBit k = false := by
+      rw [Nat.testBit_eq_decide_div_mod_eq, hmul, Nat.mul_div_cancel_left _ (Nat.two_pow_pos k), Nat.mul_mod_right]; rfl
+    have hdiv : (y + 2 ^ n) / 2 ^ k = 2 * 2 ^ d + y / 2 ^ k := by rw [Nat.add_comm, hmul, Nat.mul_add_div (Nat.two_pow_pos k)]
+    have hmod : ((y + 2 ^ n) / 2 ^ k) % 2 = (y / 2 ^ k) % 2 := by rw [hdiv, Nat.mul_add_mod_self_left]
+    rw [h2, Bool.xor_false, Nat.testBit_eq_decide_div_mod_eq, Nat.testBit_eq_decide_div_mod_eq, hmod]
+  · have hge : n ≤ k := by omega
+    have hyk : y.testBit k = false := by
+      have hpow_le : 2 ^ n ≤ 2 ^ k := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hge
+      rw [Nat.testBit_eq_decide_div_mod_eq, Nat.div_eq_of_lt (by omega)]; rfl
+    rw [hyk, Bool.false_xor, Nat.testBit_eq_decide_div_mod_eq, Nat.testBit_eq_decide_div_mod_eq]
+    rcases Nat.eq_or_lt_of_le hge with rfl | hlt
+    · rw [Nat.add_div_right _ (Nat.two_pow_pos n), Nat.div_self (Nat.two_pow_pos n), Nat.div_eq_of_lt hy, Nat.zero_add]
+    · have hpow_lt : 2 ^ n < 2 ^ k := Nat.pow_lt_pow_right (by decide : 1 < 2) hlt
+      rw [Nat.div_eq_of_lt (by omega : y + 2 ^ n < 2 ^ k), Nat.div_eq_of_lt hpow_lt]
+
+theorem xor_add_two_pow_of_lt {a n y : Nat} (ha : a < n) (hy : y < 2 ^ n) :
+    (1 <<< a) ^^^ (y + 2 ^ n) = ((1 <<< a) ^^^ y) + 2 ^ n := by
+  have hea : 1 <<< a < 2 ^ n := one_shiftLeft_lt_two_pow ha
+  have hxor_lt : (1 <<< a) ^^^ y < 2 ^ n := Nat.xor_lt_two_pow hea hy
+  rw [add_two_pow_eq_xor hy, add_two_pow_eq_xor hxor_lt, Nat.xor_assoc]
+
+-- === [RANKJUMP-BLOCK 9 END] ===
