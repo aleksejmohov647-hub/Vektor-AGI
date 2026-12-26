@@ -499,6 +499,9 @@ theorem add_two_pow_eq_xor {n y : Nat} (hy : y < 2 ^ n) : y + 2 ^ n = y ^^^ 2 ^ 
     rcases Nat.eq_or_lt_of_le hge with rfl | hlt
     · rw [Nat.add_div_right _ (Nat.two_pow_pos n), Nat.div_self (Nat.two_pow_pos n), Nat.div_eq_of_lt hy, Nat.zero_add]
     · have hpow_lt : 2 ^ n < 2 ^ k := Nat.pow_lt_pow_right (by decide : 1 < 2) hlt
+      have h2n_le : 2 ^ n + 2 ^ n ≤ 2 ^ k := by
+        have hsucc : 2 ^ (n + 1) ≤ 2 ^ k := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hlt
+        rw [Nat.pow_succ, Nat.mul_two] at hsucc; exact hsucc
       rw [Nat.div_eq_of_lt (by omega : y + 2 ^ n < 2 ^ k), Nat.div_eq_of_lt hpow_lt]
 
 theorem xor_add_two_pow_of_lt {a n y : Nat} (ha : a < n) (hy : y < 2 ^ n) :
