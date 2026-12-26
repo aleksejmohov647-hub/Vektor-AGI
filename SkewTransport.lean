@@ -4054,7 +4054,7 @@ theorem sl4_reach_of_comm_neg {X M : Mat (workDim 4)}
 
 namespace CliffordOdd.SkewTransport
 
--- === [TRANSPORT-BLOCK 7.10C-1 START: Вспомогательные леммы базы n = 4] ===
+-- === [TRANSPORT-BLOCK 7.10C-1a START: Унитарное извлечение и дизъюнктный коммутатор] ===
 
 theorem sl4_span_of_comm_unit {X Y M : Mat (workDim 4)} (s : Int)
     (hs : s = 1 ∨ s = (-1) ∨ s = 2 ∨ s = (-2))
@@ -4076,7 +4076,7 @@ theorem sl4_span_of_comm_unit {X Y M : Mat (workDim 4)} (s : Int)
     rw [hpos] at hc2
     exact DyadicLieSpan.div2 hc2
 
-private theorem comm_elemSym_elemSkew_disjoint {m : Nat} (a b c d : Fin m)
+theorem comm_elemSym_elemSkew_disjoint {m : Nat} (a b c d : Fin m)
     (hac : a ≠ c) (had : a ≠ d) (hbc : b ≠ c) (hbd : b ≠ d) :
     matComm (elemSym a b) (elemSkew c d) = fun _ _ => 0 := by
   funext i j
@@ -4087,55 +4087,8 @@ private theorem comm_elemSym_elemSkew_disjoint {m : Nat} (a b c d : Fin m)
       matMul_elemE_ne b a c d i j hac, matMul_elemE_ne b a d c i j had,
       matMul_elemE_ne c d a b i j had.symm, matMul_elemE_ne c d b a i j hbd.symm,
       matMul_elemE_ne d c a b i j hac.symm, matMul_elemE_ne d c b a i j hbc.symm]
-  omega
+  rfl
 
-private theorem comm_skew_sub_sym6_13 {m : Nat} (a b c5 c6 c13 : Fin m)
-    (ha6 : a ≠ c6) (ha13 : a ≠ c13)
-    (hb6 : b ≠ c6) (hb13 : b ≠ c13) (h56 : c5 ≠ c6) (h513 : c5 ≠ c13) (h613 : c6 ≠ c13) :
-    matComm (matSub (elemSkew a c6) (elemSkew b c5)) (elemSym c6 c13) =
-      matSmul (-1) (elemSym a c13) := by
-  funext i j
-  have hsubL : matMul (matSub (elemSkew a c6) (elemSkew b c5)) (elemSym c6 c13) i j =
-      matMul (elemSkew a c6) (elemSym c6 c13) i j - matMul (elemSkew b c5) (elemSym c6 c13) i j := by
-    dsimp only [matMul, matSub]
-    have hs : (fun acc k => acc + (elemSkew a c6 i k - elemSkew b c5 i k) * elemSym c6 c13 k j) =
-        (fun acc k => acc + (elemSkew a c6 i k * elemSym c6 c13 k j - elemSkew b c5 i k * elemSym c6 c13 k j)) := by
-      funext acc k; rw [Int.sub_mul]
-    rw [hs, foldl_sub_elem]
-  have hsubR : matMul (elemSym c6 c13) (matSub (elemSkew a c6) (elemSkew b c5)) i j =
-      matMul (elemSym c6 c13) (elemSkew a c6) i j - matMul (elemSym c6 c13) (elemSkew b c5) i j := by
-    dsimp only [matMul, matSub]
-    have hs : (fun acc k => acc + elemSym c6 c13 i k * (elemSkew a c6 k j - elemSkew b c5 k j)) =
-        (fun acc k => acc + (elemSym c6 c13 i k * elemSkew a c6 k j - elemSym c6 c13 i k * elemSkew b c5 k j)) := by
-      funext acc k; rw [Int.mul_sub]
-    rw [hs, foldl_sub_elem]
-  have h1_mat : matComm (elemSkew a c6) (elemSym c6 c13) = matSmul (-1) (elemSym a c13) := by
-    have h0 := comm_elemSym_elemSkew c13 c6 a h613.symm ha13.symm ha6.symm
-    rw [elemSym_symm c13 c6, elemSkew_antisymm a c6] at h0
-    have hanticomm : matComm (elemSym c6 c13) (matSmul (-1) (elemSkew a c6)) =
-        matSmul (-1) (matComm (elemSym c6 c13) (elemSkew a c6)) := by
-      have hm := matComm_smul_both 1 (-1) (elemSym c6 c13) (elemSkew a c6)
-      have h1L : matSmul (1 : Int) (elemSym c6 c13) = elemSym c6 c13 := by
-        funext p q; dsimp only [matSmul]; omega
-      rw [h1L, Int.one_mul] at hm
-      exact hm
-    rw [hanticomm] at h0
-    have hneg_comm : matComm (elemSkew a c6) (elemSym c6 c13) =
-        matSmul (-1) (matComm (elemSym c6 c13) (elemSkew a c6)) := by
-      funext p q; dsimp only [matComm, matSub, matSmul]; omega
-    rw [hneg_comm, h0, elemSym_symm c13 a]
-  have h1 : matMul (elemSkew a c6) (elemSym c6 c13) i j -
-      matMul (elemSym c6 c13) (elemSkew a c6) i j = matSmul (-1) (elemSym a c13) i j :=
-    congrFun (congrFun h1_mat i) j
-  have h2 : matMul (elemSkew b c5) (elemSym c6 c13) i j -
-      matMul (elemSym c6 c13) (elemSkew b c5) i j = 0 := by
-    have hd := congrFun (congrFun (comm_elemSym_elemSkew_disjoint c6 c13 b c5 hb6.symm h56.symm hb13.symm h513.symm) i) j
-    dsimp only [matComm, matSub] at hd
-    omega
-  dsimp only [matComm, matSub]
-  rw [hsubL, hsubR]
-  omega
-
--- === [TRANSPORT-BLOCK 7.10C-1 END] ===
+-- === [TRANSPORT-BLOCK 7.10C-1a END] ===
 
 end CliffordOdd.SkewTransport
