@@ -1544,3 +1544,45 @@ theorem cohomological_rank_jump_succ_cascade (n : Nat) (hn : 4 ≤ n)
 end CliffordOdd.CohomologicalRankJump
 
 -- === [RANKJUMP-BLOCK 22B END] ===
+-- === [RANKJUMP-BLOCK 23B START: Локализация T_{2,1} на младшие 3 бита] ===
+
+private theorem xor_lt_eight_of_lt_three {a x : Nat} (ha : a < 3) (hx : x < 8) :
+    ((1 <<< a) ^^^ x) < 8 :=
+  Nat.xor_lt_two_pow (one_shiftLeft_lt_two_pow ha) hx
+
+private theorem lt_eight_of_xor_lt_eight {a x : Nat} (ha : a < 3) (hxor : ((1 <<< a) ^^^ x) < 8) :
+    x < 8 := by
+  have h1 : (1 <<< a) ^^^ ((1 <<< a) ^^^ x) = x := by
+    rw [← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+  rw [← h1]
+  exact Nat.xor_lt_two_pow (one_shiftLeft_lt_two_pow ha) hxor
+
+private theorem testBit_one_succ (m : Nat) : (1 : Nat).testBit (m + 1) = false := by
+  have hpow : 2 ≤ 2 ^ (m + 1) := Nat.pow_le_pow_right (by decide : 1 ≤ 2) (by omega)
+  rw [Nat.testBit_eq_decide_div_mod_eq, Nat.div_eq_of_lt (by omega)]
+  rfl
+
+private theorem and_seven_shr_and_one (z s : Nat) (hs : s < 3) :
+    ((z &&& 7) >>> s) &&& 1 = (z >>> s) &&& 1 := by
+  apply Nat.eq_of_testBit_eq; intro k
+  rw [Nat.testBit_and, Nat.testBit_and, Nat.testBit_shiftRight, Nat.testBit_shiftRight, Nat.testBit_and]
+  cases k with
+  | zero =>
+    have h7 : (7 : Nat).testBit s = true := by
+      rcases (by omega : s = 0 ∨ s = 1 ∨ s = 2) with rfl | rfl | rfl <;> decide
+    rw [h7, Bool.and_true]
+  | succ m => rw [testBit_one_succ m, Bool.and_false, Bool.and_false]
+
+private theorem slTwistCochain_mod8 {n : Nat} (x y : CubeIdx n) :
+    slTwistCochain n x y =
+      let x3 := x.val &&& 7
+      let y3 := y.val &&& 7
+      let b0 := (x3 &&& 1) &&& (y3 &&& 1)
+      let b1 := (x3 &&& 1) &&& ((y3 >>> 1) &&& 1) &&& ((y3 >>> 2) &&& 1)
+      if (b0 ^^^ b1) = 1 then -1 else 1 := by
+  dsimp only [slTwistCochain]
+  have hx0 : (x.val &&& 7) &&& 1 = x.val &&& 1 := and_seven_shr_and_one x.val 0 (by omega)
+  have hy0 : (y.val &&& 7) &&& 1 = y.val &&& 1 := and_seven_shr_and_one y.val 0 (by omega)
+  rw [hx0, hy0, and_seven_shr_and_one y.val 1 (by omega), and_seven_shr_and_one y.val 2 (by omega)]
+
+-- === [RANKJUMP-BLOCK 23B END] ===
