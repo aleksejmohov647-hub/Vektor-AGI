@@ -4196,14 +4196,20 @@ theorem sl4_sym_5_13 : DyadicLieSpan slGen4 (elemSym (wIdx4 5) (wIdx4 13)) :=
   sl4_unit_comm_span (slL4_in_span 0) sl4_sym_6_13
 
 theorem sl4_reach_5_13 : DyadicSkewReach slGen4 (wIdx4 5) (wIdx4 13) :=
-  dyadic_reach_of_two_sym (wIdx4_ne (by decide)) (wIdx4_ne (by decide)) (wIdx4_ne (by decide))
+  dyadic_reach_of_two_sym
+    (wIdx4_ne (a := 5) (b := 13) (by decide))
+    (wIdx4_ne (a := 5) (b := 6) (by decide))
+    (wIdx4_ne (a := 13) (b := 6) (by decide))
     sl4_sym_5_13 (by rw [elemSym_symm]; exact sl4_sym_6_13)
 
 theorem sl4_reach_6_13 : DyadicSkewReach slGen4 (wIdx4 6) (wIdx4 13) :=
   dyadic_reach_trans sl_gen4_nonempty (dyadic_reach_symm sl4_reach_5_6) sl4_reach_5_13
 
 theorem sl4_reach_11_6 : DyadicSkewReach slGen4 (wIdx4 11) (wIdx4 6) :=
-  dyadic_reach_of_two_sym (wIdx4_ne (by decide)) (wIdx4_ne (by decide)) (wIdx4_ne (by decide))
+  dyadic_reach_of_two_sym
+    (wIdx4_ne (a := 11) (b := 13) (by decide))
+    (wIdx4_ne (a := 11) (b := 6) (by decide))
+    (wIdx4_ne (a := 13) (b := 6) (by decide))
     sl4_sym_11_13 (by rw [elemSym_symm]; exact sl4_sym_6_13)
 
 theorem sl4_reach_9_6 : DyadicSkewReach slGen4 (wIdx4 9) (wIdx4 6) :=
