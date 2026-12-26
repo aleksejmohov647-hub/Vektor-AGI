@@ -3843,7 +3843,134 @@ theorem reach_succ_of_halves_and_diag {n : Nat} (hn : 4 ≤ n)
   intro x y
   exact dyadic_reach_trans hne (to_root x) (dyadic_reach_symm (to_root y))
 
--- === [TRANSPORT-BLOCK 7.9D END] ===
+-- === ===
+-- === [TRANSPORT-BLOCK 7.10A-1 START: Коцепь F_sl (ε = 1), редукция полукубов и экваториальная антисимметрия] ===
+
+/-- Коцепь Фазы III (`ε = 1`) в размерности `n`: `F_sl(x, y) = (-1)^{x_0 y_0 ⊕ x_0 y_1 y_2}`.
+    Добавление билинейного члена `x_0 y_0` не меняет 3-кограницу `∂F_sl = ∂D_{0,1,2}`,
+    но разрушает `D`-инвариантность (`L_0^T D + D L_0 ≠ 0`) и делает `L_0` антисимметричным
+    на обоих экваториальных стыках. -/
+def slTwistCochainGe4 (n : Nat) : Cochain2 n :=
+  fun x y =>
+    let b0 := (x.val &&& 1) &&& (y.val &&& 1)
+    let b1 := (x.val &&& 1) &&& ((y.val >>> 1) &&& 1) &&& ((y.val >>> 2) &&& 1)
+    if (b0 ^^^ b1) == 1 then -1 else 1
+
+/-- Прямая редукция `slTwistCochainGe4 (n + 1)` на верхнем полукубе к уровню `n` (`n ≥ 4`). -/
+theorem slTwistCochainGe4_upper_to_n {n : Nat} (hn : 4 ≤ n) (x y : Nat)
+    (hx : x < 2 ^ n) (_hy : y < 2 ^ n) :
+    slTwistCochainGe4 (n + 1) ⟨x, Nat.lt_trans hx (two_pow_lt_two_pow_succ n)⟩
+      ⟨y + 2 ^ n, by
+        have hpos : 0 < 2 ^ n := Nat.pow_pos (by decide : 0 < 2)
+        rw [Nat.pow_succ]; omega⟩ =
+    slTwistCochainGe4 n ⟨x, hx⟩ ⟨y, _hy⟩ := by
+  dsimp only [slTwistCochainGe4]
+  have hn1 : 1 < n := by omega
+  have hn2 : 2 < n := by omega
+  have hb0 : (y + 2 ^ n) &&& 1 = y &&& 1 := by
+    have hsub0 : n = (n - 1) + 1 := by omega
+    rw [hsub0]; exact and_one_add_two_pow_succ y (n - 1)
+  have hb1 : ((y + 2 ^ n) >>> 1) &&& 1 = (y >>> 1) &&& 1 := by
+    rw [shiftRight_add_two_pow_of_lt hn1 y]
+    have hsub1 : n - 1 = (n - 2) + 1 := by omega
+    rw [hsub1]; exact and_one_add_two_pow_succ (y >>> 1) (n - 2)
+  have hb2 : ((y + 2 ^ n) >>> 2) &&& 1 = (y >>> 2) &&& 1 := by
+    rw [shiftRight_add_two_pow_of_lt hn2 y]
+    have hsub2 : n - 2 = (n - 3) + 1 := by omega
+    rw [hsub2]; exact and_one_add_two_pow_succ (y >>> 2) (n - 3)
+  rw [hb0, hb1, hb2]
+
+private theorem slTwistCochainGe4_first_upper {n : Nat} (hn : 1 ≤ n) (x y : Nat)
+    (hx : x < 2 ^ n) (hy : y < 2 ^ n) :
+    slTwistCochainGe4 (n + 1)
+      ⟨x + 2 ^ n, by
+        have hpos : 0 < 2 ^ n := Nat.pow_pos (by decide : 0 < 2)
+        rw [Nat.pow_succ]; omega⟩
+      ⟨y, Nat.lt_trans hy (two_pow_lt_two_pow_succ n)⟩ =
+    slTwistCochainGe4 n ⟨x, hx⟩ ⟨y, hy⟩ := by
+  dsimp only [slTwistCochainGe4]
+  have hsub : n = (n - 1) + 1 := by omega
+  have hb0 : (x + 2 ^ n) &&& 1 = x &&& 1 := by
+    rw [hsub]; exact and_one_add_two_pow_succ x (n - 1)
+  rw [hb0]
+
+theorem sl_compressedL_lower_eq {n : Nat} (a : Fin n) (i j : WorkIdx n) :
+    let a' : Fin (n + 1) := ⟨a.val, Nat.lt_succ_of_lt a.isLt⟩
+    compressedL (slTwistCochainGe4 (n + 1)) a' (embedLower i) (embedLower j) =
+      compressedL (slTwistCochainGe4 n) a i j := by
+  intro a'
+  dsimp only [compressedL, embedLower, slTwistCochainGe4, a']
+  rfl
+
+theorem sl_compressedR_lower_eq {n : Nat} (b : Fin n) (i j : WorkIdx n) :
+    let b' : Fin (n + 1) := ⟨b.val, Nat.lt_succ_of_lt b.isLt⟩
+    compressedR (slTwistCochainGe4 (n + 1)) b' (embedLower i) (embedLower j) =
+      compressedR (slTwistCochainGe4 n) b i j := by
+  intro b'
+  dsimp only [compressedR, embedLower, slTwistCochainGe4, b']
+  rfl
+
+theorem sl_compressedL_upper_eq {n : Nat} (hn : 4 ≤ n) (a : Fin n) (i j : WorkIdx n) :
+    let a' : Fin (n + 1) := ⟨a.val, Nat.lt_succ_of_lt a.isLt⟩
+    compressedL (slTwistCochainGe4 (n + 1)) a' (embedUpper i) (embedUpper j) =
+      compressedL (slTwistCochainGe4 n) a i j := by
+  intro a'
+  dsimp only [compressedL, embedUpper]
+  have hpos : 0 < 2 ^ n := Nat.pow_pos (by decide : 0 < 2)
+  have hj : j.val + 1 < 2 ^ n := by have h := j.isLt; dsimp only [workDim] at h; omega
+  have hea : 1 <<< a.val < 2 ^ n := shiftLeft_lt_two_pow_of_lt a.isLt
+  have hadd : j.val + 2 ^ n + 1 = (j.val + 1) + 2 ^ n := by omega
+  have hxor : (1 <<< a.val) ^^^ (j.val + 2 ^ n + 1) =
+      ((1 <<< a.val) ^^^ (j.val + 1)) + 2 ^ n := by
+    rw [hadd]; exact xor_add_two_pow_of_lt a.isLt hj
+  by_cases hcond : ((1 <<< a.val) ^^^ (j.val + 1)) = i.val + 1
+  · have hcond' : ((1 <<< a'.val) ^^^ (j.val + 2 ^ n + 1)) = i.val + 2 ^ n + 1 := by
+      dsimp only [a']; rw [hxor, hcond]; omega
+    rw [ite_eq_left (beq_iff_eq.mpr hcond'), ite_eq_left (beq_iff_eq.mpr hcond)]
+    have hidx : (⟨j.val + 2 ^ n + 1, by
+        have h := j.isLt; dsimp only [workDim] at h
+        rw [Nat.pow_succ]; omega⟩ : CubeIdx (n + 1)) =
+      ⟨(j.val + 1) + 2 ^ n, by rw [Nat.pow_succ]; omega⟩ :=
+      Fin.ext hadd
+    rw [hidx]
+    exact slTwistCochainGe4_upper_to_n hn (1 <<< a.val) (j.val + 1) hea hj
+  · have hcond' : ((1 <<< a'.val) ^^^ (j.val + 2 ^ n + 1)) ≠ i.val + 2 ^ n + 1 := by
+      dsimp only [a']; rw [hxor]; omega
+    rw [ite_eq_right (by rw [beq_iff_eq]; exact hcond'),
+        ite_eq_right (by rw [beq_iff_eq]; exact hcond)]
+
+theorem sl_compressedR_upper_eq {n : Nat} (_hn : 4 ≤ n) (b : Fin n) (i j : WorkIdx n) :
+    let b' : Fin (n + 1) := ⟨b.val, Nat.lt_succ_of_lt b.isLt⟩
+    compressedR (slTwistCochainGe4 (n + 1)) b' (embedUpper i) (embedUpper j) =
+      compressedR (slTwistCochainGe4 n) b i j := by
+  intro b'
+  dsimp only [compressedR, embedUpper]
+  have hpos : 0 < 2 ^ n := Nat.pow_pos (by decide : 0 < 2)
+  have hj : j.val + 1 < 2 ^ n := by have h := j.isLt; dsimp only [workDim] at h; omega
+  have heb : 1 <<< b.val < 2 ^ n := shiftLeft_lt_two_pow_of_lt b.isLt
+  have hadd : j.val + 2 ^ n + 1 = (j.val + 1) + 2 ^ n := by omega
+  have hxor : (j.val + 2 ^ n + 1) ^^^ (1 <<< b.val) =
+      ((j.val + 1) ^^^ (1 <<< b.val)) + 2 ^ n := by
+    rw [Nat.xor_comm, hadd, xor_add_two_pow_of_lt b.isLt hj, Nat.xor_comm]
+  by_cases hcond : ((j.val + 1) ^^^ (1 <<< b.val)) = i.val + 1
+  · have hcond' : ((j.val + 2 ^ n + 1) ^^^ (1 <<< b'.val)) = i.val + 2 ^ n + 1 := by
+      dsimp only [b']; rw [hxor, hcond]; omega
+    rw [ite_eq_left (beq_iff_eq.mpr hcond'), ite_eq_left (beq_iff_eq.mpr hcond)]
+    have hidx : (⟨j.val + 2 ^ n + 1, by
+        have h := j.isLt; dsimp only [workDim] at h
+        rw [Nat.pow_succ]; omega⟩ : CubeIdx (n + 1)) =
+      ⟨(j.val + 1) + 2 ^ n, by rw [Nat.pow_succ]; omega⟩ :=
+      Fin.ext hadd
+    rw [hidx]
+    exact slTwistCochainGe4_first_upper (by omega) (j.val + 1) (1 <<< b.val) hj heb
+  · have hcond' : ((j.val + 2 ^ n + 1) ^^^ (1 <<< b'.val)) ≠ i.val + 2 ^ n + 1 := by
+      dsimp only [b']; rw [hxor]; omega
+    rw [ite_eq_right (by rw [beq_iff_eq]; exact hcond'),
+        ite_eq_right (by rw [beq_iff_eq]; exact hcond)]
+
+-- === [TRANSPORT-BLOCK 7.10A-1 END] ===
 
 end CliffordOdd.SkewTransport
+
+
 
