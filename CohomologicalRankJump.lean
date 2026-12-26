@@ -1312,3 +1312,43 @@ theorem extract_three_elemSym_from_cubic {m : Nat} {Gen : Mat m → Prop}
   exact hsum
 
 -- === [RANKJUMP-BLOCK 20B END] ===
+-- === [RANKJUMP-BLOCK 21 START: Дихотомия индексов W_{n+1} и комбинатор склейки связности] ===
+
+theorem workIdx_succ_cases (n : Nat) (hn : 2 ≤ n) (p : WorkIdx (n + 1)) :
+    (∃ u : WorkIdx n, p = embedLower u) ∨
+    (∃ u : WorkIdx n, p = embedUpper u) ∨
+    p = eqLowIdx n (by omega) ∨
+    p = eqHighIdx n (by omega) := by
+  have hp_lt : p.val < workDim (n + 1) := p.isLt
+  dsimp only [workDim] at hp_lt
+  have h2n : 2 ^ (n + 1) = 2 ^ n + 2 ^ n := by rw [Nat.pow_succ, Nat.mul_two]
+  have hp4 : 4 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+  by_cases h1 : p.val < 2 ^ n - 2
+  · exact Or.inl ⟨⟨p.val, h1⟩, Fin.ext rfl⟩
+  · by_cases h2 : p.val = 2 ^ n - 2
+    · exact Or.inr (Or.inr (Or.inl (Fin.ext h2)))
+    · by_cases h3 : p.val = 2 ^ n - 1
+      · exact Or.inr (Or.inr (Or.inr (Fin.ext h3)))
+      · have hsub : p.val - 2 ^ n < workDim n := by dsimp only [workDim]; omega
+        let u : WorkIdx n := ⟨p.val - 2 ^ n, hsub⟩
+        exact Or.inr (Or.inl ⟨u, Fin.ext (by dsimp only [embedUpper, u]; omega)⟩)
+
+theorem dyadic_reach_glue_succ (n : Nat) (hn : 2 ≤ n)
+    {Gen : Mat (workDim (n + 1)) → Prop} (hne : ∃ G, Gen G)
+    (hlow : ∀ u v : WorkIdx n, DyadicSkewReach Gen (embedLower u) (embedLower v))
+    (hup : ∀ u v : WorkIdx n, DyadicSkewReach Gen (embedUpper u) (embedUpper v))
+    {z₀ : WorkIdx n}
+    (heq_low : DyadicSkewReach Gen (eqLowIdx n (by omega)) (embedLower z₀))
+    (heq_high : DyadicSkewReach Gen (eqHighIdx n (by omega)) (embedUpper z₀))
+    (hbridge : DyadicSkewReach Gen (embedLower z₀) (embedUpper z₀)) :
+    ∀ p q : WorkIdx (n + 1), DyadicSkewReach Gen p q := by
+  have hbase : ∀ p : WorkIdx (n + 1), DyadicSkewReach Gen p (embedLower z₀) := by
+    intro p
+    rcases workIdx_succ_cases n hn p with ⟨u, rfl⟩ | ⟨u, rfl⟩ | hlo | hhi
+    · exact hlow u z₀
+    · exact dyadic_reach_trans hne (hup u z₀) (dyadic_reach_symm hbridge)
+    · rw [hlo]; exact heq_low
+    · rw [hhi]; exact dyadic_reach_trans hne heq_high (dyadic_reach_symm hbridge)
+  exact fun p q => dyadic_reach_trans hne (hbase p) (dyadic_reach_symm (hbase q))
+
+-- === [RANKJUMP-BLOCK 21 END] ===
