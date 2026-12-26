@@ -1,11 +1,11 @@
--- === [CASCADE-BLOCK 1A START: Ядро матричной алгебры и единое диадическое замыкание Z[1/2]] ===
+-- === [RANKJUMP-BLOCK 1A START: Ядро матричной алгебры и единое диадическое замыкание Z[1/2]] ===
 
 /-!
-# UniversalLieCascade: Безусловный каскад `so(2^n - 2) -> sl(2^n - 2, Z[1/2]) -> u(2^n - 2, Z[1/2, i])`
+# CohomologicalRankJump: Безусловный каскад `so(2^n - 2) -> sl(2^n - 2, Z[1/2]) -> u(2^n - 2, Z[1/2, i])`
 Автономный верифицированный модуль на чистом ядре Lean 4 (`Init`, Zero-Mathlib, Zero-Sorry).
 -/
 
-namespace CliffordOdd.UniversalLieCascade
+namespace CliffordOdd.CohomologicalRankJump
 
 abbrev Mat (m : Nat) := Fin m → Fin m → Int
 
@@ -47,4 +47,4 @@ def HasFullChevalleySpan {m : Nat} (Gen : Mat m → Prop) : Prop :=
   (∀ u v : Fin m, u ≠ v → DyadicLieSpan Gen (elemDiag u v)) ∧
   (∀ X : Mat m, DyadicLieSpan Gen X → matTrace X = 0)
 
--- === [CASCADE-BLOCK 1A END] ===
+-- === [RANKJUMP-BLOCK 1A END] ===
