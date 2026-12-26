@@ -4089,6 +4089,45 @@ private theorem comm_elemSym_elemSkew_disjoint {m : Nat} (a b c d : Fin m)
       matMul_elemE_ne d c a b i j hac.symm, matMul_elemE_ne d c b a i j hbc.symm]
   omega
 
+private theorem matMul_smul_right_elem {m : Nat} (c : Int) (A B : Mat m) (i j : Fin m) :
+    matMul A (matSmul c B) i j = c * matMul A B i j := by
+  dsimp only [matMul, matSmul]
+  have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ *
+              (c * B ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j)) 0 =
+      c * Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ *
+              B ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j) 0 := by
+    intro lim; induction lim with
+    | zero => intro _; exact (Int.mul_zero c).symm
+    | succ d ih =>
+      intro hl; rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
+      dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl), Int.mul_add]
+      have hswap : A i ⟨d, hl⟩ * (c * B ⟨d, hl⟩ j) = c * (A i ⟨d, hl⟩ * B ⟨d, hl⟩ j) :=
+        Int.mul_left_comm _ _ _
+      rw [hswap]
+  exact gen m (Nat.le_refl m)
+
+private theorem matMul_smul_left_elem {m : Nat} (c : Int) (A B : Mat m) (i j : Fin m) :
+    matMul (matSmul c A) B i j = c * matMul A B i j := by
+  dsimp only [matMul, matSmul]
+  have gen : ∀ (lim : Nat) (hl : lim ≤ m),
+      Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + (c * A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩) *
+              B ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j) 0 =
+      c * Fin.foldl lim (fun acc (k : Fin lim) =>
+        acc + A i ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ *
+              B ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ j) 0 := by
+    intro lim; induction lim with
+    | zero => intro _; exact (Int.mul_zero c).symm
+    | succ d ih =>
+      intro hl; rw [Fin.foldl_succ_last, Fin.foldl_succ_last]
+      dsimp only [Fin.val_castSucc, Fin.val_last]
+      rw [ih (Nat.le_of_succ_le hl), Int.mul_add, Int.mul_assoc]
+  exact gen m (Nat.le_refl m)
+
 private theorem comm_skew_sub_sym6_13 {m : Nat} (a b c5 c6 c13 : Fin m)
     (ha6 : a ≠ c6) (ha13 : a ≠ c13)
     (hb6 : b ≠ c6) (hb13 : b ≠ c13) (h56 : c5 ≠ c6) (h513 : c5 ≠ c13) (h613 : c6 ≠ c13) :
@@ -4114,21 +4153,20 @@ private theorem comm_skew_sub_sym6_13 {m : Nat} (a b c5 c6 c13 : Fin m)
   have h1 : matMul (elemSkew a c6) (elemSym c6 c13) i j -
       matMul (elemSym c6 c13) (elemSkew a c6) i j = - elemSym a c13 i j := by
     have hs := congrFun (congrFun (comm_elemSym_elemSkew c13 c6 a h613.symm ha13.symm ha6.symm) i) j
-    rw [elemSym_symm c13 c6] at hs
-    change matMul (elemSym c6 c13) (elemSkew a c6) i j -
-           matMul (elemSkew a c6) (elemSym c6 c13) i j = elemSym c13 a i j at hs
+    rw [elemSym_symm c13 c6, elemSkew_antisymm c6 a] at hs
+    dsimp only [matComm, matSub] at hs
+    rw [matMul_smul_right_elem, matMul_smul_left_elem] at hs
     have hsym : elemSym c13 a i j = elemSym a c13 i j :=
       congrFun (congrFun (elemSym_symm c13 a) i) j
     omega
   have h2 : matMul (elemSkew b c5) (elemSym c6 c13) i j -
       matMul (elemSym c6 c13) (elemSkew b c5) i j = 0 := by
     have hd := congrFun (congrFun (comm_elemSym_elemSkew_disjoint c6 c13 b c5 hb6.symm h56.symm hb13.symm h513.symm) i) j
-    change matMul (elemSym c6 c13) (elemSkew b c5) i j -
-           matMul (elemSkew b c5) (elemSym c6 c13) i j = 0 at hd
+    dsimp only [matComm, matSub] at hd
     omega
   omega
 
 -- === [TRANSPORT-BLOCK 7.10C-1 END] ===
 
 end CliffordOdd.SkewTransport
- 
+
