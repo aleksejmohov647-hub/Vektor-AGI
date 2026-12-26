@@ -1352,22 +1352,36 @@ theorem dyadic_reach_glue_succ (n : Nat) (hn : 2 ≤ n)
   exact fun p q => dyadic_reach_trans hne (hbase p) (dyadic_reach_symm (hbase q))
 
 -- === [RANKJUMP-BLOCK 21 END] ===
+
 -- === [RANKJUMP-BLOCK 22A START: Экстракция тора Картана из изолированного дефекта] ===
 
 private theorem matComm_elemSkew_zero_of_cross_zero {m : Nat} (Δ : Mat m) (u₀ v₀ : Fin m)
     (hrow_u : ∀ k : Fin m, Δ u₀ k = 0) (hcol_u : ∀ k : Fin m, Δ k u₀ = 0)
     (hrow_v : ∀ k : Fin m, Δ v₀ k = 0) (hcol_v : ∀ k : Fin m, Δ k v₀ = 0) :
     matComm Δ (elemSkew u₀ v₀) = fun _ _ => (0 : Int) := by
-  funext i j
-  dsimp only [matComm, matSub, elemSkew]
+  funext i j; dsimp only [matComm, matSub, elemSkew]
   rw [matMul_sub_right Δ (elemE u₀ v₀) (elemE v₀ u₀),
       matMul_sub_left (elemE u₀ v₀) (elemE v₀ u₀) Δ]
   dsimp only [matSub]
   rw [matMul_elemE_right Δ u₀ v₀, matMul_elemE_right Δ v₀ u₀,
       matMul_elemE_left u₀ v₀ Δ, matMul_elemE_left v₀ u₀ Δ]
-  by_cases hju : j = u₀ <;> by_cases hjv : j = v₀ <;>
-  by_cases hiu : i = u₀ <;> by_cases hiv : i = v₀ <;>
-  simp_all
+  have t1 : (if j = v₀ then Δ i u₀ else 0) = 0 := by
+    by_cases h : j = v₀
+    · rw [ite_eq_left' h]; exact hcol_u i
+    · rw [ite_eq_right' h]
+  have t2 : (if j = u₀ then Δ i v₀ else 0) = 0 := by
+    by_cases h : j = u₀
+    · rw [ite_eq_left' h]; exact hcol_v i
+    · rw [ite_eq_right' h]
+  have t3 : (if i = u₀ then Δ v₀ j else 0) = 0 := by
+    by_cases h : i = u₀
+    · rw [ite_eq_left' h]; exact hrow_v j
+    · rw [ite_eq_right' h]
+  have t4 : (if i = v₀ then Δ u₀ j else 0) = 0 := by
+    by_cases h : i = v₀
+    · rw [ite_eq_left' h]; exact hrow_u j
+    · rw [ite_eq_right' h]
+  rw [t1, t2, t3, t4]; decide
 
 private theorem matComm_smul_left_22 {m : Nat} (c : Int) (A B : Mat m) :
     matComm (matSmul c A) B = matSmul c (matComm A B) := by
@@ -1389,7 +1403,10 @@ private theorem matComm_smul_left_22 {m : Nat} (c : Int) (A B : Mat m) :
       have hih := ih (Nat.le_of_succ_le hl)
       have h1 : (c * A i ⟨d, hl⟩) * B ⟨d, hl⟩ j = c * (A i ⟨d, hl⟩ * B ⟨d, hl⟩ j) := Int.mul_assoc _ _ _
       have h2 : B i ⟨d, hl⟩ * (c * A ⟨d, hl⟩ j) = c * (B i ⟨d, hl⟩ * A ⟨d, hl⟩ j) := Int.mul_left_comm _ _ _
-      rw [h1, h2]; omega
+      rw [h1, h2]
+      have hstep : ∀ p q x y : Int, (p + c * x) - (q + c * y) = (p - q) + c * (x - y) := by
+        intro p q x y; rw [Int.mul_sub]; omega
+      rw [hstep, hih, ← Int.mul_add]
   exact gen m (Nat.le_refl m)
 
 theorem isolated_defect_comm_eq_diag {m : Nat} (M : Mat m)
@@ -1414,6 +1431,7 @@ theorem isolated_defect_comm_eq_diag {m : Nat} (M : Mat m)
     dsimp only [matComm]; rw [matMul_add_left, matMul_add_right]
     funext i j; dsimp only [matAdd, matSub]; omega
   rw [hlin, hΔ_zero, matComm_smul_left_22, comm_elemSym_elemSkew_diag u₀ v₀ hne₀]
-  funext i j; dsimp only [matAdd, matSmul]; omega
+  funext i j; dsimp only [matAdd, matSmul]; rw [Int.mul_assoc]; omega
 
 -- === [RANKJUMP-BLOCK 22A END] ===
+
