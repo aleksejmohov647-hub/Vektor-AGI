@@ -858,16 +858,16 @@ theorem foldl_shift_upper (n : Nat) (hn : 2 ≤ n) (g : WorkIdx (n + 1) → Int)
         by_cases hd : d ≤ 2 ^ n
         · rw [dite_eq_left hd, Int.zero_add]
           have h1 : ∀ (m : Nat) (hm : m = 1),
-              Fin.foldl m (fun acc (k : Fin m) => acc + g (embedUpper ⟨k.val, Nat.lt_of_lt_of_le k.isLt (Nat.le_trans (Nat.le_of_eq hm) (by have := hw; omega))⟩)) 0 = g ⟨d, hl⟩ := by
+              Fin.foldl m (fun acc (k : Fin m) => acc + g (embedUpper ⟨k.val, Nat.lt_of_lt_of_le k.isLt (Nat.le_trans (Nat.le_of_eq hm) (Nat.le_of_succ_le hw))⟩)) 0 = g ⟨d, hl⟩ := by
             intro m hm; subst hm; rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
-            rw [show embedUpper ⟨0, by have := hw; omega⟩ = ⟨d, hl⟩ from Fin.ext (by dsimp only [embedUpper]; omega)]; exact Int.zero_add _
+            rw [show embedUpper ⟨0, Nat.lt_of_lt_of_le (Nat.zero_lt_succ 1) hw⟩ = ⟨d, hl⟩ from Fin.ext (by dsimp only [embedUpper]; omega)]; exact Int.zero_add _
           exact (h1 (d + 1 - 2 ^ n) (by omega)).symm
         · rw [dite_eq_right hd]
           have hstep : ∀ (m : Nat) (hm : m = (d - 2 ^ n) + 1),
               Fin.foldl m (fun acc (k : Fin m) => acc + g (embedUpper ⟨k.val, Nat.lt_of_lt_of_le k.isLt (Nat.le_trans (Nat.le_of_eq hm) (by have := hl; have := hdim; omega))⟩)) 0 =
               Fin.foldl (d - 2 ^ n) (fun acc (k : Fin (d - 2 ^ n)) => acc + g (embedUpper ⟨k.val, Nat.lt_of_lt_of_le k.isLt (by have := hl; have := hdim; omega)⟩)) 0 + g ⟨d, hl⟩ := by
             intro m hm; subst hm; rw [Fin.foldl_succ_last]; dsimp only [Fin.val_castSucc, Fin.val_last]
-            rw [show embedUpper ⟨d - 2 ^ n, by have := hl; have := hdim; omega⟩ = ⟨d, hl⟩ from Fin.ext (by dsimp only [embedUpper]; omega)]; rfl
+            rw [show embedUpper ⟨d - 2 ^ n, by have := hl; have := hdim; omega⟩ = ⟨d, hl⟩ from Fin.ext (by dsimp only [embedUpper]; omega)]
           exact (hstep (d + 1 - 2 ^ n) (by omega)).symm
   have h0 := gen (workDim (n + 1)) (Nat.le_refl _)
   rw [dite_eq_right (by omega : ¬(workDim (n + 1) ≤ 2 ^ n))] at h0
