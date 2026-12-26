@@ -936,6 +936,26 @@ theorem liftUpper_comm {n : Nat} (hn : 2 ≤ n) (A B : Mat (workDim n)) :
   dsimp only [matComm]; rw [liftUpper_sub, liftUpper_mul hn A B, liftUpper_mul hn B A]
 
 -- === [RANKJUMP-BLOCK 16 END] ===
+
+
+theorem compressedL_sl_split_off_eq (n : Nat) (hn : 4 ≤ n) (a : Fin n)
+    (p q : WorkIdx (n + 1))
+    (hp_ne1 : p.val ≠ 2 ^ n - 2) (hp_ne2 : p.val ≠ 2 ^ n - 1)
+    (hq_ne1 : q.val ≠ 2 ^ n - 2) (hq_ne2 : q.val ≠ 2 ^ n - 1) :
+    let a' : Fin (n + 1) := ⟨a.val, Nat.lt_succ_of_lt a.isLt⟩
+    compressedL (slTwistCochain (n + 1)) a' p q =
+      matAdd (liftLower (compressedL (slTwistCochain n) a)) (liftUpper (compressedL (slTwistCochain n) a)) p q := by
+  by_cases hp_l : p.val < workDim n
+  · by_cases hq_l : q.val < workDim n
+    · exact compressedL_sl_quad_LL n a p q hp_l hq_l
+    · exact compressedL_sl_quad_off n a p q (fun _ => hq_l) (fun hp_u => by have : p.val < 2 ^ n - 2 := hp_l; omega) hp_ne1 hp_ne2 hq_ne1 hq_ne2
+  · by_cases hp_u : 2 ^ n ≤ p.val
+    · by_cases hq_u : 2 ^ n ≤ q.val
+      · exact compressedL_sl_quad_UU n hn a p q hp_u hq_u
+      · exact compressedL_sl_quad_off n a p q (fun hp_l => absurd hp_l hp_l) (fun _ => hq_u) hp_ne1 hp_ne2 hq_ne1 hq_ne2
+    · exfalso; have : ¬(p.val < 2 ^ n - 2) := hp_l; omega
+
+-- === [RANKJUMP-BLOCK 17 END] ===
 -- === [RANKJUMP-BLOCK 17 START: Расщепление L_a^{(n+1)} по 4 квадрантам (микро-леммы)] ===
 
 private theorem xor_lt_two_pow_iff {a x n : Nat} (ha : a < 2 ^ n) :
@@ -985,7 +1005,8 @@ private theorem compressedL_sl_quad_off (n : Nat) (a : Fin n) (p q : WorkIdx (n 
     dsimp only [matAdd, liftLower, liftUpper]
     by_cases hp_l : p.val < workDim n
     · have : p.val < 2 ^ n - 2 := hp_l
-      rw [dite_eq_left hp_l, dite_eq_right (h1 this : ¬(q.val < workDim n)), dite_eq_right (by omega : ¬(2 ^ n ≤ p.val)), Int.add_zero]
+      have hnot_ql : ¬(q.val < workDim n) := h1 this
+      rw [dite_eq_left hp_l, dite_eq_right hnot_ql, dite_eq_right (by omega : ¬(2 ^ n ≤ p.val)), Int.add_zero]
     · rw [dite_eq_right hp_l]; by_cases hp_u : 2 ^ n ≤ p.val
       · rw [dite_eq_left hp_u, dite_eq_right (h2 hp_u), Int.zero_add]
       · rw [dite_eq_right hp_u, Int.zero_add]
@@ -1015,7 +1036,7 @@ theorem compressedL_sl_split_off_eq (n : Nat) (hn : 4 ≤ n) (a : Fin n)
   · by_cases hp_u : 2 ^ n ≤ p.val
     · by_cases hq_u : 2 ^ n ≤ q.val
       · exact compressedL_sl_quad_UU n hn a p q hp_u hq_u
-      · exact compressedL_sl_quad_off n a p q (fun hp_l => absurd hp_l hp_l) (fun _ => hq_u) hp_ne1 hp_ne2 hq_ne1 hq_ne2
+      · exact compressedL_sl_quad_off n a p q (fun h => by exfalso; exact hp_l h) (fun _ => hq_u) hp_ne1 hp_ne2 hq_ne1 hq_ne2
     · exfalso; have : ¬(p.val < 2 ^ n - 2) := hp_l; omega
 
 -- === [RANKJUMP-BLOCK 17 END] ===
