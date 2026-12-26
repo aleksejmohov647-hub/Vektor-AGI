@@ -4052,4 +4052,83 @@ theorem sl4_reach_of_comm_neg {X M : Mat (workDim 4)}
   rw [hpos] at hc2
   exact hc2
 
+namespace CliffordOdd.SkewTransport
+
+-- === [TRANSPORT-BLOCK 7.10C-1 START: Вспомогательные леммы базы n = 4] ===
+
+theorem sl4_span_of_comm_unit {X Y M : Mat (workDim 4)} (s : Int)
+    (hs : s = 1 ∨ s = (-1) ∨ s = 2 ∨ s = (-2))
+    (hX : DyadicLieSpan slGen4 X) (hY : DyadicLieSpan slGen4 Y)
+    (heq : matComm X Y = matSmul s M) :
+    DyadicLieSpan slGen4 M := by
+  have hc := DyadicLieSpan.comm hX hY
+  rw [heq] at hc
+  rcases hs with rfl | rfl | rfl | rfl
+  · have h1 : matSmul 1 M = M := by funext i j; dsimp only [matSmul]; omega
+    rw [h1] at hc; exact hc
+  · have hneg : matSmul (-1) (matSmul (-1) M) = M := by funext i j; dsimp only [matSmul]; omega
+    have hc2 := DyadicLieSpan.smul (-1) hc
+    rw [hneg] at hc2; exact hc2
+  · exact DyadicLieSpan.div2 hc
+  · have hpos : matSmul (-1) (matSmul (-2) M) = matSmul 2 M := by
+      funext i j; dsimp only [matSmul]; omega
+    have hc2 := DyadicLieSpan.smul (-1) hc
+    rw [hpos] at hc2
+    exact DyadicLieSpan.div2 hc2
+
+private theorem comm_elemSym_elemSkew_disjoint {m : Nat} (a b c d : Fin m)
+    (hac : a ≠ c) (had : a ≠ d) (hbc : b ≠ c) (hbd : b ≠ d) :
+    matComm (elemSym a b) (elemSkew c d) = fun _ _ => 0 := by
+  funext i j
+  change matMul (matAdd (elemE a b) (elemE b a)) (matSub (elemE c d) (elemE d c)) i j -
+         matMul (matSub (elemE c d) (elemE d c)) (matAdd (elemE a b) (elemE b a)) i j = 0
+  rw [matMul_add_sub_bilin, matMul_sub_add_bilin,
+      matMul_elemE_ne a b c d i j hbc, matMul_elemE_ne a b d c i j hbd,
+      matMul_elemE_ne b a c d i j hac, matMul_elemE_ne b a d c i j had,
+      matMul_elemE_ne c d a b i j had.symm, matMul_elemE_ne c d b a i j hbd.symm,
+      matMul_elemE_ne d c a b i j hac.symm, matMul_elemE_ne d c b a i j hbc.symm]
+  omega
+
+private theorem comm_skew_sub_sym6_13 {m : Nat} (a b c5 c6 c13 : Fin m)
+    (ha6 : a ≠ c6) (ha13 : a ≠ c13)
+    (hb6 : b ≠ c6) (hb13 : b ≠ c13) (h56 : c5 ≠ c6) (h513 : c5 ≠ c13) (h613 : c6 ≠ c13) :
+    matComm (matSub (elemSkew a c6) (elemSkew b c5)) (elemSym c6 c13) =
+      matSmul (-1) (elemSym a c13) := by
+  funext i j
+  have hsubL : matMul (matSub (elemSkew a c6) (elemSkew b c5)) (elemSym c6 c13) i j =
+      matMul (elemSkew a c6) (elemSym c6 c13) i j - matMul (elemSkew b c5) (elemSym c6 c13) i j := by
+    dsimp only [matMul, matSub]
+    have hs : (fun acc k => acc + (elemSkew a c6 i k - elemSkew b c5 i k) * elemSym c6 c13 k j) =
+        (fun acc k => acc + (elemSkew a c6 i k * elemSym c6 c13 k j - elemSkew b c5 i k * elemSym c6 c13 k j)) := by
+      funext acc k; rw [Int.sub_mul]
+    rw [hs, foldl_sub_elem]
+  have hsubR : matMul (elemSym c6 c13) (matSub (elemSkew a c6) (elemSkew b c5)) i j =
+      matMul (elemSym c6 c13) (elemSkew a c6) i j - matMul (elemSym c6 c13) (elemSkew b c5) i j := by
+    dsimp only [matMul, matSub]
+    have hs : (fun acc k => acc + elemSym c6 c13 i k * (elemSkew a c6 k j - elemSkew b c5 k j)) =
+        (fun acc k => acc + (elemSym c6 c13 i k * elemSkew a c6 k j - elemSym c6 c13 i k * elemSkew b c5 k j)) := by
+      funext acc k; rw [Int.mul_sub]
+    rw [hs, foldl_sub_elem]
+  dsimp only [matComm, matSub, matSmul]
+  rw [hsubL, hsubR]
+  have h1 : matMul (elemSkew a c6) (elemSym c6 c13) i j -
+      matMul (elemSym c6 c13) (elemSkew a c6) i j = - elemSym a c13 i j := by
+    have hs := congrFun (congrFun (comm_elemSym_elemSkew c13 c6 a h613.symm ha13.symm ha6.symm) i) j
+    rw [elemSym_symm c13 c6] at hs
+    change matMul (elemSym c6 c13) (elemSkew a c6) i j -
+           matMul (elemSkew a c6) (elemSym c6 c13) i j = elemSym c13 a i j at hs
+    have hsym : elemSym c13 a i j = elemSym a c13 i j :=
+      congrFun (congrFun (elemSym_symm c13 a) i) j
+    omega
+  have h2 : matMul (elemSkew b c5) (elemSym c6 c13) i j -
+      matMul (elemSym c6 c13) (elemSkew b c5) i j = 0 := by
+    have hd := congrFun (congrFun (comm_elemSym_elemSkew_disjoint c6 c13 b c5 hb6.symm h56.symm hb13.symm h513.symm) i) j
+    change matMul (elemSym c6 c13) (elemSkew b c5) i j -
+           matMul (elemSkew b c5) (elemSym c6 c13) i j = 0 at hd
+    omega
+  omega
+
+-- === [TRANSPORT-BLOCK 7.10C-1 END] ===
+
+end CliffordOdd.SkewTransport
  
