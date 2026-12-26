@@ -3993,55 +3993,41 @@ theorem slQ4_0_in_span : DyadicLieSpan slGen4 slQ4_0 := by
   rw [hq]
   exact DyadicLieSpan.add (slL4_in_span 0) (DyadicLieSpan.smul (-1) (slR4_in_span 0))
 
-/-- Универсальное извлечение `M ∈ DyadicLieSpan slGen4` из `[X, Y] = -2 • M`. -/
-theorem sl4_of_comm_neg_two {X Y M : Mat (workDim 4)}
-    (hX : DyadicLieSpan slGen4 X) (hY : DyadicLieSpan slGen4 Y)
-    (heq : matComm X Y = matSmul (-2) M) :
-    DyadicLieSpan slGen4 M := by
-  have hc := DyadicLieSpan.comm hX hY
-  rw [heq] at hc
-  have hpos : matSmul (-1) (matSmul (-2) M) = matSmul 2 M := by
-    funext i j; dsimp only [matSmul]; omega
-  have hc2 := DyadicLieSpan.smul (-1) hc
-  rw [hpos] at hc2
-  exact DyadicLieSpan.div2 hc2
-
 /-- Перевод принадлежности `elemSkew u v ∈ DyadicLieSpan slGen4` в `DyadicSkewReach` уровня `k = 0`. -/
 theorem sl4_skewReach_of_span {u v : WorkIdx 4}
     (h : DyadicLieSpan slGen4 (elemSkew u v)) :
     DyadicSkewReach slGen4 u v := by
   refine ⟨0, ?_⟩
   have h1 : matSmul (Int.ofNat (2 ^ 0)) (elemSkew u v) = elemSkew u v := by
-    funext i j; dsimp only [matSmul]; simp only [Nat.pow_zero, Int.ofNat_one, Int.one_mul]
+    funext i j; dsimp only [matSmul]; change (1 : Int) * _ = _; omega
   rw [h1]; exact h
 
-/-- Шаг 1: `[L_3, Q_0] = -2 • E_{12, 13}` (поскольку пара `(6, 7)` при сдвиге на `8`
-    поглощается полюсами `{0, 15}`), откуда `E_{12, 13} ∈ DyadicLieSpan slGen4`. -/
-theorem sl4_elemE_12_13_in_span :
-    DyadicLieSpan slGen4 (elemE (wIdx4 12) (wIdx4 13)) :=
-  sl4_of_comm_neg_two (slL4_in_span 3) slQ4_0_in_span
-    (by funext i j; revert i j; decide)
+/-- Шаг 1: На `W_4` оператор `Q_0 = L_0 - R_0` сосредоточен на паре `(5, 6)` (`y ∈ {6, 7}`,
+    тогда как пара `(14, 15)` обрезается верхним полюсом `15`):
+    `Q_0 = 2 • elemSkew 5 6`, откуда `elemSkew 5 6 ∈ DyadicLieSpan slGen4`. -/
+theorem sl4_elemSkew_5_6_in_span :
+    DyadicLieSpan slGen4 (elemSkew (wIdx4 5) (wIdx4 6)) := by
+  have hval : slQ4_0 = matSmul 2 (elemSkew (wIdx4 5) (wIdx4 6)) := by
+    funext i j; revert i j; decide
+  have hq := slQ4_0_in_span
+  rw [hval] at hq
+  exact DyadicLieSpan.div2 hq
 
-/-- Шаг 2: Коммутируя `E_{12, 13}` с `L_0`, получаем `elemSym 12 13` и `elemSkew 12 13`. -/
-theorem sl4_sym_and_skew_12_13 :
-    DyadicLieSpan slGen4 (elemSym (wIdx4 12) (wIdx4 13)) ∧
-    DyadicSkewReach slGen4 (wIdx4 12) (wIdx4 13) := by
-  have hdiag : DyadicLieSpan slGen4 (elemDiag (wIdx4 13) (wIdx4 12)) := by
-    have hval : matComm (slL4 0) (elemE (wIdx4 12) (wIdx4 13)) =
-        elemDiag (wIdx4 13) (wIdx4 12) := by
-      funext i j; revert i j; decide
+/-- Шаг 2: Полюсной перенос базового ребра `5 ~ 6` вдоль оси `L_3` порождает
+    корневой симметрический генератор `[L_3, elemSkew 5 6] = elemSym 6 13`
+    и стартовое ребро достижимости `DyadicSkewReach slGen4 5 6`. -/
+theorem sl4_sym_6_13_and_skew_5_6 :
+    DyadicLieSpan slGen4 (elemSym (wIdx4 6) (wIdx4 13)) ∧
+    DyadicSkewReach slGen4 (wIdx4 5) (wIdx4 6) := by
+  have hval : matComm (slL4 3) (elemSkew (wIdx4 5) (wIdx4 6)) =
+      elemSym (wIdx4 6) (wIdx4 13) := by
+    funext i j; revert i j; decide
+  have hsym : DyadicLieSpan slGen4 (elemSym (wIdx4 6) (wIdx4 13)) := by
     rw [← hval]
-    exact DyadicLieSpan.comm (slL4_in_span 0) sl4_elemE_12_13_in_span
-  have hsym : DyadicLieSpan slGen4 (elemSym (wIdx4 12) (wIdx4 13)) :=
-    sl4_of_comm_neg_two (slL4_in_span 0) hdiag
-      (by funext i j; revert i j; decide)
-  have hskew : DyadicLieSpan slGen4 (elemSkew (wIdx4 12) (wIdx4 13)) :=
-    sl4_of_comm_neg_two hsym hdiag
-      (by funext i j; revert i j; decide)
-  exact ⟨hsym, sl4_skewReach_of_span hskew⟩
+    exact DyadicLieSpan.comm (slL4_in_span 3) sl4_elemSkew_5_6_in_span
+  exact ⟨hsym, sl4_skewReach_of_span sl4_elemSkew_5_6_in_span⟩
 
-/-- Шаг 3 (положительный перенос): `[X, M] = elemSkew u v → DyadicSkewReach slGen4 u v`.
-    Тактика `try dsimp` перед `decide` гарантирует раскрытие локальных `let`-переменных без предупреждений линтера. -/
+/-- Шаг 3 (положительный перенос): `[X, M] = elemSkew u v → DyadicSkewReach slGen4 u v`. -/
 theorem sl4_reach_of_comm {X M : Mat (workDim 4)}
     (hX : DyadicLieSpan slGen4 X) (hM : DyadicLieSpan slGen4 M)
     (u v : WorkIdx 4)
