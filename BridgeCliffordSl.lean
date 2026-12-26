@@ -1375,10 +1375,12 @@ theorem comm_R2_elemSkew13_eq_elemSym53 (n : Nat) (hn : 4 ≤ n) :
         intro a b hneq
         dsimp only [elemSkew, matSub, elemE]
         by_cases h1 : a = ⟨1, by decide⟩ ∧ b = ⟨3, by decide⟩
-        · exfalso; apply hneq; rw [h1.1, h1.2]; decide
+        · exfalso; apply hneq; rw [h1.1, h1.2]
         · by_cases h2 : a = ⟨3, by decide⟩ ∧ b = ⟨1, by decide⟩
-          · exfalso; apply hneq; rw [h2.1, h2.2]; decide
+          · exfalso; apply hneq; rw [h2.1, h2.2]
           · rw [ite_eq_right h1, ite_eq_right h2, Int.sub_self]
+      have hw := witness_R2_S13_7 ⟨p.val, hp7⟩ ⟨q.val, hq7⟩
+      dsimp only [R2_sl_7, S13_7] at hw
       rw [matComm_lt7_eq_n4 n hn
             (compressedR (slTwistCochain n) e2) (elemSkew i1 i3)
             (compressedR (slTwistCochain 4) 2) (elemSkew ⟨1, by decide⟩ ⟨3, by decide⟩)
@@ -1386,12 +1388,10 @@ theorem comm_R2_elemSkew13_eq_elemSym53 (n : Nat) (hn : 4 ≤ n) :
             (fun a b ha hb => slTwist_lt7_eq_n4 n hn e2 (by dsimp [e2]; decide) a b ha hb)
             (fun a b ha hb => elemSkew13_lt7_eq_n4 n hn a b ha hb)
             p q hp7 hq7,
-          matComm_n4_lt7_eq_matComm7 _ _ hR2_4_bit3 hS13_4_bit3 ⟨p.val, hp7⟩ ⟨q.val, hq7⟩,
-          witness_R2_S13_7 ⟨p.val, hp7⟩ ⟨q.val, hq7⟩]
+          matComm_n4_lt7_eq_matComm7 _ _ hR2_4_bit3 hS13_4_bit3 ⟨p.val, hp7⟩ ⟨q.val, hq7⟩]
+      simp only [hw]
       dsimp only [matSmul, elemSym, matAdd, elemE, i5, i3]
-      simp only [Fin.ext_iff]
-      by_cases hp5 : p.val = 5 <;> by_cases hp3 : p.val = 3 <;>
-        by_cases hq5 : q.val = 5 <;> by_cases hq3 : q.val = 3 <;> simp_all
+      simp only [Fin.ext_iff, Int.one_mul]
     · have hcomm0 : matComm (compressedR (slTwistCochain n) e2) (elemSkew i1 i3) p q = 0 :=
         matComm_preserves_bit3_block _ _ hR2_bit3 hS13_bit3 p q
           (shiftRight3_neq_of_lt7_ge7 p.val q.val hp7 hq7)
