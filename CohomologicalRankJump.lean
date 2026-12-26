@@ -1250,7 +1250,7 @@ private theorem matComm_elemDiag_cubic_out {m : Nat} (u v : Fin m) (huv : u ≠ 
     · have hiv : i = v := h2.1
       have hju : j = u := h2.2
       have hiu : i ≠ u := fun h => huv (h.symm.trans hiv)
-      have hjv : j ≠ v := fun h => huv (hju.symm.trans h.symm)
+      have hjv : j ≠ v := fun h => huv (hju.symm.trans h)
       rw [ite_eq_right' hiu, ite_eq_left' hiv, ite_eq_left' hju, ite_eq_right' hjv,
           ite_eq_right' h1, ite_eq_left' h2]
       omega
